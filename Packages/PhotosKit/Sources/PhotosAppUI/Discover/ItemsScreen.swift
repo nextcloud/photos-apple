@@ -149,7 +149,11 @@ struct FaceCroppedPreview: View {
             }
         }
         .clipped()
-        .task(id: "\(fileId)-\(box?.x ?? -1)-\(box?.y ?? -1)-\(box?.width ?? -1)-\(box?.height ?? -1)") { await load() }
+        // With the photo's edit (SPEC §16.3): an edit changes the preview, so the crop loads it again.
+        .task(
+            id:
+                "\(fileId)-\(box?.x ?? -1)-\(box?.y ?? -1)-\(box?.width ?? -1)-\(box?.height ?? -1)-\(session.edit(of: fileId)?.renderingDigest ?? "")"
+        ) { await load() }
     }
 
     private func load() async {
