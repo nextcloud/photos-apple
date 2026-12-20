@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import PhotosCore
+import PhotosDomain
 import PhotosModel
 import PhotosStore
 import SwiftUI
@@ -122,25 +123,37 @@ extension CollectionTile {
     }
 }
 
-/// A preview zoomed onto a face box (margin factor 1.4, as the web app).
+/// A preview zoomed onto a face box (margin factor 1.4, as the web app). The photo's aspect ratio is taken into
+/// account, so the crop shows the same part of the photo on every photo shape and at every preview size.
 struct FaceCroppedPreview: View {
     let fileId: FileID
     var box: FaceBox?
+    @Environment(SessionModel.self) private var session
+    @State private var image: CGImage?
+
+    private var cropsToFace: Bool { box.map { $0.width > 0 && $0.height > 0 } ?? false }
 
     var body: some View {
         GeometryReader { proxy in
-            if let box, box.width > 0, box.height > 0 {
-                let side = max(box.width, box.height) * 1.4
-                let scale = 1 / max(side, 0.05)
-                let centerX = box.x + box.width / 2
-                let centerY = box.y + box.height / 2
-                PreviewImage(fileId: fileId, etag: "", bucket: 1024, contentMode: .fill)
-                    .frame(width: proxy.size.width * scale, height: proxy.size.height * scale)
-                    .offset(x: proxy.size.width * (0.5 - centerX * scale), y: proxy.size.height * (0.5 - centerY * scale))
+            if cropsToFace, let box, let image,
+                let placement = FaceCropLayout.placement(
+                    box: box, imageAspect: Double(image.width) / Double(image.height), in: proxy.size)
+            {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .frame(width: placement.size.width, height: placement.size.height)
+                    .offset(x: placement.origin.x, y: placement.origin.y)
             } else {
-                PreviewImage(fileId: fileId, etag: "", bucket: 256)
+                // Until the photo is there (or without a usable box): the whole preview.
+                PreviewImage(fileId: fileId, etag: "", bucket: cropsToFace ? 1024 : 256)
             }
         }
         .clipped()
+        .task(id: "\(fileId)-\(box?.x ?? -1)-\(box?.y ?? -1)-\(box?.width ?? -1)-\(box?.height ?? -1)") { await load() }
+    }
+
+    private func load() async {
+        guard cropsToFace else { return }
+        image = await loadPreviewImage(session: session, fileId: fileId, etag: "", bucket: 1024)
     }
 }
