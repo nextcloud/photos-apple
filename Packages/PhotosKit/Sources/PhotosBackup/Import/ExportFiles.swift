@@ -58,6 +58,12 @@ public struct ExportFiles: Sendable {
     /// ZIPs inside ZIPs bigger than this are not unpacked (they would need that much space twice).
     static let maxNestedZip: UInt64 = 8 << 30
 
+    /// Hidden files and macOS's resource-fork copies (`__MACOSX/…/._IMG_1.jpg`): a ZIP made on the Mac carries them,
+    /// and an unpacked export hides them from the folder listing. They are never photos of the export.
+    static func isSystemMetadata(_ path: String) -> Bool {
+        path.split(separator: "/").contains { $0 == "__MACOSX" || $0.hasPrefix(".") }
+    }
+
     /// Opens what the user picked: folders (searched for files and ZIP parts) and ZIP files.
     ///
     /// - Parameter scratch: where ZIP files found inside ZIP parts are unpacked (one level deep); without it they are
@@ -71,6 +77,7 @@ public struct ExportFiles: Sendable {
             let index = archives.count
             archives.append(reader)
             for entry in reader.entries where !entry.isDirectory {
+                guard !isSystemMetadata(entry.path) else { continue }
                 if entry.path.lowercased().hasSuffix(".zip") {
                     if prefix.isEmpty { nested.append((index, entry)) }
                     continue
@@ -99,12 +106,13 @@ public struct ExportFiles: Sendable {
             for case let file as URL in enumerator {
                 let values = try? file.resourceValues(forKeys: Set(keys))
                 guard values?.isRegularFile == true else { continue }
+                var relative = file.standardizedFileURL.path
+                if relative.hasPrefix(base) { relative = String(relative.dropFirst(base.count)) }
+                guard !isSystemMetadata(relative) else { continue }
                 if file.pathExtension.lowercased() == "zip" {
                     try addZip(file)
                     continue
                 }
-                var relative = file.standardizedFileURL.path
-                if relative.hasPrefix(base) { relative = String(relative.dropFirst(base.count)) }
                 files.append(
                     File(
                         path: relativePath((url.lastPathComponent as NSString).appendingPathComponent(relative)),
