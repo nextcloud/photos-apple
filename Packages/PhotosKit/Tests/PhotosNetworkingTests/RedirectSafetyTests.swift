@@ -2,15 +2,17 @@
 // SPDX-License-Identifier: MIT
 
 import Foundation
+import Synchronization
 import Testing
 
 @testable import PhotosNetworking
 
-/// A redirect must not carry the app password to a host the user did not enter (SPEC §8).
+/// A redirect must not carry the app password or the Recognize API key to a host the user did not enter (SPEC §8).
 struct RedirectSafetyTests {
     func authorizedRequest(to url: String) -> URLRequest {
         var request = URLRequest(url: URL(string: url)!)
         request.setValue("Basic YWxpY2U6c2VjcmV0", forHTTPHeaderField: "Authorization")
+        request.setValue("recognize-key", forHTTPHeaderField: "X-Recognize-Api-Key")
         request.setValue("true", forHTTPHeaderField: "OCS-APIRequest")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         return request
@@ -24,6 +26,7 @@ struct RedirectSafetyTests {
     @Test func sameServerKeepsTheLogin() throws {
         let followed = try follow("https://cloud.example.org/remote.php/dav/files/alice/", from: "https://cloud.example.org/remote.php/dav")
         #expect(followed.value(forHTTPHeaderField: "Authorization") == "Basic YWxpY2U6c2VjcmV0")
+        #expect(followed.value(forHTTPHeaderField: "X-Recognize-Api-Key") == "recognize-key")
     }
 
     @Test func httpsUpgradeOnTheSameHostKeepsTheLogin() throws {
@@ -34,6 +37,7 @@ struct RedirectSafetyTests {
     @Test func anotherHostLosesTheLogin() throws {
         let followed = try follow("https://evil.example.net/collect", from: "https://cloud.example.org/remote.php/dav")
         #expect(followed.value(forHTTPHeaderField: "Authorization") == nil)
+        #expect(followed.value(forHTTPHeaderField: "X-Recognize-Api-Key") == nil)
         // The rest of the request stays as it was.
         #expect(followed.value(forHTTPHeaderField: "Accept") == "application/json")
         #expect(followed.url?.absoluteString == "https://evil.example.net/collect")
@@ -70,5 +74,32 @@ struct RedirectSafetyTests {
         var request = authorizedRequest(to: "https://cloud.example.org/next")
         request.url = nil
         #expect(SessionDelegate.redirect(request, from: URL(string: "https://cloud.example.org/")) == nil)
+    }
+
+    /// Background uploads use their own delegate; it must apply the same rule.
+    @Test func backgroundUploadsApplyTheSameRedirectRule() throws {
+        let (_, continuation) = AsyncStream<BackgroundUploadSignal>.makeStream()
+        let delegate = BackgroundSessionDelegate(
+            trust: SessionDelegate(trustStore: TrustStore(directory: nil), clientCredentials: nil), continuation: continuation)
+        let source = try #require(URL(string: "https://cloud.example.org/remote.php/dav"))
+        let response = try #require(HTTPURLResponse(url: source, statusCode: 302, httpVersion: nil, headerFields: nil))
+        let task = URLSession.shared.dataTask(with: source)
+        defer { task.cancel() }
+
+        let foreign = Mutex<URLRequest?>(nil)
+        delegate.urlSession(
+            URLSession.shared, task: task, willPerformHTTPRedirection: response,
+            newRequest: authorizedRequest(to: "https://evil.example.net/collect")
+        ) { request in foreign.withLock { $0 = request } }
+        #expect(foreign.withLock { $0 }?.value(forHTTPHeaderField: "Authorization") == nil)
+        #expect(foreign.withLock { $0 }?.value(forHTTPHeaderField: "X-Recognize-Api-Key") == nil)
+
+        let same = Mutex<URLRequest?>(nil)
+        delegate.urlSession(
+            URLSession.shared, task: task, willPerformHTTPRedirection: response,
+            newRequest: authorizedRequest(to: "https://cloud.example.org/next")
+        ) { request in same.withLock { $0 = request } }
+        #expect(same.withLock { $0 }?.value(forHTTPHeaderField: "Authorization") == "Basic YWxpY2U6c2VjcmV0")
+        #expect(same.withLock { $0 }?.value(forHTTPHeaderField: "X-Recognize-Api-Key") == "recognize-key")
     }
 }

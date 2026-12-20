@@ -190,9 +190,9 @@ final class SessionDelegate: NSObject, URLSessionTaskDelegate, Sendable {
         handle(challenge)
     }
 
-    /// Redirects are followed, but the login (pre-emptive Basic auth) goes only to the server the user entered: the same
-    /// host and port, over the same scheme or upgraded from `http` to `https`. A redirect to another server loses the
-    /// Authorization header, so the app password never reaches a host the user did not type in (SPEC §8).
+    /// Redirects are followed, but the credentials go only to the server the user entered: the same host and port, over
+    /// the same scheme or upgraded from `http` to `https`. A redirect to another server loses the Authorization header
+    /// and the Recognize API key, so neither reaches a host the user did not type in (SPEC §8).
     func urlSession(
         _ session: URLSession,
         task: URLSessionTask,
@@ -209,11 +209,15 @@ final class SessionDelegate: NSObject, URLSessionTaskDelegate, Sendable {
         guard let target = request.url else { return nil }
         guard let source, isSameServer(source, target) else {
             var next = request
-            next.setValue(nil, forHTTPHeaderField: "Authorization")
+            for header in credentialHeaders { next.setValue(nil, forHTTPHeaderField: header) }
             return next
         }
         return request
     }
+
+    /// Headers that carry the account's credentials to its own server (pre-emptive Basic auth in `ServerConnection`,
+    /// the Recognize API key added by `AccountServices`).
+    static let credentialHeaders = ["Authorization", "X-Recognize-Api-Key"]
 
     static func isSameServer(_ first: URL, _ second: URL) -> Bool {
         guard let firstHost = first.host()?.lowercased(), let secondHost = second.host()?.lowercased(), firstHost == secondHost else {

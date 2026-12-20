@@ -215,6 +215,16 @@ final class BackgroundSessionDelegate: NSObject, URLSessionDataDelegate, Sendabl
         trust.handle(challenge)
     }
 
+    /// The same redirect rule as the foreground client: the login and the Recognize API key go only to the server the
+    /// user entered (SPEC §8).
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        let source = response.url ?? task.originalRequest?.url ?? request.url
+        completionHandler(SessionDelegate.redirect(request, from: source))
+    }
+
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
         bodies.withLock { bodies in
             let room = Self.maxBody - (bodies[dataTask.taskIdentifier]?.count ?? 0)
