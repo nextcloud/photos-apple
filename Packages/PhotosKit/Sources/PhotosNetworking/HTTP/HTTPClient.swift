@@ -190,6 +190,56 @@ final class SessionDelegate: NSObject, URLSessionTaskDelegate, Sendable {
         handle(challenge)
     }
 
+    /// Redirects are followed, but the login (pre-emptive Basic auth) goes only to the server the user entered: the same
+    /// host and port, over the same scheme or upgraded from `http` to `https`. A redirect to another server loses the
+    /// Authorization header, so the app password never reaches a host the user did not type in (SPEC §8).
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        let source = response.url ?? task.originalRequest?.url ?? request.url
+        completionHandler(Self.redirect(request, from: source))
+    }
+
+    /// The request to follow a redirect with. Nil only when the redirect has no usable target (the task ends).
+    static func redirect(_ request: URLRequest, from source: URL?) -> URLRequest? {
+        guard let target = request.url else { return nil }
+        guard let source, isSameServer(source, target) else {
+            var next = request
+            next.setValue(nil, forHTTPHeaderField: "Authorization")
+            return next
+        }
+        return request
+    }
+
+    static func isSameServer(_ first: URL, _ second: URL) -> Bool {
+        guard let firstHost = first.host()?.lowercased(), let secondHost = second.host()?.lowercased(), firstHost == secondHost else {
+            return false
+        }
+        let from = first.scheme?.lowercased() ?? ""
+        let to = second.scheme?.lowercased() ?? ""
+        let firstPort = effectivePort(first)
+        let secondPort = effectivePort(second)
+        if from == to { return firstPort == secondPort }
+        // The usual upgrade to https (port 80 → 443, or the same custom port on both) is the same server.
+        if from == "http" && to == "https" {
+            return firstPort == secondPort || (firstPort == 80 && secondPort == 443)
+        }
+        return false
+    }
+
+    static func effectivePort(_ url: URL) -> Int? {
+        if let port = url.port { return port }
+        switch url.scheme?.lowercased() {
+        case "https": return 443
+        case "http": return 80
+        default: return nil
+        }
+    }
+
     func handle(_ challenge: URLAuthenticationChallenge) -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         let space = challenge.protectionSpace
         switch space.authenticationMethod {
