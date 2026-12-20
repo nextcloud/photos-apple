@@ -96,6 +96,14 @@ struct FaceCropLayoutTests {
         #expect(faceMinX >= -1e-9 && faceMaxX <= view.width + 1e-9 && faceMinY >= -1e-9 && faceMaxY <= view.height + 1e-9)
     }
 
+    @Test func aBoxThatWouldFillThePhotoHasNoPlacement() {
+        let big = FaceBox(x: 0.05, y: 0.05, width: 0.9, height: 0.9)
+        #expect(FaceCropLayout.placement(box: big, imageAspect: 1, in: view) == nil)
+        // 0.8 of a 4:3 photo's width is wider than its height; with the 1.4 margin the crop exceeds the photo.
+        let wide = FaceBox(x: 0.1, y: 0.1, width: 0.8, height: 0.1)
+        #expect(FaceCropLayout.placement(box: wide, imageAspect: 4.0 / 3.0, in: view) == nil)
+    }
+
     @Test func unusableInputHasNoPlacement() {
         let box = FaceBox(x: 0.2, y: 0.2, width: 0.1, height: 0.1)
         #expect(FaceCropLayout.placement(box: FaceBox(x: 0.2, y: 0.2, width: 0, height: 0.1), imageAspect: 1, in: view) == nil)

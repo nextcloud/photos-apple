@@ -104,7 +104,7 @@ import UniformTypeIdentifiers
         let compactor = PreviewCompactor(directory: directory, startDelay: .zero)
         let suite = "compaction-\(UUID().uuidString)"
         compactor.scanOnce(suiteName: suite)
-        try await Task.sleep(for: .milliseconds(200))
+        // waitUntilIdle covers the scan as well as the queue: no sleep needed.
         await compactor.waitUntilIdle()
         #expect(type(earlier) == UTType.heic.identifier)
         #expect(type(small) == UTType.png.identifier)

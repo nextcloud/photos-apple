@@ -142,6 +142,14 @@ struct TakeoutFixture {
 }
 
 @Suite struct TakeoutPlanTests {
+    @Test func systemMetadataIsNeverImportable() {
+        #expect(ExportFiles.isSystemMetadata("Takeout/Photos from 2019/._IMG_0001.jpg"))
+        #expect(ExportFiles.isSystemMetadata("__MACOSX/Takeout/Photos from 2019/._IMG_0001.jpg"))
+        #expect(ExportFiles.isSystemMetadata(".DS_Store"))
+        #expect(ExportFiles.isSystemMetadata("Takeout/.Spotlight-V100/store.db"))
+        #expect(!ExportFiles.isSystemMetadata("Takeout/Photos from 2019/IMG_0001.jpg"))
+    }
+
     @Test func buildsItemsAlbumsAndSkipsTrashAndCopies() throws {
         let fixture = try TakeoutFixture()
         defer { fixture.remove() }
