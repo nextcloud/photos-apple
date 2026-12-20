@@ -118,10 +118,12 @@ public enum NetworkError: Error, Sendable, Equatable, LocalizedError {
         }
     }
 
+    /// Nil only for a successful status (2xx), as `HTTPResponse.isSuccess` and `DAVClient.send` say. A redirect (3xx)
+    /// that reaches a caller was not followed (for example a target without a URL, or another server) and is an error.
     static func from(status: Int, data: Data) -> NetworkError? {
         let message = Self.serverMessage(in: data)
         switch status {
-        case 200..<400: return nil
+        case 200..<300: return nil
         case 401: return .unauthorized
         case 403: return .forbidden(message: message)
         case 404: return .notFound
