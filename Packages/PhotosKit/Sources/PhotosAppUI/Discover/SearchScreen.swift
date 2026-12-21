@@ -195,6 +195,9 @@ struct SearchScreen: View {
     @State private var understoodByModel = false
     /// Words photos are known to show (on-device labels), for reading searches.
     @State private var labels: [String] = []
+    /// Albums and people of the start screen: cover art and portraits to start a search from.
+    @State private var albumCards: [Album] = []
+    @State private var peopleCards: [Person] = []
 
     var suggestions: [SearchFilter] { matches.filter { !filters.contains($0) } }
 
@@ -412,12 +415,21 @@ struct SearchScreen: View {
                 filters.append(suggestion)
                 query = ""
             } label: {
-                // A full-width row: what it is, and what kind of thing it is.
-                HStack {
-                    Label(suggestion.label, systemImage: suggestion.systemImage)
-                    Spacer()
-                    Text(kind(suggestion)).font(.callout).foregroundStyle(.secondary)
+                // A full-width row: its icon, what it is, and what kind of thing it is.
+                HStack(spacing: 12) {
+                    Image(systemName: suggestion.systemImage)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.tint)
+                        .frame(width: 32, height: 32)
+                        .background(.fill.tertiary, in: .rect(cornerRadius: 8, style: .continuous))
+                        .accessibilityHidden(true)
+                    Text(suggestion.label)
+                        .font(.body)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 8)
+                    Text(kind(suggestion)).font(.subheadline).foregroundStyle(.secondary)
                 }
+                .padding(.vertical, 2)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -464,9 +476,12 @@ struct SearchScreen: View {
                 comment: "VoiceOver: the typed words understood as search filters, e.g. Search for Videos, Anna, beach, Summer 2026."))
     }
 
-    /// Before anything is typed: what can be searched for, or the recent searches.
+    /// Before anything is typed: what can be searched for and the recent searches (SPEC §16.2), or the short hint
+    /// while the library has nothing to suggest yet.
     @ViewBuilder var startScreen: some View {
-        if recents.isEmpty {
+        if SearchLanding.isEmpty(
+            vocabulary: vocabulary, labels: labels, albums: albumCards, people: peopleCards, recents: recents)
+        {
             ContentUnavailableView {
                 Label(String(localized: "Search your photos", bundle: .module), systemImage: "magnifyingglass")
             } description: {
@@ -476,42 +491,13 @@ struct SearchScreen: View {
             }
             .emptyStateBackground()
         } else {
-            List {
-                Section {
-                    ForEach(recents.entries, id: \.self) { (search: [SearchFilter]) in
-                        Button {
-                            filters = search
-                        } label: {
-                            Label(RecentSearches.title(search), systemImage: "clock.arrow.circlepath")
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .swipeActions {
-                            Button(String(localized: "Remove", bundle: .module), role: .destructive) { forget(search) }
-                        }
-                        .contextMenu {
-                            Button(String(localized: "Remove from recent searches", bundle: .module)) { forget(search) }
-                        }
-                    }
-                } header: {
-                    HStack {
-                        Text("Recent searches", bundle: .module)
-                        Spacer()
-                        Button(String(localized: "Clear", bundle: .module)) {
-                            recents.clear()
-                            saveRecents()
-                        }
-                        .buttonStyle(.borderless)
-                        .font(.callout)
-                        .accessibilityLabel(Text("Clear recent searches", bundle: .module))
-                    }
-                }
-                Section {
-                    quickFilters
-                }
-            }
-            .listStyle(.inset)
+            SearchLandingView(
+                vocabulary: vocabulary, albums: albumCards, people: peopleCards, labels: labels, recents: recents, filters: $filters,
+                openRecent: { search in filters = search }, forgetRecent: { forget($0) },
+                clearRecents: {
+                    recents.clear()
+                    saveRecents()
+                })
         }
     }
 
@@ -579,9 +565,10 @@ struct SearchScreen: View {
         guard let services = session.services else { return }
         var places = Set((try? await services.library.placeNames()) ?? [])
         places.formUnion(((try? services.collections.albums(.own)) ?? []).map(\.location).filter { !$0.isEmpty })
-        let albums = (((try? services.collections.albums(.own)) ?? []) + ((try? services.collections.albums(.shared)) ?? [])).map {
-            ($0.id, $0.title)
-        }
+        let own = (try? services.collections.albums(.own)) ?? []
+        let shared = (try? services.collections.albums(.shared)) ?? []
+        let albums = (own + shared).map { ($0.id, $0.title) }
+        albumCards = SearchLanding.albums(own + shared)
         // Cameras and lenses from the camera data read for Insights (SPEC §22.3).
         let camera = try? await InsightsStore(database: services.database).cameraVocabulary(limit: 200)
         vocabulary = SearchSuggestions.Vocabulary(
@@ -596,8 +583,12 @@ struct SearchScreen: View {
             vocabularyRevision += 1
         }
         if let directory = session.peopleDirectory {
-            let people = (try? await directory.people())?.filter { !$0.isUnnamed }.map(\.name)
-            if let names = people ?? (try? labels.personNames()) {
+            let people = (try? await directory.people())?.filter { !$0.isUnnamed }
+            if let people {
+                peopleCards = SearchLanding.people(people)
+                vocabulary.people = people.map(\.name)
+                vocabularyRevision += 1
+            } else if let names = try? labels.personNames() {
                 vocabulary.people = names
                 vocabularyRevision += 1
             }
