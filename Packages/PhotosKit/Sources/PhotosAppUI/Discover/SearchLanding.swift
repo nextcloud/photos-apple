@@ -173,7 +173,8 @@ struct SearchLandingView: View {
                     chipSection(section)
                 }
             }
-            .padding(.vertical, 10)
+            .padding(.top, 10)
+            .padding(.bottom, 24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -293,7 +294,7 @@ struct SearchLandingView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .frame(width: cardSide, alignment: .leading)
             }
         }
@@ -347,7 +348,7 @@ struct SearchLandingView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .frame(width: faceSide + 16)
             }
         }
@@ -362,7 +363,7 @@ struct SearchLandingView: View {
 
     func heading(_ title: String) -> some View {
         Text(title)
-            .font(.title3.weight(.bold))
+            .font(Typography.sectionTitle)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)

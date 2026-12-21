@@ -26,9 +26,8 @@ struct WelcomeHomeView: View {
                 VStack(spacing: 6) {
                     Text("Welcome home", bundle: .module, comment: "Import summary: headline when the import has finished.")
                         .font(.largeTitle.bold())
-                        .fontDesign(.rounded)
                     Text(shown.formatted())
-                        .font(.system(size: 56, weight: .bold, design: .rounded))
+                        .font(.system(size: 56, weight: .bold))
                         .monospacedDigit()
                         .contentTransition(.numericText(value: Double(shown)))
                         .foregroundStyle(.tint)
