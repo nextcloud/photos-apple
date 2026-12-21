@@ -186,13 +186,14 @@ enum BackupRowStatus {
                     .font(Typography.sectionTitle)
                     .accessibilityAddTraits(.isHeader)
                     .padding(.horizontal)
+                // One grouped card, as the rows of a Settings page (SPEC §20.4.1).
                 VStack(spacing: 0) {
                     let rows: [AppDestination] = CompactNavigation.utilities(listed: listed)
                     ForEach(rows) { (destination: AppDestination) in
                         // By value: the stack's path (MainView) knows which place is open.
                         NavigationLink(value: AppRoute.destination(destination.rawValue)) {
                             row(destination)
-                                .padding(.horizontal)
+                                .padding(.horizontal, 12)
                                 .frame(minHeight: 44)
                                 .contentShape(.rect)
                         }
@@ -202,6 +203,8 @@ enum BackupRowStatus {
                         }
                     }
                 }
+                .background(.fill.quaternary, in: .rect(cornerRadius: 12, style: .continuous))
+                .padding(.horizontal)
             }
         }
 

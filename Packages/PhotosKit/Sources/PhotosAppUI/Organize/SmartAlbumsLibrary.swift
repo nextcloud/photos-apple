@@ -130,7 +130,8 @@ struct SmartAlbumsLibraryScreen: View {
     }
 }
 
-/// A smart album's cover (its first photo), name and count.
+/// A smart album's cover (its first photo), name and count, with the lines under the cover as album cards have them
+/// (SPEC §17.4).
 struct SmartAlbumCard: View {
     let album: SmartAlbumDefinition
     var compact = false
@@ -140,7 +141,7 @@ struct SmartAlbumCard: View {
     @State private var count: Int?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             ZStack {
                 // A gradient from the name until the first photo is there (SPEC §17.4).
                 AlbumGradientView(name: album.name)
@@ -157,24 +158,14 @@ struct SmartAlbumCard: View {
                     .padding(6)
                     .accessibilityHidden(true)
             }
-            .overlay(alignment: .bottom) {
-                if !dynamicTypeSize.isAccessibilitySize {
-                    CaptionPlate(cornerRadius: Design.coverCornerRadius - 3) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(album.name).font(compact ? .footnote.weight(.semibold) : .subheadline.weight(.semibold)).lineLimit(1)
-                            // The text colour: the glass draws the secondary one too faint over light photos (SPEC §20.3).
-                            Text(count.map(AccessibilityText.items) ?? " ").font(compact ? .caption2 : .caption).lineLimit(1)
-                        }
-                    }
-                    .padding(compact ? 4 : 6)
-                    // A narrow card in the strip: the plate keeps to the size its text fits at.
-                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                }
-            }
-            if dynamicTypeSize.isAccessibilitySize {
-                Text(album.name).font(.headline).lineLimit(3)
-                Text(count.map(AccessibilityText.items) ?? " ").font(.caption).foregroundStyle(.secondary)
-            }
+            Text(album.name)
+                .cardTitleStyle()
+                .foregroundStyle(.primary)
+                .padding(.top, 2)
+            Text(count.map(AccessibilityText.items) ?? " ")
+                .font(Typography.cardSubtitle)
+                .foregroundStyle(.secondary)
+                .lineLimit(Typography.cardTitleLines(dynamicTypeSize))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(

@@ -353,14 +353,14 @@ enum CollectionsOverview {
     }
 
     /// Favorites as the first card of the Albums shelf, the size of an album's cover: the newest favourite as its cover
-    /// and a small heart before the title, as in Apple's Photos; the gradient with a large heart while there are none.
+    /// with a small heart badge and the title below, as in Apple's Photos; the gradient with a large heart while there
+    /// are none.
     struct FavoritesCard: View {
         /// The newest favourite photo; nil when there are no favourites.
         let cover: FileID?
-        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
         var body: some View {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 // The gradient stays behind the cover, as on album cards: a cover still loading (or without a preview)
                 // is not blank.
                 ZStack {
@@ -372,45 +372,29 @@ enum CollectionsOverview {
                             .font(.system(size: 44, weight: .semibold))
                             .foregroundStyle(.white)
                             .shadow(radius: 6)
+                            .accessibilityHidden(true)
                     }
                 }
                 .aspectRatio(1, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: Design.coverCornerRadius))
-                .overlay(alignment: .bottom) {
-                    if !dynamicTypeSize.isAccessibilitySize {
-                        CaptionPlate(cornerRadius: Design.coverCornerRadius - 3) { title.font(Typography.cardTitle).lineLimit(1) }
-                            .padding(6)
-                    }
-                }
                 .overlay(alignment: .topLeading) {
-                    if cover != nil && dynamicTypeSize.isAccessibilitySize {
+                    // The heart marks the card as Favorites over a photo, as album cards carry their badges there.
+                    if cover != nil {
                         Image(systemName: "heart.fill")
                             .font(.caption)
-                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                             .frame(width: 26, height: 26)
                             .modifier(GlassCircle())
                             .padding(6)
                             .accessibilityHidden(true)
                     }
                 }
-                if dynamicTypeSize.isAccessibilitySize {
-                    // Large text does not fit on the cover: below it, wrapped instead of cut off, as album cards do; the
-                    // heart then stays on the cover, so that the word keeps the card's whole width.
-                    Text(AppDestination.favorites.title).cardTitleStyle()
-                }
+                Text(AppDestination.favorites.title)
+                    .cardTitleStyle()
+                    .foregroundStyle(.primary)
+                    .padding(.top, 2)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(AppDestination.favorites.title))
-        }
-
-        /// "♥ Favorites": the heart stays with the title when a photo is the cover.
-        var title: some View {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                if cover != nil {
-                    Image(systemName: "heart.fill").imageScale(.small).accessibilityHidden(true)
-                }
-                Text(AppDestination.favorites.title)
-            }
         }
     }
 
