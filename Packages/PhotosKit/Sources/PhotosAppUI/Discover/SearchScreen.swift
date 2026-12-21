@@ -309,6 +309,8 @@ struct SearchScreen: View {
         .task(id: SuggestionInput(query: query, vocabularyRevision: vocabularyRevision)) { await updateSuggestions() }
         .task(id: SearchRun(filters: filters, attempt: searchAttempt)) { await runSearch() }
         .onChange(of: submissions) { _, _ in commit() }
+        // A tick when a chip is added, changed or removed (iPhone, iPad).
+        .photosHaptic(.selection, trigger: filters)
         .alert(String(localized: "Save as smart album", bundle: .module), isPresented: $saving) {
             TextField(String(localized: "Name", bundle: .module), text: $smartName)
             Button(String(localized: "Save", bundle: .module)) {
