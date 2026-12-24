@@ -130,6 +130,7 @@ public struct FilmExporter: Sendable {
             ],
         ]
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
+        VideoWriting.prepare(input)
         guard writer.canAdd(input) else { throw CocoaError(.fileWriteUnknown) }
         let receiver = writer.inputPixelBufferReceiver(
             for: input, pixelBufferAttributes: VideoFrames.attributes(width: Int(size.width), height: Int(size.height)))
@@ -145,9 +146,9 @@ public struct FilmExporter: Sendable {
                 let buffer = try pool.makeMutablePixelBuffer()
                 let time = Double(frame) / Double(frameRate)
                 try await renderer.render(at: time, into: buffer)
-                // Waits while the encoder is busy (what `isReadyForMoreMediaData` was polled for).
-                try await receiver.append(
-                    CVReadOnlyPixelBuffer(buffer), with: CMTime(value: CMTimeValue(frame), timescale: frameRate))
+                try await VideoWriting.append(
+                    CVReadOnlyPixelBuffer(buffer), at: CMTime(value: CMTimeValue(frame), timescale: frameRate), to: receiver,
+                    writer: writer)
                 if frame % 15 == 0 { progress(Double(frame) / Double(max(frames, 1))) }
             }
         } catch {
@@ -157,7 +158,7 @@ public struct FilmExporter: Sendable {
         }
         renderer.close()
         receiver.finish()
-        await writer.finishWriting()
+        try await VideoWriting.finish(writer)
         if writer.status != .completed { throw writer.error ?? CocoaError(.fileWriteUnknown) }
     }
 

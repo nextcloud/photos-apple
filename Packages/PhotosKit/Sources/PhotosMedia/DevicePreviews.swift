@@ -174,7 +174,7 @@ enum DevicePreview {
             let read = Mutex<Int64>(0)
             let networkError = Mutex(false)
             // Stops the frame's generation when the limit is reached: AVFoundation would otherwise try other ranges for a while.
-            let stop = Mutex<(@Sendable () -> Void)?>(nil)
+            let stop = Mutex(LockedClosure<@Sendable () -> Void>())
             let source = MediaByteSource(url: url, chunkSize: chunkSize) { url, headers in
                 // Counted before the request: AVFoundation reads several ranges at once.
                 let wanted = requestedLength(range: headers["Range"]) ?? chunkSize
@@ -184,7 +184,7 @@ enum DevicePreview {
                     return true
                 }
                 guard allowed else {
-                    stop.withLock { $0 }?()
+                    stop.withLock { $0.closure }?()
                     throw ReadLimitReached()
                 }
                 do {
@@ -202,7 +202,7 @@ enum DevicePreview {
             }
             let loader = StreamingAssetLoader(source: source, mimeType: mimeType)
             let asset = loader.makeAsset(fileName: url.lastPathComponent)
-            let frame = try? await videoFrame(asset, maxPixelSize: maxPixelSize) { cancel in stop.withLock { $0 = cancel } }
+            let frame = try? await videoFrame(asset, maxPixelSize: maxPixelSize) { cancel in stop.withLock { $0.closure = cancel } }
             withExtendedLifetime(loader) {}
             if let frame { return .success(frame) }
             return networkError.withLock { $0 } || Task.isCancelled ? .failure(.network) : .failure(.unreadable)

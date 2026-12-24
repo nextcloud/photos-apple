@@ -90,3 +90,50 @@ import Testing
         session.stop()
     }
 }
+
+/// The file store that unsigned Debug builds use when the keychain refuses items (missing entitlement): the app
+/// password is saved in the app's container, survives a relaunch and is removed again.
+@Suite struct KeychainFallbackTests {
+    @Test func secretsRoundTripAndSurviveARelaunch() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "photos-keychain-fallback-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let key = Keychain.passwordKey("alice https://cloud.example.com")
+
+        let firstLaunch = Keychain(service: "com.nextcloud.photos", fileStore: directory)
+        try firstLaunch.set("app-password", for: key)
+        #expect(firstLaunch.string(for: key) == "app-password")
+        #expect(firstLaunch.data(for: "missing") == nil)
+
+        // A new process (new instance) reads the same file from the container.
+        let secondLaunch = Keychain(service: "com.nextcloud.photos", fileStore: directory)
+        #expect(secondLaunch.string(for: key) == "app-password")
+
+        // Writing again replaces the value; accounts with other keys stay apart.
+        try secondLaunch.set("new-password", for: key)
+        #expect(secondLaunch.string(for: key) == "new-password")
+        #expect(secondLaunch.string(for: Keychain.pushRegistrationKey("other")) == nil)
+
+        secondLaunch.delete(key)
+        #expect(secondLaunch.string(for: key) == nil)
+    }
+
+    /// The choice of store: only a missing keychain entitlement falls back; a forced file store wins for verification.
+    @Test func developmentStoreIsOnlyChosenWithoutEntitlementOrWhenForced() {
+        #expect(!Keychain.usesDevelopmentStore(forced: false, probeStatus: errSecSuccess))
+        #expect(!Keychain.usesDevelopmentStore(forced: false, probeStatus: errSecDuplicateItem))
+        #expect(!Keychain.usesDevelopmentStore(forced: false, probeStatus: errSecInteractionNotAllowed))
+        #expect(Keychain.usesDevelopmentStore(forced: false, probeStatus: errSecMissingEntitlement))
+        #expect(Keychain.usesDevelopmentStore(forced: true, probeStatus: errSecSuccess))
+    }
+
+    @Test func aKeyThatCannotBeWrittenThrows() throws {
+        let sandbox = Sandbox()
+        defer { sandbox.remove() }
+        // A file where the secret store's directory should be: nothing can be written.
+        try sandbox.write(to: sandbox.secrets)
+        let keychain = Keychain(service: "com.nextcloud.photos", fileStore: sandbox.secrets)
+        #expect(throws: (any Error).self) {
+            try keychain.set("app-password", for: Keychain.passwordKey("alice"))
+        }
+    }
+}

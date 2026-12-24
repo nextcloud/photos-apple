@@ -160,11 +160,11 @@ import XCTest
                 pause(2)
                 try audit("xxxl-sidebar")
             } else {
-                app.tabBars.buttons["Collections"].firstMatch.tap()
+                app.tabButton("Collections").tap()
                 pause(3)
                 try audit("xxxl-collections")
             }
-            let search = app.tabBars.buttons["Search"].firstMatch
+            let search = app.tabButton("Search")
             if search.exists {
                 search.tap()
                 pause(3)
@@ -261,7 +261,7 @@ import XCTest
             // The system's bars: what is behind their glass, and their own items, are the system's.
             // (The iPad has several navigation bars: the sidebar's and the detail's.)
             let bars = AccessibilityAuditPolicy.Bars(
-                tabBar: app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : nil,
+                tabBar: app.bottomBar.exists ? app.bottomBar.frame : nil,
                 navigationBars: app.navigationBars.allElementsBoundByIndex.map(\.frame),
                 sidebarEdge: screen.hasSuffix("sidebar") && app.cells["Library"].exists ? app.cells["Library"].frame.maxX : nil,
                 scrollAreas: (app.collectionViews.allElementsBoundByIndex + app.scrollViews.allElementsBoundByIndex

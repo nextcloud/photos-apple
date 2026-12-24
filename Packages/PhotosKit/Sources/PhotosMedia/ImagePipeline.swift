@@ -34,9 +34,9 @@ public actor ImagePipeline {
     private var localPreview: (@Sendable (FileID, String, Int) -> URL?)?
     private var isShutDown = false
     /// The edit recipe of a photo (SPEC §16.3): previews of edited photos are rendered on the device and cached.
-    private nonisolated let editProvider = Mutex<(@Sendable (FileID) -> EditRecipe?)?>(nil)
+    private nonisolated let editProvider = Mutex(LockedClosure<@Sendable (FileID) -> EditRecipe?>())
     /// The ETag of a photo in the library, for requests made without one (SPEC §18.1.1).
-    private nonisolated let etagProvider = Mutex<(@Sendable (FileID) -> String?)?>(nil)
+    private nonisolated let etagProvider = Mutex(LockedClosure<@Sendable (FileID) -> String?>())
     /// The still of a Live Photo whose effect changes it (long exposure, another key photo), from its motion.
     private var liveStill: (@Sendable (FileID, EditRecipe, Int) async -> CGImage?)?
     /// Pictures of the device's photos in the Library (negative ids, `DeviceMediaID`; SPEC §21.1).
@@ -45,9 +45,10 @@ public actor ImagePipeline {
     private nonisolated let failures = Mutex(PreviewFailureLog())
     /// The original (MIME type and URL) of a photo in the library, for requests made without it (covers, memories): a
     /// preview made on the device needs it (SPEC §20.1).
-    private nonisolated let sourceProvider = Mutex<(@Sendable (FileID) -> (mimeType: String, url: URL)?)?>(nil)
+    private nonisolated let sourceProvider = Mutex(LockedClosure<@Sendable (FileID) -> (mimeType: String, url: URL)?>())
     /// Whether the device is in Low Data Mode now: originals are then not downloaded for a preview.
-    private nonisolated let constrainedProvider = Mutex<@Sendable () -> Bool>({ NetworkCost.shared.current.isConstrained })
+    private nonisolated let constrainedProvider = Mutex(
+        LockedClosure<@Sendable () -> Bool>({ NetworkCost.shared.current.isConstrained }))
 
     /// How many loads may run at once.
     public struct Limits: Sendable, Equatable {
@@ -106,7 +107,7 @@ public actor ImagePipeline {
 
     /// Where the edits come from (`EditLibrary`). Every request shows the edited photo unless it asks for the original.
     public nonisolated func setEditProvider(_ provider: @escaping @Sendable (FileID) -> EditRecipe?) {
-        editProvider.withLock { $0 = provider }
+        editProvider.withLock { $0.closure = provider }
     }
 
     public func setLiveStillProvider(_ provider: @escaping @Sendable (FileID, EditRecipe, Int) async -> CGImage?) {
@@ -120,7 +121,7 @@ public actor ImagePipeline {
 
     /// The edit a preview of `fileId` shows: nil when it shows the photo as it is.
     public nonisolated func displayedEdit(_ fileId: FileID) -> EditRecipe? {
-        guard let recipe = editProvider.withLock({ $0 })?(fileId), recipe.changesStill else { return nil }
+        guard let recipe = editProvider.withLock({ $0.closure })?(fileId), recipe.changesStill else { return nil }
         return recipe
     }
 
@@ -130,13 +131,14 @@ public actor ImagePipeline {
     /// cached under a key of its own and download a preview the grid has on disk already; with it, every screen uses
     /// the same cache files for a photo.
     public nonisolated func setEtagProvider(_ provider: @escaping @Sendable (FileID) -> String?) {
-        etagProvider.withLock { $0 = provider }
+        etagProvider.withLock { $0.closure = provider }
     }
 
     /// The request with the photo's ETag from the library when it was made without one; unchanged when it has one or
     /// the library does not know the file (then it keeps a key of its own, as before).
     public nonisolated func resolved(_ request: Request) -> Request {
-        guard request.etag.isEmpty, let provider = etagProvider.withLock({ $0 }), let etag = provider(request.fileId), !etag.isEmpty
+        guard request.etag.isEmpty, let provider = etagProvider.withLock({ $0.closure }), let etag = provider(request.fileId),
+            !etag.isEmpty
         else { return request }
         var resolved = request
         resolved.etag = etag
@@ -174,12 +176,12 @@ public actor ImagePipeline {
 
     /// Where the originals of requests made without one are looked up (`AccountServices`: the library index).
     public nonisolated func setSourceProvider(_ provider: @escaping @Sendable (FileID) -> (mimeType: String, url: URL)?) {
-        sourceProvider.withLock { $0 = provider }
+        sourceProvider.withLock { $0.closure = provider }
     }
 
     /// Replaces the Low Data Mode check (tests).
     nonisolated func setConstrainedProvider(_ provider: @escaping @Sendable () -> Bool) {
-        constrainedProvider.withLock { $0 = provider }
+        constrainedProvider.withLock { $0.closure = provider }
     }
 
     /// The library synced: photos without a preview whose backoff has passed are asked for again when they are shown.
@@ -189,7 +191,7 @@ public actor ImagePipeline {
 
     /// Whether the server may be asked for this preview now (not a file that had none a moment ago).
     private nonisolated func allowsRequest(_ request: Request) -> Bool {
-        let constrained = constrainedProvider.withLock { $0 }()
+        let constrained = constrainedProvider.withLock { $0.closure }?() ?? false
         return failures.withLock { $0.allowsRequest(fileId: request.fileId, etag: request.etag, isConstrained: constrained) }
     }
 
@@ -458,7 +460,8 @@ public actor ImagePipeline {
         let work = Work(
             api: api, cache: cache, originals: originals, publicToken: publicToken, logger: logger, localOriginal: localOriginal,
             localPreview: localPreview, liveStill: liveStill, devicePicture: devicePicture,
-            source: sourceProvider.withLock { $0 }, isConstrained: constrainedProvider.withLock { $0 })
+            source: sourceProvider.withLock { $0.closure },
+            isConstrained: constrainedProvider.withLock { $0.closure } ?? { false })
         let request = load.request
         let id = load.id
         let lane = load.lane

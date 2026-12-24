@@ -97,6 +97,7 @@ public enum TimeLapseVideo {
         let input = AVAssetWriterInput(
             mediaType: .video,
             outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: Int(size.width), AVVideoHeightKey: Int(size.height)])
+        VideoWriting.prepare(input)
         let attributes = CVPixelBufferCreationAttributes(
             pixelFormatType: CVPixelFormatType(rawValue: kCVPixelFormatType_32BGRA),
             size: CVImageSize(width: Int(size.width), height: Int(size.height)))
@@ -119,7 +120,7 @@ public enum TimeLapseVideo {
                 let moment = plan.moment(at: time)
                 buffer.withUnsafeBuffer { pixels in render(moment, frames: frames, into: pixels, size: size) }
                 let presentation = CMTime(value: CMTimeValue(index), timescale: CMTimeScale(framesPerSecond))
-                try await receiver.append(CVReadOnlyPixelBuffer(buffer), with: presentation)
+                try await VideoWriting.append(CVReadOnlyPixelBuffer(buffer), at: presentation, to: receiver, writer: writer)
                 progress(Double(index + 1) / Double(times.count))
             }
         } catch {
@@ -128,7 +129,7 @@ public enum TimeLapseVideo {
             throw error
         }
         receiver.finish()
-        await writer.finishWriting()
+        try await VideoWriting.finish(writer)
         if writer.status != .completed { throw writer.error ?? Failure.cannotWrite }
     }
 

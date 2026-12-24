@@ -44,7 +44,7 @@ final class SearchTourTests: XCTestCase {
 
     func openSearch() {
         XCTAssertTrue(app.collectionViews.cells.firstMatch.waitForExistence(timeout: 60), "No photos in the timeline")
-        let tab = app.tabBars.buttons["Search"].firstMatch
+        let tab = app.tabButton("Search")
         if tab.exists { tab.tap() } else { app.buttons["Search"].firstMatch.tap() }
     }
 

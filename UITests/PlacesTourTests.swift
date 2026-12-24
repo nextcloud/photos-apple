@@ -53,7 +53,7 @@ final class PlacesTourTests: XCTestCase {
     /// Places is listed in the Collections tab on iPhone.
     func openPlaces() {
         #if os(iOS)
-            tap(app.tabBars.buttons["Collections"].firstMatch, "The Collections tab")
+            tap(app.tabButton("Collections"), "The Collections tab")
             tap(app.buttons["Places"].firstMatch, "Places")
         #else
             tap(app.outlines.staticTexts["Places"].firstMatch, "Places")

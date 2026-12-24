@@ -18,6 +18,7 @@
             let plan = core.begin(update, zoomStep: zoomStep, showsHeaders: showsHeaders, squareTiles: squareTiles)
             if plan.relayouts {
                 let pinched = plan.layoutChanged ? pinchAnchor : nil
+                let wasAtBottom = isAtBottom
                 let anchor = pinched?.id ?? anchorItem()
                 // The tile a peek is over may be somewhere else now.
                 peek?.end()
@@ -35,7 +36,7 @@
                 if let pinched {
                     place(pinched.id, offset: pinched.offset)
                 } else {
-                    restore(anchor)
+                    restore(anchor, wasAtBottom: wasAtBottom)
                 }
                 core.noteLayout(width: gridWidth)
                 refreshVisibleTiles()
@@ -47,6 +48,7 @@
                 refreshVisibleTiles(only: ids)
             }
             apply(selection: selection, modelChanged: plan.relayouts || plan.sectionChanges != nil)
+            placeAtBottomIfNeeded()
             #if DEBUG
                 if !model.isEmpty {
                     GridDebugKeys.runOnce(in: collectionView)
@@ -74,22 +76,28 @@
             {
                 _ = collectionView.numberOfSections
                 peek?.end()
+                let wasAtBottom = isAtBottom
                 core.show(model, relayout: true)
-                NSAnimationContext.runAnimationGroup { context in
-                    context.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0.15 : 0.3
-                    context.allowsImplicitAnimation = true
-                    collectionView.animator().performBatchUpdates {
-                        collectionView.deleteSections(items.deletedSections)
-                        collectionView.insertSections(items.insertedSections)
-                        collectionView.deleteItems(at: Set(items.deletedItems))
-                        collectionView.insertItems(at: Set(items.insertedItems))
-                    }
-                }
+                NSAnimationContext.runAnimationGroup(
+                    { context in
+                        context.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0.15 : 0.3
+                        context.allowsImplicitAnimation = true
+                        collectionView.animator().performBatchUpdates {
+                            collectionView.deleteSections(items.deletedSections)
+                            collectionView.insertSections(items.insertedSections)
+                            collectionView.deleteItems(at: Set(items.deletedItems))
+                            collectionView.insertItems(at: Set(items.insertedItems))
+                        }
+                    },
+                    completionHandler: { [weak self] in
+                        if wasAtBottom { self?.scrollToBottom() }
+                    })
                 if !items.headerChanges.isEmpty { reconfigureVisibleHeaders() }
                 if !changes.content.isEmpty { refreshVisibleTiles(only: changes.content) }
                 reloadScrubber()
                 return
             }
+            let wasAtBottom = isAtBottom
             let anchor = anchorItem()
             // The collection view must know the old sections before the batch (it may not have asked yet).
             _ = collectionView.numberOfSections
@@ -99,7 +107,7 @@
                 collectionView.insertSections(changes.inserted)
                 collectionView.reloadSections(changes.reloaded)
             }
-            restore(anchor)
+            restore(anchor, wasAtBottom: wasAtBottom)
             if !changes.content.isEmpty { refreshVisibleTiles(only: changes.content) }
             reloadScrubber()
         }

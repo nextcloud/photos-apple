@@ -99,7 +99,7 @@ final class LookTourTests: XCTestCase {
         start.tap()
         pause(4)
         shot("look-21-guest-grid")
-        XCTAssertFalse(app.tabBars.firstMatch.exists, "The app's tabs are reachable in Guest Mode")
+        XCTAssertFalse(app.bottomBar.exists, "The app's tabs are reachable in Guest Mode")
         // Links lead nowhere while a guest looks.
         app.open(URL(string: "nextcloudphotos://settings")!)
         let open = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"].firstMatch
@@ -119,7 +119,7 @@ final class LookTourTests: XCTestCase {
         // The system asks for Face ID or the passcode (in the simulator: Features › Face ID › Matching Face, or
         // `notifyutil -p com.apple.BiometricKit_Sim.pearl.match` with Face ID enrolled).
         app.buttons["End Guest Mode"].firstMatch.tap()
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 30), "Guest Mode did not end")
+        XCTAssertTrue(app.tabButton("Library").waitForExistence(timeout: 30), "Guest Mode did not end")
         pause(2)
         shot("look-23-after-guest-mode")
     }
@@ -129,7 +129,7 @@ final class LookTourTests: XCTestCase {
         let end = app.buttons["End Guest Mode"].firstMatch
         guard end.waitForExistence(timeout: 3) else { return }
         end.tap()
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 30), "Guest Mode did not end")
+        XCTAssertTrue(app.tabButton("Library").waitForExistence(timeout: 30), "Guest Mode did not end")
     }
 
     func testSettings() throws {

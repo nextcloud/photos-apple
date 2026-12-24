@@ -377,6 +377,7 @@ Every view has: first-load skeleton, empty state with a single helpful action (e
 - **Date scrubber** on the trailing edge with year labels, covering the whole library (from the local index; skeleton from `timelineDays` during the initial sync). *Decided (simulator pass):* on iPhone, iPad and Vision Pro it is not UIKit's section index (which lists every year in a column over the photos, into the tab bar) but the Mac's scrubber: it runs between the bars, appears while the grid scrolls and fades out like Photos' scroll indicator, can be grabbed at the edge only while shown, leaves out year labels that do not fit (the newest and oldest stay), draws each label on a background of its own, and stays for VoiceOver as an adjustable element (a year per swipe).
 - Badges: video duration, Live, favourite (heart), stack count, shared-album origin, offline (pinned), cloud-only original state where relevant, archived.
 - Selection: tap "Select", then tap or **swipe across tiles to select ranges** (iOS), two-finger pan to multi-select, drag a rectangle / ⇧-click / ⌘-click (Mac), keyboard navigation with arrow keys, ⌘A select all.
+- **Order and scroll position.** Queries hand their items over newest first; the grid shows them oldest first with the newest photos at the bottom, as Apple Photos does (`GridModel`). The grid opens at the bottom (the newest photos), stays there when new photos arrive, and keeps the photo at the top of the screen on zoom, resize and other relayouts; the skeleton's placeholder tiles sit before the loaded items (older months first). `LibrarySummary` (zoom levels) uses the same display order.
 - Performance budget in §10.
 
 ### 6.5 Design tokens
@@ -394,7 +395,7 @@ Each feature lists **Requires** (server features) and **Milestone**. Requirement
 Requires: core.
 
 - **TL-1** Views: All media, Photos only, Videos only, Favorites. Same scope as the web timeline (`photosSourceFolders`, allowed MIME types, hidden live-photo MOVs and `.nomedia` excluded).
-- **TL-2** Order by capture time (`original_date_time`, falling back to mtime) descending; group by month and local calendar day (§6.4). Show capture time in the photo's own time zone when the EXIF offset is known (`OffsetTimeOriginal`, parsing rules in `photos-extended-api.md` capture-local-time), else device local time.
+- **TL-2** Order by capture time (`original_date_time`, falling back to mtime) descending in the index and queries; the grid shows them oldest first, newest at the bottom (§6.4); group by month and local calendar day (§6.4). Show capture time in the photo's own time zone when the EXIF offset is known (`OffsetTimeOriginal`, parsing rules in `photos-extended-api.md` capture-local-time), else device local time.
 - **TL-3** Memories strip at the top of "All media" when no filter is active: "N years ago" cards from the On-this-day query (§7.12), cover = first favourite or middle photo.
 - **TL-4** Filter bar / search entry (§7.7) applies to the timeline; "Save as smart album" and "Create album from filters" from an active filter.
 - **TL-5** Pull to refresh = incremental sync; sync status in the toolbar (spinner, "Updated just now", offline).
@@ -443,7 +444,7 @@ Requires: `photosDAV`. Wire formats: `photos-server-api.md` §6, §7; extended p
 - **SH-5** Comments on own and shared albums when `albumComments` (comments DAV `/remote.php/dav/comments/photos_album/<albumId>`): list, post, delete own; not for public links.
 - **SH-6** **Public album viewer**: open a public link (pasted, from the share sheet, or deep link) anonymously via `/remote.php/dav/photospublic/<token>` with `Authorization: Basic base64("<token>:")`, previews via `publicPreview`; read-only grid, viewer, slideshow, download/export. Does not need an account.
 - **SH-7** **Share via Nextcloud** (photo or folder): Nextcloud's own sharing through the OCS Files Sharing API (`/ocs/v2.php/apps/files_sharing/api/v1/shares`, recipients from `…/sharees`), on every server without a Photos change. Recipients: users, groups, users and groups on other servers (federation), email addresses, Teams, Talk conversations (when the `spreed` capability is there); what is offered follows `capabilities.files_sharing`. Public links with password, expiry date (enforced limits respected), permissions (folders: view, view and upload, file drop), hide download, label and note. Existing shares are listed and can be changed or removed. Albums keep SH-1/SH-2: the Photos server shares albums only with users, groups and one public link; the album sharing sheet says that other servers, email and Talk work for photos and folders, not for albums (that would need a server change). All links are shown and copied through one view (`SharedLinkView`, warns for http). Several photos at once: one share per photo and recipient (Nextcloud shares one file per share), email recipients left out (one email per photo); a public link to several photos is an album with a link (SH-4).
-- **SH-8** **Partner sharing**: Settings › Partner sharing lists folders shared with the user (received user/group shares); turning one on indexes it with the timeline folders (only that folder is read, no rebuild) and its photos get a partner badge; "Hide partner photos" in the Library's filter menu (§19.2) and a switch hide or show them in the timeline. "Share my photos with a partner…" opens SH-7 for the upload folder. Stored per account on the device; the server and the web app's timeline folders are not changed.
+- **SH-8** **Partner sharing**: Settings › Partner sharing lists folders shared with the user (received user/group shares); turning one on indexes it with the timeline folders (only that folder is read, no rebuild) and its photos get a partner badge; "Hide partner photos" in the Library's filter menu (§19.2) and a switch hide or show them in the timeline. While partner folders are in the timeline, the Library's toolbar has a scope menu: "My Photos" shows only the user's own timeline folders, "All Photos" also shows the partner folders; it is the same account-scoped switch (`showInTimeline`), so switching needs no fetch (issue #47). "Share my photos with a partner…" opens SH-7 for the upload folder. Stored per account on the device; the server and the web app's timeline folders are not changed.
 - **SH-9** **Activity in shared albums**, without server changes: every listing of the albums (opening Albums, and after a sync at most every 15 minutes) is compared with the stored one; an album shared with the user, or an own album shared with people, that has more photos than before, and an album newly shared with the user, become an entry of a local activity list ("New in shared albums" row above the albums, list with "Mark all as seen"; opening the album marks it seen). Photos added in this app are not reported (the outbox raises the stored count first). Found by a background refresh while the app is not in front, it is also announced with a local notification (Settings › Shared albums, only if notifications are allowed; opens Shared albums). Instant push ("Anna added 12 photos") needs the server to send it (companion S5); the Photos server reports no adder either.
 
 ### 7.7 Search, filters and smart albums — M4 (basic filter bar in M1)
@@ -860,7 +861,9 @@ review). Decided:
 remembered. The frames are rendered with Core Image from the same plan (same camera moves, title and captions rendered from
 the same SwiftUI views), at 4096-px previews; videos and Live Photo motion come from the originals cache. Sound: the chosen
 music *file* (or a non-protected Music-library song), looped and faded in/out; Apple Music songs cannot go into a video —
-the sheet says so before export and the video has no music; without music, the videos' own sound. Progress with Cancel;
+the sheet says so before export and the video has no music; without music, the videos' own sound. Each frame goes to the
+encoder marked as real time and with bounded waits (20 s for a frame, 30 s to finish; `VideoWriting`): an encoder that
+stalls cancels the export with an error instead of hanging it. Progress with Cancel;
 then Share… (system share sheet: Messages, Save Video, Files…), Save to Nextcloud… (folder picker, uploaded through the
 transfer queue from a copy of its own) and on the Mac Save to Mac…. Temporary files: one folder per export, removed when
 the sheet closes, on failure and on cancel; leftovers older than an hour are removed at the next export.
@@ -1144,11 +1147,18 @@ another frame, and it goes back. A spatial photo (HEIC with a stereo pair) broug
   on the days goes to All Photos at the step the user had before (the default step when that was the densest one).
 - *Taps.* A year opens its months, a month its days, a day's photo All Photos at that photo, a day's date All Photos
   at the day.
-- *Picker.* iPhone, iPad and Vision Pro: a segmented Years · Months · Days · All Photos picker floating at the bottom
-  (hidden while selecting). Mac: the same picker in the toolbar, as in Photos for Mac; the zoom slider is for All
-  Photos only. ⌘+/⌘− (View menu) move along the same ladder; ⌘− at the densest step goes to the days. Trackpad pinch
-  on the Mac steps through the grid while the fingers move (one step per 0.22 of magnification), anchored on the photo
-  under the pointer, and on to the days. The level is remembered on the device (`libraryZoomLevel`).
+- *Order.* Like the grid, the summary levels show their cards oldest first with the newest at the bottom and open at
+  the newest ones; choosing a level from the grid while it is at its bottom opens that level at its newest cards too.
+- *Picker.* iPhone: one bottom bar (`UnifiedLibraryBar`) holds the Years · Months · Days · All levels and the app's
+  tabs (Library, Collections, Search) in a single glass capsule; the frames' own tab bar steps back while it shows
+  (the tab group keeps the tab bar's accessibility role for VoiceOver and the UI tours). Hidden while selecting;
+  uploads, the backup and imports bring the native tab bar and its accessory back while they run. iPad with a sidebar and Vision Pro: a compact capsule floating at the bottom
+  (hidden while selecting), like the view picker of Apple Photos (issue #46): short labels keep it narrow over the
+  photos; the chosen level sits in a soft pill, VoiceOver and the UI tours still call the last level "All Photos". Mac: the
+  Years · Months · Days · All Photos picker in the toolbar, as in Photos for Mac; the zoom slider is for All Photos
+  only. ⌘+/⌘− (View menu) move along the same ladder; ⌘− at the densest step goes to the days. Trackpad pinch on the Mac
+  steps through the grid while the fingers move (one step per 0.22 of magnification), anchored on the photo under the
+  pointer, and on to the days. The level is remembered on the device (`libraryZoomLevel`).
 - Transitions grow out of (or shrink into) the point the pinch started at; short cross-fades with Reduce Motion.
 
 **Haptics.** Following the system's settings (System Haptics on iPhone; the trackpad's force click feedback on the
@@ -1554,6 +1564,15 @@ Memories: Stories or Strip (the strip's context menu has Show as Stories).
   tags, captions…), `.rating(atLeast:)` (the rating tags of §15.2). They are stored in recent searches; smart albums
   keep storing only what the web app's filters know (places, dates, names, tags).
 - *Camera* is not a chip: the index has no camera make/model (it would need `nc:metadata-photos-ifd0` in the sync).
+- *Search start screen* (`SearchLanding`, `SearchLandingView`, iPhone, iPad, Vision Pro): before anything is typed, the
+  Search tab shows recent searches as rows of one grouped card (a tap runs the search; the × removes one, "Clear" all),
+  the quick filters Favorites and Videos, a horizontal row of people with their face portraits (named people, more
+  photos first), a horizontal row of album covers (own then shared, at most 15), and wrapping chips (`FlowLayout`) under
+  the headings Places, Categories, Tags, Cameras and Lenses. A tap on a card or chip starts the search with that filter
+  (`.person`, `.album`, `.place`, …); Categories are the on-device labels (SR-7) with a capital first letter, without
+  repeats that differ only in case or accents, at most 12 per group. Without portraits people are name chips. A library
+  with nothing to suggest yet keeps the short hint on the system grouped background with the two quick filters. Search suggestions
+  show a tinted icon tile, the name and its kind. A filter change ticks with the selection haptic on iPhone and iPad.
 
 **Photo descriptions.** A short sentence per photo, written on the device: "A dog on a beach at sunset".
 - *How* (`PhotoDescriber`): Vision on the cached preview (1024, else 256, decoded at 512 px) — the image classifier
@@ -2258,18 +2277,18 @@ Contrast).
    navigation and tab bars with a small title (MapKit keeps its controls in the safe area) and its time range panel and the grid's status
    bars and first-sync pill are glass (`chromeGlass`) instead of `regularMaterial`.
 
-### 17.4 Albums and transitions: glass caption plates, empty-album gradients, hero headers, parallax, zoom transitions everywhere [albums]
+### 17.4 Albums and transitions: captions below covers, empty-album gradients, hero headers, parallax, zoom transitions everywhere [albums]
 
-**Album cards (idea 4).** An album's title and count (plus owner and place, as before) sit on a caption plate over the
-bottom of the cover instead of under it: Liquid Glass (`glassEffect(.regular)`) on iPhone, iPad and Mac, a regular
-material on Vision Pro, a solid plate with a hairline border with Reduce Transparency or Increase Contrast
-(`CaptionPlate`). At the accessibility text sizes the plate goes and the title and count wrap below the cover as before.
-A depth cover (SPEC §16.8.2) already draws the title on the photo: its plate only says the count. Live covers play under
-the plate. The sharing badge is a small glass circle (`GlassCircle`). Smart album cards (in Albums and the Smart albums
-screen) look the same, with the wand badge at the top. An album without a cover photo shows a soft `MeshGradient` in
-Nextcloud's blues made from its name (`AlbumGradient`: FNV-1a hash of the name seeds a SplitMix64 generator; nine tones
-with hues 0.5–0.7, brighter in light mode, deeper in dark mode; the inner mesh points move a little), the same on every
-device; it is also the backdrop a cover fades in over.
+**Album cards (idea 4, as in Apple Photos).** A card shows the cover, then the album's title in bold below it
+(`cardTitleStyle()`) and its details in the secondary colour (`cardSubtitle`: count, owner, place; up to two lines, four
+at the accessibility text sizes). A depth cover (SPEC §16.8.2) already draws the title on the photo: its card then only
+says the details. Live covers play in the cover. The sharing badge is a small glass circle (`GlassCircle`) at the top
+right. Smart album cards (in Albums and the Smart albums screen) look the same, with the wand badge at the top left, and
+the Favorites card carries a heart badge over a photo's cover. The glass caption plate (`CaptionPlate`) stays on the
+small map of Collections (§20.4.1). An album without a cover photo shows a soft `MeshGradient` in Nextcloud's blues made
+from its name (`AlbumGradient`: FNV-1a hash of the name seeds a SplitMix64 generator; nine tones with hues 0.5–0.7,
+brighter in light mode, deeper in dark mode; the inner mesh points move a little), the same on every device; it is also
+the backdrop a cover fades in over.
 
 **Hero headers (idea 14).** On iPhone and iPad an album opens with its cover full width at the top (`GridHero`,
 `HeroHeaderView`): the cover from the top of the screen to the first row (62 % of the width, at most 42 % of the height
@@ -2335,79 +2354,76 @@ cross-fade: the photos shown on both levels travel and scale from where they wer
   even under a hidden parent; on the Mac the grid is `accessibilityHidden`. The toolbar stays reachable.
 - *Writing on photos* (a card's title and count, "+12" on a day) is hidden while its photo travels and fades in
   (0.2 s) when it lands, instead of popping back after the copy that flew over it.
-- *Picker.* The floating Years · Months · Days · All Photos control is on Liquid Glass on iPhone and iPad
-  (`glassEffect(.regular)`, not interactive: the segmented control inside reacts to touches itself and an interactive glass around it swallowed taps; the system makes it solid with Reduce Transparency); material on Vision Pro;
-  the Mac keeps it in the toolbar.
+- *Picker.* On iPhone the Years · Months · Days · All levels and the Library, Collections and Search tabs share one
+  Liquid Glass capsule (`UnifiedLibraryBar`): the zoom levels left of a hairline, the tabs right of it; the native tab
+  bar is hidden while it shows, and an activity (upload, backup, import) brings the native tab bar and its accessory
+  back while it runs. With Reduce Transparency or Increase Contrast it is a solid surface with a hairline edge. Where
+  there is no bottom tab bar (iPad with a sidebar, Vision Pro) the floating capsule stays through `chromeGlass`; the Mac
+  keeps its segmented picker in the toolbar.
 
 **Typography (idea 20).** The text styles are defined once (`Typography` in `Common/Design.swift`) and are all Dynamic
 Type styles; the Mac uses its own type scale:
 
 | Token | iPhone, iPad, Vision Pro | Mac | Used for |
 |---|---|---|---|
-| `yearTitle` | large title, rounded, bold | same style (Mac size) | year cards |
-| `heroFigure` | title, rounded, bold, tabular | same | the one big figure of a screen (countries visited) |
-| `figure` | title 2, rounded, semibold, tabular | same | "+12" on a day, a smart album's count |
-| `yearLabel` | title 2, rounded, bold, tabular | same | years under pictures (Then and now) |
-| `count` / `smallCount` | subheadline / caption, rounded, tabular | same | counts beside titles, Insights rows and charts |
+| `yearTitle` | large title, bold | same style (Mac size) | year cards |
+| `heroFigure` | title, bold, tabular | same | the one big figure of a screen (countries visited) |
+| `figure` | title 2, semibold, tabular | same | "+12" on a day, a smart album's count |
+| `yearLabel` | title 2, bold, tabular | same | years under pictures (Then and now) |
+| `count` / `smallCount` | subheadline / caption medium, tabular | same | counts beside titles, Insights rows and charts |
 | `cardTitle` (+ `cardTitleStyle()`) | subheadline semibold, 2 lines (4 at accessibility sizes), cut at the end | body semibold | album titles |
 | `cardSubtitle` | caption | subheadline | the line under an album title |
 | `overlayTitle` / `overlaySubtitle` | headline bold, 2 lines / caption medium | same | titles on photos (memories, month cards) |
 | `dateTitle` / `dayTitle` / `dateDetail` | title 2 bold / headline bold / subheadline regular | 20 pt bold / 12 pt regular (grid) | date headers: bold date, light day line; a moment's title on the day line is semibold |
 | `sectionTitle` | title 2 bold | same | section headings (Memories, Collections, Through the years, Then and now) |
 
-Rules: big numbers rounded; counts tabular so they do not wobble; titles on cards a little smaller than a headline and
-two lines rather than one cut short; date headers bold over light. Year in review's poster cards keep their fixed
-sizes (they are pictures that are also shared) and were already rounded. Screens owned by other round-7 packages got
-only font changes.
+Rules: a big number uses System Font (SF Pro, not rounded) with tabular digits so it does not wobble; titles on cards
+are a little smaller than a headline and take two lines rather than one cut short; date headers are bold over light.
+The same SF Pro numerals are used by the year in review, then and now, free up space and import summary numbers, which
+keep their fixed sizes. Only avatar initials and the depth-cover title keep SF Rounded (the latter like a lock screen
+poster).
 
 ### 17.6 First impressions: living gradients, first launch and login [welcome]
 
 #### 17.6.1 Living gradients
-- A slowly moving `MeshGradient` (3 × 3 points; corners fixed, edge points slide along their edge, the centre wanders;
-  one seamless cycle every 24 s, points move at most 12 % of the size) — `LivingGradient` in `Common/LivingGradient.swift`,
-  reusable by every surface (`.livingEmptyBackground()` for an empty state).
-- Palettes: **wash** (a faint Nextcloud blue under the system text colours, light and dark variants) for empty states
-  and onboarding; **hero** (deep Nextcloud blues under white text, the same in light and dark mode) for the login and the
-  welcome; **blend** (between a Year in Review card's two colours, perceptual mix, never lighter than the lighter one) for
-  the Year in Review cards, replacing their flat linear gradient. Text contrast is checked in unit tests: ≥ 7:1 for the
-  primary text on the wash, ≥ 4.5:1 for white on the hero (≥ 7:1 with Increase Contrast).
-- Where: the empty Library/grid ("No photos yet", "You're offline", "Couldn't load your library", "No results", "No
-  favorites yet" — every `MediaGridScreen` empty or failed state), "No albums yet"/"No shared albums", the search start
-  screen and "Couldn't search", the backup offer after the first login, the login screen, the welcome, the Year in Review
-  cards (not the intro card and the photo cards, which keep their photos).
+- The system's own surfaces are the default: empty states, the login screen, the first-run steps and the backup offer
+  stand on `Design.groupedBackground` (the adaptive grouped background) and use system text styles, tint and controls.
+  Nothing animates at rest, and light and dark mode both look native.
+- The one living gradient left is the Year in Review card: a slowly moving `MeshGradient` (3 × 3 points; corners fixed,
+  edge points slide along their edge, the centre wanders; one seamless cycle every 24 s, points move at most 12 % of the
+  size) — `LivingGradient` in `Common/LivingGradient.swift`. Its palette is **blend** (between a card's two colours,
+  perceptual mix, never lighter than the lighter one), replacing the flat linear gradient of the cards that are not
+  photos. Text contrast is checked in unit tests.
 - Cost: the system draws the mesh on the GPU; the view only recomputes nine points, at most 30 times a second
   (`TimelineView(.animation(minimumInterval: 1/30, paused:))`). It pauses — keeping its place, no jump when it goes on
   (`LivingClock`) — with Reduce Motion (then it is a still mesh), off screen (`onDisappear`), while the scene is not
   active, and for a Year in Review card that is not the current page; a card rendered as a picture or into the video is
   still (no timeline at all). Decorative: hidden from VoiceOver, taps go through.
-- Increase Contrast: the wash becomes nearly the plain background, the hero darker. Reduce Transparency does not change
-  the gradients (they are opaque) but does change what lies on them (§17.6.2).
 - The notification question after the backup offer is the system's alert; the app has no screen of its own for it.
 
 #### 17.6.2 First launch: the login
-- Behind the first login (not the "Add account" sheet, which stays a plain sheet): a wall of generated pictures —
-  gradients that suggest a sunset, the sea, a forest, snow, a city at night, a meadow, a desert, dusk; no photos, nothing
-  copyrighted — in columns that drift slowly up and down (6–10 pt/s, neighbouring columns opposite ways), turned by 10°,
-  under the moving hero blue at 78 %. Each column is drawn once into one layer (`drawingGroup`); the drift only moves the
-  layers. Still with Reduce Motion, paused off screen and while inactive.
-- A calm headline, "Welcome to Nextcloud Photos", the app icon and the existing one-line description, with the form on
-  one card: Liquid Glass (`glassEffect`, tinted dark) on iPhone and iPad, the window's glass (`glassBackgroundEffect`) on
-  Vision Pro, a material panel on the Mac. The login screen is always dark (like the Year in Review), so the text on the
-  card reads the same in light and dark mode. With Reduce Transparency or Increase Contrast the wall is left out and the
-  card is solid dark blue with an outline.
-- The user's own photos are not used for the wall or a splash: before the login there are none, after a logout they
-  must not be shown, and on later launches a picture splash would sit in front of the app lock and cost launch time.
+- Native and adaptive, in light and dark mode alike: the system's grouped background with a faint, static
+  Nextcloud-blue radial glow at the top (`LoginBackground`). No generated photo wall, no forced dark scheme, no animated
+  backdrop — the screen costs no frames while it is open.
+- One column (at most 440 pt wide, centred, scrolling when the window or the keyboard leaves less room): the first-run
+  step dots (not when adding an account), the app icon, "Welcome to Nextcloud Photos" as the title, the one-line
+  description, then the form: a labelled native text field for the server address, the login button
+  (`.borderedProminent`, large, with a progress indicator while busy), an inline error banner in place of a loud red
+  paragraph, accounts of other Nextcloud apps (read once when the screen appears), and the QR code / login link
+  disclosure as a rounded native card.
+- The user's own photos are not used for the login: before the login there are none, after a logout they must not be
+  shown, and on later launches a picture splash would sit in front of the app lock and cost launch time.
 
 #### 17.6.3 The welcome into the Library, and the launch
 - After the first login (the first account, `AppModel.welcomesFirstLogin`) the window shows the app icon and "Welcome,
-  <name>" on the hero blue for 0.45 s of calm (the hold starts again while the app is too busy to draw, at most 3 s,
+  <name>" over a system material for 0.45 s of calm (the hold starts again while the app is too busy to draw, at most 3 s,
   so the greeting is never swallowed by the first sync); then the icon grows towards the viewer as everything fades (0.6 s, `.smooth`),
   revealing the Library, which is already there and can be used at once (the welcome takes no input and is hidden from
   VoiceOver). With Reduce Motion the icon keeps its size and everything only fades. The backup offer (iPhone, iPad)
   comes after the welcome. Adding a second account plays nothing.
-- Every other launch: the app's first appearance fades in over 0.35 s with a hint of scale (98.5 % → 100 %), only a fade
-  of 0.2 s with Reduce Motion; it starts with the first frame and delays nothing. Once per process, not on an account
-  switch.
+- Every other launch: a cover in the window's background colour fades away over 0.35 s (0.2 s with Reduce Motion); the
+  content itself is never animated. It starts with the first frame and delays nothing. Once per process, not on an
+  account switch.
 - Debug builds: `PHOTOS_DEBUG_WELCOME=login` shows the login screen although an account is logged in (screenshots);
   `PHOTOS_DEBUG_WELCOME=transition` plays the welcome at launch, and lets the debug login (`PHOTOS_DEBUG_LOGIN`) play it
   as a real first login does; `PHOTOS_DEBUG_WELCOME_HOLD=<seconds>` holds it longer (XCUITest's `launch()` returns
@@ -3037,11 +3053,11 @@ Settings, Collections and Search again at the largest accessibility text size (A
 - findings for which the audit names no element (nothing to act on; they stay in the written report);
 - at the default size, "partially unsupported" Dynamic Type and "may be clipped": the audit only guesses there; every
   screen is audited again at the largest size, where these fail;
-- Search's start screen on the animated living wash, which the audit cannot sample (it reports even the black title;
-  measured in the screenshot: 18.8:1 and 5.3:1), and the viewer's date pill, capped at accessibility2 on purpose;
+- the viewer's date pill, capped at accessibility2 on purpose (empty states stand on the system's grouped background and
+  pass);
 - the iPad Library dimmed behind the sidebar that overlays it in portrait, and its memory captions under that sidebar;
   text "clipped", or measured against what is outside, only because its row is at the edge of a scroll area; text on
-  glass and materials, which the audit measures against what is behind them (the cover under a caption plate, the
+  glass and materials, which the audit measures against what is behind them (the map under a caption plate, the
   photo under the iPad's info inspector): there the test measures the element's own pixels in the screenshot and
   accepts 7:1 or more, but only on an even background, never on a photo;
 - the account row in the sidebar's bottom bar (`sidebar-account`): the badge's initials (white on the accent, 6.1:1,
@@ -3065,8 +3081,9 @@ buttons drawn in it. In light mode the app uses the Nextcloud server's own defau
 the owner on 2026-11-27 over the original #0082c9 in light mode.
 
 **Other fixes from the audits.** Text on Liquid Glass in the secondary colour came out at about 3:1 over light photos
-(the glass draws every hierarchical style vibrant): the count line of album and smart album caption plates and the time
-in the viewer's date pill use the text colour, set apart by size. The viewer's action bar: plain buttons took taps only
+(the glass draws every hierarchical style vibrant): the photo count on the Places map's caption plate and the time
+in the viewer's date pill use the text colour, set apart by size. (Album cards now put their title and count below the
+cover in the system colours, where the secondary colour passes.) The viewer's action bar: plain buttons took taps only
 on their icons (17×23 points), each label is now a 44-point square that takes them. The account avatar: white initials
 on the accent, hidden from VoiceOver (the button says whose account it is). Settings › Accounts: the current account's
 check mark is the account element's value and selected trait, not a 14-point element of its own. The iPad's info inspector, clear glass over the photo, has a thick material behind the info
@@ -3108,7 +3125,7 @@ The Collections tab was a text list that looked like Settings. It is now an over
 (`CollectionsList`, `CollectionsShelfView`, `CompactNavigation.shelves`):
 
 1. **Albums** — Favorites as the first card, then the albums used last in this app and the most recently changed
-   (`RecentAlbums.pick`, at most 12), as the usual album cards (cover, glass caption plate, zoom transition into the
+   (`RecentAlbums.pick`, at most 12), as the usual album cards (cover, title and count below it, zoom transition into the
    album). The title "Albums ›" opens all albums (smart albums are there, §19.1). Without the server's albums the shelf is
    Favorites alone.
 2. **Memories** — the Library strip's cards (On this day, year recap, trips; `MemoriesStrip.load`), a card opens the
@@ -3119,14 +3136,15 @@ The Collections tab was a text list that looked like Settings. It is now an over
    at least a few degrees wide) with a dot per area (about 8×8 cells of `mapCells`, sized by the number of photos),
    light or dark like the app, with "N photos" on a caption plate. It opens Places.
 5. **Shared** — shared albums as cards (on servers without shared albums the title is "Shared with you").
-6. **Utilities** — the sidebar's Utilities and Backup (with its state, breathing icon while it runs) as compact rows.
+6. **Utilities** — the sidebar's Utilities and Backup (with its state, breathing icon while it runs) as compact rows in
+   one grouped card, like a Settings page.
 
 *Fast:* the shelves' data is kept in a model that lives with the tab (`CollectionsOverviewModel`) and is loaded again
 only after a sync, on a new day or for another account (`CollectionsOverview.LoadKey`); albums come from the local index
 as they change; the map image is cached per size and appearance; shelves show placeholders of the covers' size while
 loading, so nothing jumps. *Accessible:* every shelf title is a header and a button ("Albums"), every shelf a container
 named after it; cards keep their VoiceOver labels; Reduce Motion stops the parallax (as everywhere), Reduce Transparency
-and Increase Contrast give the caption plates their solid form.
+and Increase Contrast give the map's caption plate its solid form.
 
 *Navigation:* an album, a person or a memory opened from a shelf is pushed on the overview itself, so Back returns to
 Collections (`CompactNavigation.path(to: .collections, routes:)`; `place(of:)` reads a path that starts with an album as
@@ -3644,7 +3662,10 @@ The editor's tools are now a row of buttons (icon and name) that scrolls sideway
 Curves, Color, Masks, RAW (RAW photos and RAW+JPEG pairs), Live (Live Photos) — instead of a segmented control, which no
 longer fit on an iPhone. The pipeline is split in two stages, colour (`PhotoEditor.applyColor`) and geometry
 (`applyGeometry`), with the place for retouching (§21.5) between them in `EditRendering.apply`; the crop tool now shows
-every colour edit too.
+every colour edit too. On the iPhone the editor's navigation bar shows no title: Cancel, undo, redo, More and Done left
+room only for "E…" (`.toolbar(removing: .title)` on iOS; the Mac keeps its window title). The **Filters** tool shows
+each filter as a small preview of the photo with its name below, like Presets; the previews are rendered off the main
+thread at 160 px when the tool opens (`updateLookThumbnails`, `FiltersPanel`), and the chosen filter has an accent ring.
 
 #### 21.6.1 Curves
 

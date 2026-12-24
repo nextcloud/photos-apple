@@ -90,6 +90,10 @@ struct AlbumDetailScreen: View {
                     }
                 } catch {}
             }
+        }
+        // The order is a setting of the album: a new choice replaces the observation at once.
+        .task(id: photoOrder) {
+            guard let services = session.services else { return }
             let order = photoOrder
             feed.observe(
                 {
@@ -106,7 +110,7 @@ struct AlbumDetailScreen: View {
                         }
                         continuation.onTermination = { _ in task.cancel() }
                     }
-                }, flat: true)
+                }, flat: true, order: .asGiven)
         }
         .refreshable { try? await session.refreshAlbumContent(album, force: true) }
         .collageEditor($collage)

@@ -27,28 +27,34 @@ import Testing
                 isFavorite: favorite))
     }
 
+    /// Items come in display order (oldest first, newest at the bottom), as the grid model has them; the buckets
+    /// come out the same way.
     @Test func bucketsAndKeyPhotos() {
         let items = [
-            media(1, date(2026, 11, 22, 20)), media(2, date(2026, 11, 22, 10), favorite: true), media(3, date(2026, 11, 3)),
-            media(4, date(2026, 10, 31), mime: "image/png"), media(5, date(2026, 10, 30)), media(6, date(2025, 1, 1)),
+            media(6, date(2025, 1, 1)), media(5, date(2026, 10, 30)), media(4, date(2026, 10, 31), mime: "image/png"),
+            media(3, date(2026, 11, 3)), media(2, date(2026, 11, 22, 10), favorite: true), media(1, date(2026, 11, 22, 20)),
         ]
         let summary = LibrarySummary(items: items, quality: [3: (0.9, false), 5: (-0.5, false)], calendar: calendar)
-        #expect(summary.years.map(\.id) == [2026, 2025])
-        #expect(summary.months.map(\.id) == [202611, 202610, 202501])
-        #expect(summary.days.map(\.id) == [20261122, 20261103, 20261031, 20261030, 20250101])
+        #expect(summary.years.map(\.id) == [2025, 2026])
+        #expect(summary.months.map(\.id) == [202501, 202610, 202611])
+        #expect(summary.days.map(\.id) == [20250101, 20261030, 20261031, 20261103, 20261122])
         // The favourite stands for its year and month; the PNG loses against a plain photo, a good score wins.
-        #expect(summary.years[0].key.fileId == 2)
-        #expect(summary.months[0].key.fileId == 2)
+        #expect(summary.years[0].key.fileId == 6)
+        #expect(summary.years[1].key.fileId == 2)
+        #expect(summary.months[0].key.fileId == 6)
         #expect(summary.months[1].key.fileId == 4)  // -0.4 (PNG) beats -0.5 (badly rated)
-        #expect(summary.years[0].count == 5)
-        #expect(summary.days[0].highlights.map(\.fileId) == [2, 1])
+        #expect(summary.months[2].key.fileId == 2)
+        #expect(summary.years[1].count == 5)
+        #expect(summary.days[0].highlights.map(\.fileId) == [6])
+        #expect(summary.days[4].highlights.map(\.fileId) == [2, 1])
         #expect(summary.years.allSatisfy { $0.highlights.isEmpty })
         // Lookups between levels.
-        #expect(summary.bucket(.days, containing: 2)?.id == 20261103)
-        #expect(summary.bucket(.months, matching: summary.days[3])?.id == 202610)
-        #expect(summary.bucket(.years, containing: 5)?.id == 2025)
+        #expect(summary.bucket(.days, containing: 3)?.id == 20261103)
+        #expect(summary.bucket(.months, matching: summary.days[2])?.id == 202610)
+        #expect(summary.bucket(.years, containing: 1)?.id == 2026)
+        #expect(summary.bucket(.years, containing: 0)?.id == 2025)
         #expect(summary.bucket(.years, containing: 99) == nil)
-        #expect(summary.index(of: 4) == 3)
+        #expect(summary.index(of: 4) == 2)
         #expect(summary.buckets(.all) == summary.days)
         #expect(LibrarySummary.empty.years.isEmpty)
     }
@@ -71,7 +77,7 @@ import Testing
             let offset: Double = -random() * span
             unsorted.append(media(FileID(index + 1), now.addingTimeInterval(offset), favorite: index % 50 == 0))
         }
-        let items: [GridMedia] = unsorted.sorted { $0.timestamp > $1.timestamp }
+        let items: [GridMedia] = unsorted.sorted { $0.timestamp < $1.timestamp }
         var quality: [FileID: (quality: Float, isUtility: Bool)] = [:]
         for index in stride(from: 0, to: 100_000, by: 2) { quality[FileID(index + 1)] = (Float(random() * 2 - 1), false) }
         let clock = ContinuousClock()

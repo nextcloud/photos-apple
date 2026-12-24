@@ -48,20 +48,22 @@ import Testing
 
     @Test func thePillNamesTheMonthAndTheMomentOnEveryDayOfIt() {
         let sections = model.sections
-        #expect(sections.map(\.id) == [20_261_124, 20_261_123, 20_261_122, 20_261_103, 20_261_031])
+        // Oldest first, newest at the bottom.
+        #expect(sections.map(\.id) == [20_261_031, 20_261_103, 20_261_122, 20_261_123, 20_261_124])
         let pill = { (index: Int) in GridDatePill.make(sections: sections, index: index, moments: lisbon, locale: locale) }
-        #expect(pill(0)?.text == "November 2026")
-        // The moment's newest day and the one below it.
-        #expect(pill(1)?.text == "November 2026 · Lisbon")
+        #expect(pill(0)?.text == "October 2026")
+        // Before the moment's oldest day: only the month.
+        #expect(pill(1)?.text == "November 2026")
+        // The moment's oldest day up to its newest day.
         #expect(pill(2)?.text == "November 2026 · Lisbon")
         #expect(pill(2)?.accessibilityLabel == "November 2026, Lisbon")
-        // Below the moment's oldest day: only the month.
-        #expect(pill(3)?.text == "November 2026")
-        #expect(pill(4)?.text == "October 2026")
+        #expect(pill(3)?.text == "November 2026 · Lisbon")
+        // After the moment's newest day: only the month.
+        #expect(pill(4)?.text == "November 2026")
         #expect(pill(5) == nil)
         // Without a place the title is the detail.
         let birthday = MomentHeaders(entries: [20_261_103: .init(momentId: "m", title: "Anna's birthday", oldestDay: 20_261_103)])
-        #expect(GridDatePill.make(sections: sections, index: 3, moments: birthday, locale: locale)?.detail == "Anna's birthday")
+        #expect(GridDatePill.make(sections: sections, index: 1, moments: birthday, locale: locale)?.detail == "Anna's birthday")
         // An entry without its oldest day only covers its own day.
         let old = MomentHeaders(entries: [20_261_123: .init(momentId: "m", title: "Weekend in Lisbon")])
         #expect(GridDatePill.make(sections: sections, index: 2, moments: old, locale: locale)?.detail == nil)
@@ -70,15 +72,16 @@ import Testing
     @Test func thePillShowsTheYearOrNothingWhereThereAreNoDays() {
         let years = model.resectioned(.timeline(.year), calendar: calendar)
         #expect(GridDatePill.make(sections: years.sections, index: 0, moments: .none, locale: locale)?.text == "2026")
-        let flat = GridModel(items: model.items, sectioning: .flat)
+        let flat = GridModel(items: model.items, sectioning: .flat, order: .asGiven)
         #expect(GridDatePill.make(sections: flat.sections, index: 0, moments: .none, locale: locale) == nil)
     }
 
     @Test func theTextHandsOverInTheScrollingDirection() {
         #expect(GridDatePill.handover(from: nil, to: 3) == .none)
         #expect(GridDatePill.handover(from: 3, to: 3) == .none)
-        #expect(GridDatePill.handover(from: 3, to: 4) == .older)
-        #expect(GridDatePill.handover(from: 4, to: 1) == .newer)
+        // Down the grid goes to newer photos (higher section indexes), up to older ones.
+        #expect(GridDatePill.handover(from: 3, to: 4) == .down)
+        #expect(GridDatePill.handover(from: 4, to: 1) == .up)
     }
 
     @Test func momentTitlesKnowTheirPlace() {
@@ -140,7 +143,7 @@ import Testing
     @Test func itemChangesFindTheTilesThatLeaveAndCome() throws {
         let old = model
         // Photo 4 deleted (22 November keeps 5), photo 6 (all of 3 November) deleted, a new photo on 23 November.
-        var items = old.items.filter { $0.fileId != 4 && $0.fileId != 6 }
+        var items = Array(old.items.reversed()).filter { $0.fileId != 4 && $0.fileId != 6 }
         items.insert(media(8, date(2026, 11, 23).addingTimeInterval(3600)), at: 1)
         let new = GridModel(items: items, sectioning: .timeline(.day), calendar: calendar)
         guard case .sections(let changes) = new.change(from: old) else {
@@ -148,12 +151,12 @@ import Testing
             return
         }
         let result = try #require(GridItemChanges.make(old: old, new: new, changes: changes))
-        #expect(result.deletedSections == [3])
+        #expect(result.deletedSections == [1])
         #expect(result.insertedSections.isEmpty)
         #expect(Set(result.gone) == [4, 6])
         #expect(result.back == [8])
-        #expect(result.deletedItems == [IndexPath(item: 0, section: 2)])
-        #expect(result.insertedItems == [IndexPath(item: 0, section: 1)])
+        #expect(result.deletedItems == [IndexPath(item: 1, section: 2)])
+        #expect(result.insertedItems == [IndexPath(item: 2, section: 2)])
     }
 
     @Test func itemChangesGiveUpOnMovesAndLargeChanges() {
@@ -168,17 +171,17 @@ import Testing
         #expect(GridItemChanges.make(old: old, new: fewer, changes: changes, limit: 1) == nil)
     }
 
-    /// A month's newest day is deleted: the next day now starts the month, and its header says so.
+    /// A month's oldest day is deleted: the next day now starts the month, and its header says so.
     @Test func aHeaderThatChangesIsNoted() throws {
         let old = model
-        let new = GridModel(items: old.items.filter { $0.fileId != 1 }, sectioning: .timeline(.day), calendar: calendar)
+        let new = GridModel(items: Array(old.items.reversed()).filter { $0.fileId != 6 }, sectioning: .timeline(.day), calendar: calendar)
         guard case .sections(let changes) = new.change(from: old) else {
             Issue.record("expected section changes")
             return
         }
         let result = try #require(GridItemChanges.make(old: old, new: new, changes: changes))
-        #expect(result.deletedSections == [0])
-        #expect(result.headerChanges == [0])
-        #expect(result.gone == [1])
+        #expect(result.deletedSections == [1])
+        #expect(result.headerChanges == [1])
+        #expect(result.gone == [6])
     }
 }

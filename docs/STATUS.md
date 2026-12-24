@@ -216,10 +216,11 @@ Index sync (initial, incremental, reconciliation) ✅, timeline views ✅, grid 
   stacked: an album then shows both copies.)
 - Timeline skeleton during the first sync 🟡 (extended servers; ✅ Mac, run against the 8091 test server with a sync slowed down
   locally, screenshots `ios-fix-shots/r4-timeline/04…08`; iOS compiled, not run): the day counts of `timelineDays` are summed into
-  months (`TimelineSkeleton`); the library grid gets a section of placeholder tiles for every month older than the oldest one
-  loaded, and the rest of that month as placeholder tiles after its photos (`GridModel`, `GridSection.placeholders`), so the
-  scroll height, date scrubber and year index (iOS section index) cover the whole library from the first page on; pages of the
-  sync are batch updates of the tail. Placeholder tiles cannot be selected, opened or dragged; VoiceOver says "Loading…". Only for
+  months (`TimelineSkeleton`); the library grid shows placeholder tiles before the loaded photos (display order oldest first):
+  the older part of the oldest loaded month as leading placeholders of its first section, and a section of placeholder tiles for
+  every older month, oldest first (`GridModel`, `GridSection.placeholders`), so the scroll height, date scrubber and year index
+  cover the whole library from the first page on; pages of the sync are batch updates of the newest (bottom) sections.
+  Placeholder tiles cannot be selected, opened or dragged; VoiceOver says "Loading…". Only for
   the unfiltered library (what the counts are of); stock servers (no counts) keep the plain placeholder grid and show what has
   loaded. The counts are UTC days and leave out shared folders: only the tail is estimated, and it is replaced as photos arrive.
 - "Aspect ratio" grid ✅ (Mac, run: View ▸ Square Tiles ⌥⌘S toggles it, screenshots `01`/`02`; iPhone ✅ round 11, Settings ›
@@ -1213,26 +1214,25 @@ in `ChromeMotionTests`. Shots: `~/aloha-work/photos-tools/ios-fix-shots/r7-chrom
   lines), memory card titles; Insights counts and gauge; countries count; smart album count; Then and now years; grid
   date headers (bold date, light day line, semibold moment title, UIKit and AppKit); section headings.
 
-### §17.6 First impressions: living gradients, first launch and login
-- ✅ Living gradients (§17.6.1): `LivingGradient` (wash, hero, blend) behind the grid's empty and failed states (no
-  photos, offline, couldn't load, no results), no albums / no shared albums, the search start screen and "Couldn't
-  search", the backup offer, the login and the welcome; the Year in Review cards' flat gradient replaced by a moving blend.
-  Unit tests: mesh geometry (corners fixed, edges on their edge, seamless loop, < 0.3 % of the size per frame), the
-  pausing clock, when it moves, WCAG contrast of text on every palette colour, Increase Contrast flattening.
-  iPhone 17 simulator (iOS 27.2, UI test `WelcomeTourTests`): empty states light/dark/Increase Contrast
-  (`welcome-20…22*`), Year in Review cards (`welcome-31…34`).
-- ✅ First launch (§17.6.2): drifting wall of generated pictures under the hero blue, "Welcome to Nextcloud Photos", the
-  form on a glass card (solid with Reduce Transparency / Increase Contrast). Unit tests for the wall (tiles, coverage
-  at every shift, directions and speed). Simulator: `welcome-01/02-login` (the wall has moved between the two),
-  `welcome-01-login-dark`, `welcome-01-login-reduce-transparency` (no wall, solid card); before: `before-login`.
-- ✅ Welcome into the Library after the first login and the launch reveal (§17.6.3), `PHOTOS_DEBUG_WELCOME=login|transition`;
-  `AppModel.welcomesFirstLogin` unit-tested (first account only, skippable). UI tour `WelcomeTourTests` (the Library is
-  hittable while the welcome shows); screen recordings `welcome-transition.mp4` and
-  `welcome-transition-reduce-motion.mp4` with frame sheets (the icon grows and fades; with Reduce Motion it only fades).
-  The hold waits until the app is calm (`WelcomeTiming.holdCalmly`): on a busy cold launch the greeting was otherwise
-  gone before it was seen. Screenshots in `~/aloha-work/photos-tools/ios-fix-shots/r7-welcome/` (not in the repo).
-- 🟡 iPad, Mac and Vision Pro: built, not run (the Mac login card is a material panel, Vision Pro uses the window's
-  glass). The search start screen with recent searches is a list and keeps its plain background.
+### §17.6 First impressions: system surfaces, first launch and login
+- ✅ System surfaces (§17.6.1, native pass 2026-12-21): empty and failed states (Library, albums, search), the first-run
+  steps, the backup offer, the login and the welcome stand on the system's grouped background
+  (`Design.groupedBackground`) with system text styles, tint and controls; nothing animates at rest. The one living
+  gradient left is the Year in Review card blend (`LivingGradient(palette: .blend)`), still unit-tested for geometry,
+  the pausing clock, when it moves and contrast. The wash and hero palettes, the generated photo wall and the animated
+  empty-state backgrounds are removed.
+- ✅ First launch (§17.6.2, native pass 2026-12-21): one centred column (at most 440 pt) with the first-run dots, app
+  icon, title and description, a labelled native server field, `.borderedProminent` login button, inline error banner,
+  suggestions and the QR/link disclosure on `LoginBackground` (grouped background with a faint static Nextcloud-blue
+  radial glow; adaptive light and dark). Unit tests cover the welcome timing (`WelcomeTests`).
+- ✅ Welcome into the Library after the first login and the launch reveal (§17.6.3): the welcome is the app icon and
+  greeting over a system material (`.regularMaterial`) that fades out over the Library, which is usable at once; the
+  launch reveal is a cover in the window's background colour fading out (0.35 s, 0.2 s with Reduce Motion; once per
+  process). `PHOTOS_DEBUG_WELCOME=login|transition` unchanged; `WelcomeTiming.holdCalmly` waits for a calm moment.
+  Earlier simulator tours and recordings (`WelcomeTourTests`, `welcome-transition.mp4`) document the previous animated
+  welcome. 🟡 The new login, welcome and empty-state screens were not yet viewed in this pass (builds and tests only).
+- 🟡 iPad, Mac and Vision Pro: built, not run. The search start screen with recent searches is a list on the system
+  background.
 
 #### Accessibility audit of motion and glass (§17.6, idea 25), on `feat/r7-base`
 The base has no `glassEffect` yet; its glass is system materials (`.regularMaterial`, `.ultraThinMaterial`, `.bar`),
@@ -2098,6 +2098,103 @@ Pro, iPad Pro 13-inch) against 8089; shots and accessibility trees in `~/aloha-w
   two looks 30 days apart, canary, If-Match) unit-tested (`OrphanRecipesTests`, `OrphanRecipesStoreTests` incl. the
   hook after a full reconcile, photos of albums shared with the user kept); the server probe ✅ against 8089 (`OrphanProbeIntegrationTests`: a moved file found, a
   trashed file and a file in a trashed folder found in the trash bin, a missing canary refused).
+
+## Native pass 2026-12-24 — Zoom levels and tabs in one bottom bar (iPhone)
+- ✅ **One bottom bar instead of two** (iPhone): `UnifiedLibraryBar` holds the Library's Years · Months · Days · All
+  levels (`LibraryZoomSegments`) and the tabs (Library, Collections, Search) in a single Liquid Glass capsule; the
+  native tab bar is hidden while it shows (`toolbar(.hidden, for: .tabBar)`), and the tab group keeps the tab bar's
+  accessibility role (`.isTabBar`) and the buttons their labels and selected traits. `LibraryZoomChrome` carries the
+  zoom model, grid step and visibility from the timeline screen to `MainView`. The bar falls back to icons for the
+  tabs where the labels do not fit (`ViewThatFits`). While an upload, the backup or an import shows in the tab bar's
+  accessory, the native tab bar and the accessory come back; selecting keeps the native bar hidden and shows the
+  selection action bar. iPad with a sidebar, Vision Pro and the Mac keep their picker as before (floating capsule,
+  glass on Vision Pro, segmented toolbar picker on the Mac). UI tests find the tabs through `XCUIApplication.tabButton(_:)`:
+  the custom bar is exposed as buttons with identifiers (`app-tab-library`, `app-tab-collections`, `app-tab-search`)
+  and its container `unified-library-bar` (`.isTabBar` did not map to `app.tabBars` in XCUITest).
+- ✅ **Audit fixes** in the same pass: `GridOrder` gives the grid an order contract — newest-first feeds (timeline,
+  search, archive, map, picker) are reversed once, `.asGiven` feeds (albums, Similar Photos) keep their order; albums
+  sort reactively on the order setting (`task(id: photoOrder)`), Similar Photos keeps its relevance order. The grid
+  restores its anchor and bottom pinning when only the tile side changes at the same column count (`layoutSizeChanged`,
+  UIKit and AppKit). `VideoWriting.finish` ends on task cancellation and cancels the writer; the finish gate has no
+  unreachable state. Debug keychain: a file-store login/delete also removes the keychain copy, so a keychain build
+  does not read a stale item. Tests updated/added (`GridModelTests`, `LibrarySummaryTests`, `LibraryZoomModelTests`,
+  `GridMotionTests`, `GridCoreTests`, `LaunchPrefetchTests`).
+- Checks: focused package suites and the full macOS package run (`PHOTOS_SKIP_PERFORMANCE=1 swift test`: 1,907 tests
+  in 363 suites across the run) pass; `swift-format lint --strict` and `xcstrings-comments.py --check` clean; iOS 27.2
+  Simulator UI tours on iPhone 17 against the local test server pass: `ChromeTourTests` (selection bar morph, activity
+  accessory, Collections/Search/settings screens), `PhoneTourTests.testSelectionAndContextMenu`,
+  `LevelsTourTests.testLevelsMorph`, `ToolbarsTourTests` (three tabs, no Settings tab, Collections `+`). Screenshots
+  reviewed: one glass bar with Years · Months · Days · All and the tabs in the Library; selection shows only the
+  selection bar; an activity shows the native tab bar with the accessory; Collections and Search show the native bar
+  with the selected tab. `SearchTourTests.testCommandPalette` failed in this run at typing into the palette (the text
+  did not enter; the failure snapshot then hung the runner) and is not related to the bar. 🟡 The narrow-width icon
+  fallback, iPad/Vision Pro/Mac pickers and the accessibility audit of the new bar were not run or viewed.
+
+## Frontend pass 2026-12-20 — Library picker and library scope (issues #46, #47)
+- ✅ **Compact view picker** (issue #46, `d73fc32`): iPhone, iPad and Vision Pro show the Library's zoom levels as a
+  compact capsule with short labels (Years · Months · Days · All) instead of the wide segmented control; the chosen
+  level has a soft pill, VoiceOver and the UI tours keep "All Photos", and the capsule falls back to a solid surface
+  with Reduce Transparency or Increase Contrast (`chromeGlass`). The Mac keeps its segmented toolbar picker. Unit-tested
+  short labels (`LibraryToolbarTests`); macOS, generic iOS and generic visionOS builds succeed. 🟡 Not viewed in a
+  simulator or on a device (none available in this session).
+- ✅ **"My Photos" / "All Photos" switch** (issue #47, `d73fc32`): while partner folders are in the timeline, the
+  Library's toolbar offers a scope menu; "My Photos" leaves partner photos out, "All Photos" shows them again. It
+  uses the account-scoped partner setting (`showInTimeline`) and the existing timeline folders, so switching needs no
+  fetch and the index is unchanged. Limitation: "All Photos" covers the folders added under Settings › Partner sharing
+  (the app does not index arbitrary received shares); shared albums stay in Shared. Unit-tested the scope mapping
+  (`LibraryToolbarTests`) and the hidden-partner query (`PartnerTimelineTests`). 🟡 UI not viewed.
+
+## Frontend pass 2026-12-21 — iPhone Photos look (search, editor, album cards)
+No iOS simulator runtime, device or test server was available in this session, so nothing here was viewed on a screen;
+the checks are unit tests, the package-level UI suites, lint and the macOS, generic iOS and generic visionOS builds.
+- ✅ **Search tab start screen** (`ad455f5`, `273fb4d`): in place of the short hint (now only for a library with nothing to
+  suggest yet), the start screen offers recent searches as removable rows with Clear, the quick filters Favorites and
+  Videos, people as circular face portraits, album covers, and wrapping chips for Places, Categories (on-device labels),
+  Tags, Cameras and Lenses; one tap starts the search with that filter. Suggestion rows have a tinted icon tile, the
+  name and their kind; a filter change ticks with the selection haptic. Unit-tested (`SearchLandingTests`: section order
+  and limits, label clean-up, people and album ordering, empty landing). 🟡 UI not viewed.
+- ✅ **Editor chrome and Filters** (`4cc8474`): the iPhone editor no longer shows a title cut to "E…" beside Cancel,
+  undo, redo, More and Done (`.toolbar(removing: .title)` on iOS; the Mac keeps its window title). The Filters tool
+  shows thumbnails of the photo per filter with the name below, made off the main thread at 160 px when the tool opens;
+  the chosen filter has an accent ring. 🟡 UI not viewed.
+- ✅ **Album cards, typography, Collections** (`870c47c`, `36893e3`): album, smart album and Favorites cards put the
+  title and count (owner, place) below the cover as in Apple Photos; a depth cover keeps its title on the artwork and
+  shows only the count; Favorites marks the cover with a heart badge. Shared `Typography` figures, years and counts and
+  the bespoke big numbers (year in review, then and now, free up space, import summary) use SF Pro instead of rounded
+  numerals. Collections puts Utilities and Backup into one grouped card. 🟡 UI not viewed.
+- Checks: `swift-format lint --strict` clean on changed files, `xcstrings-comments.py --check` clean,
+  `swift build --build-tests`, `PhotosAppUITests` 344 tests / 62 suites passed (incl. 3 new `SearchLandingTests`),
+  unsigned macOS, generic iOS and generic visionOS builds succeeded.
+
+## Native pass 2026-12-21 — Apple Photos order, system surfaces, speed, video export
+- ✅ **Apple Photos order** (working tree, uncommitted): the grid shows oldest first with the newest photos at the bottom
+  (`GridModel` reverses the newest-first query results once); it opens at the bottom, stays there while new photos arrive
+  and keeps the top photo on zoom, resize and rotation (`GridCore`, `PhotoGridScrolling+UIKit/AppKit`,
+  `PhotoGridUpdates+UIKit/AppKit`, `PhotoGridHeader+UIKit`). The skeleton puts placeholder tiles before the loaded items
+  (older months first) and finds positions by binary search. The Library zoom levels (`LibrarySummary`) follow the same
+  order and open at their newest cards; the date pill looks a moment's title up towards newer days; scrubber ticks run
+  oldest at the top to newest at the bottom. Unit tests updated (`GridModelTests`, `GridCoreTests`, `TimelineGridTests`,
+  `GridMotionTests`, `BurstStacksTests`, `LaunchPrefetchTests`).
+- ✅ **Native surfaces** (SPEC §17.6): the wash/hero living gradients, the generated photo wall and the login glass card
+  are gone; login, welcome, first-run and empty states stand on the system's grouped background and native controls
+  (`LoginView`, `LaunchWelcome`, `Design`, `LivingGradient`); only the Year in Review card keeps its blend gradient.
+- ✅ **Faster grid**: `GridModel` looks sections, placeholders and items up by binary search or index; the summary view
+  no longer maps all bucket ids on every render (`onChange(of: buckets.count)`); the login background and empty states
+  draw no per-frame timeline. `LibrarySummary` bucket lookup stays binary search.
+- ✅ **Video export stall fixed**: all `AVAssetWriter` video inputs are marked `expectsMediaDataInRealTime`, frames are
+  appended with the polled `appendImmediately` (20 s bound) and finishing is bounded (30 s) in `VideoWriting` — a
+  stalled encoder now fails the export instead of hanging it. Applies to memory films, then-and-now clips and Live
+  Photo effects. The intermittently hanging film tests in `PhotosMediaTests` now pass reliably (3 focused runs).
+- ✅ **Crash and login fixes** (earlier in this branch, uncommitted): `LockedClosure` replaces closure-carrying locks in
+  the image pipeline and caches (Swift runtime crash with many image reads; regression test with 300,000 reads); the
+  keychain falls back to and migrates from the debug file store and removes stale copies, so the debug login survives
+  (`MissingLoginTests`, `KeychainFallbackTests`).
+- ✅ **Upstream**: PR #48 (GRDB 7.12.1) merged as `9d75c9c` and `origin/main` merged into `fix/audit-r13` (`a0f1961`);
+  issues #46 and #47 stay open upstream (implemented locally, nothing pushed).
+- Checks: full `swift test` with `PHOTOS_SKIP_PERFORMANCE=1`: 1,905 tests in 365 suites passed; focused film suites
+  3 × 23 tests in 5 suites passed; `swift-format lint --strict` clean on all changed files;
+  `xcstrings-comments.py --check` clean; generic iOS Simulator build and simulator launch in the report.
+- 🟡 Visual result in the simulator and the Mac app not yet checked in this pass (see the report).
 
 ## Prerequisites from SPEC §14 still open
 App Group / keychain group provisioning and the Push Notifications capability (table in the README), Apple's notification

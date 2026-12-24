@@ -18,7 +18,7 @@ import UniformTypeIdentifiers
 public final class PreviewCompactor: Sendable {
     public let directory: URL
     /// The pipeline is loading from the server: the compactor waits.
-    private let isBusy = Mutex<(@Sendable () async -> Bool)?>(nil)
+    private let isBusy = Mutex(LockedClosure<@Sendable () async -> Bool>())
     private let state = Mutex(State())
     private let logger = Logger(subsystem: "com.nextcloud.photos", category: "images")
 
@@ -51,7 +51,7 @@ public final class PreviewCompactor: Sendable {
     }
 
     public func setBusyCheck(_ check: (@Sendable () async -> Bool)?) {
-        isBusy.withLock { $0 = check }
+        isBusy.withLock { $0.closure = check }
     }
 
     public var totals: Totals { state.withLock { $0.totals } }
@@ -189,7 +189,7 @@ public final class PreviewCompactor: Sendable {
             return url
         }) {
             // Not while previews are downloaded for the screen: the conversion takes a core for up to a second.
-            if let busy = isBusy.withLock({ $0 }) {
+            if let busy = isBusy.withLock({ $0.closure }) {
                 var waited = 0
                 while await busy(), waited < 600 {
                     try? await Task.sleep(for: .milliseconds(500))

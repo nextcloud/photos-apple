@@ -22,18 +22,21 @@ import Testing
         calendar.date(from: DateComponents(year: y, month: m, day: d, hour: 12))!
     }
 
-    func media(_ id: FileID, _ date: Date) -> GridMedia {
+    func media(_ id: FileID, _ date: Date, favorite: Bool = false) -> GridMedia {
         GridMedia(
-            MediaItem(fileId: id, path: "/Photos/\(id).jpg", mimeType: "image/jpeg", etag: "e\(id)", modifiedAt: date, capturedAt: date))
+            MediaItem(
+                fileId: id, path: "/Photos/\(id).jpg", mimeType: "image/jpeg", etag: "e\(id)", modifiedAt: date, capturedAt: date,
+                isFavorite: favorite))
     }
 
     func model() throws -> (LibraryZoomModel, UserDefaults) {
         let defaults = try #require(UserDefaults(suiteName: "zoom-\(UUID().uuidString)"))
         let model = LibraryZoomModel(defaults: defaults)
+        // Display order, oldest first, as the grid model has the items.
         model.summary = LibrarySummary(
             items: [
-                media(1, date(2026, 11, 20)), media(2, date(2026, 11, 3)), media(3, date(2026, 10, 9)), media(4, date(2025, 5, 1)),
-                media(5, date(2025, 5, 1)),
+                media(5, date(2025, 5, 1)), media(4, date(2025, 5, 1)), media(3, date(2026, 10, 9)), media(2, date(2026, 11, 3)),
+                media(1, date(2026, 11, 20), favorite: true),
             ], calendar: calendar)
         return (model, defaults)
     }
@@ -63,7 +66,7 @@ import Testing
         model.move(from: .years, by: 3, bucket: year, at: UnitPoint(x: 0.5, y: 0.5))
         #expect(model.level == .all)
         #expect(step == GridColumns.default)
-        #expect(model.gridPlacement?.fileId == 4)
+        #expect(model.gridPlacement?.fileId == 5, "the year's first photo, in display order")
         // A tapped photo of a day is the one the grid shows.
         model.select(.days, currentStep: middle)
         #expect(model.lastGridStep == middle)
@@ -127,7 +130,8 @@ import Testing
         // A day's photo into the grid: it lands on its tile, which is painted over until then.
         model.select(.days, currentStep: 5)
         let day = try #require(model.summary.days.first { $0.id == 2025_05_01 })
-        model.photoFrames.report(model.summary.items[4], frame: CGRect(x: 12, y: 300, width: 250, height: 250), on: .days)
+        // Photo 5 is the first item of its day in display order.
+        model.photoFrames.report(model.summary.items[0], frame: CGRect(x: 12, y: 300, width: 250, height: 250), on: .days)
         let tile = CGRect(x: 80, y: 400, width: 80, height: 80)
         model.gridTileFrame = { id in id == 5 ? tile : nil }
         model.move(from: .days, by: 1, bucket: day, photo: 5, at: UnitPoint(x: 0.3, y: 0.4))

@@ -32,6 +32,8 @@ struct TimelineScreen: View {
     private var undoManager: UndoManager? { undoBox.manager }
     /// Years, months, days or all photos (SPEC §15.5).
     @State private var zoom = LibraryZoomModel()
+    /// The tab bar's accessory host of the zoom picker, where the tab bar is at the bottom (iPhone).
+    @Environment(\.libraryZoomChrome) private var zoomChrome
     /// Moments: titles on the day headers (SPEC §16.1).
     @AppStorage(TimelineDisplay.showsMomentsKey) private var showsMoments = true
     @State private var moments = LibraryMomentsModel()
@@ -183,7 +185,18 @@ struct TimelineScreen: View {
             seedFromLaunchPrefetch()
             zoom.setGridStep = { [columns = $columns] step in columns.wrappedValue = step }
             zoom.openMoment = { [moments, opened = $openedMoment] id in opened.wrappedValue = moments.memory(id) }
+            zoomChrome?.model = zoom
+            zoomChrome?.gridStep = columns
+            zoomChrome?.showsPicker = showsZoomPicker
         }
+        .onDisappear {
+            if zoomChrome?.model === zoom {
+                zoomChrome?.model = nil
+                zoomChrome?.showsPicker = false
+            }
+        }
+        .onChange(of: showsZoomPicker, initial: true) { _, shown in zoomChrome?.showsPicker = shown }
+        .onChange(of: columns, initial: true) { _, step in zoomChrome?.gridStep = step }
         .onChange(of: skeleton, initial: true) { _, skeleton in feed.setSkeleton(skeleton) }
         // The photo is looked for among all media (the iPhone's picker may show only videos or favourites).
         .onChange(of: reveal?.pending, initial: true) { _, pending in
@@ -337,6 +350,9 @@ struct TimelineScreen: View {
             memories = cards
         }
     }
+
+    /// The zoom picker is on screen: the grid has tiles and nothing is being selected (SPEC §17.5).
+    var showsZoomPicker: Bool { !gridSelection.isSelecting && feed.model.hasTiles }
 
     func observe() {
         guard let services = session.services else { return }

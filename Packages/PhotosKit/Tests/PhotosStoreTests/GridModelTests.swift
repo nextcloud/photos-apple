@@ -35,17 +35,18 @@ import Testing
 
     @Test func daySectionsAndLookups() {
         let model = GridModel(items: sample, sectioning: .timeline(.day), calendar: calendar)
-        #expect(model.sections.map(\.id) == [20261122, 20261103, 20261031, 20250101])
+        // Oldest first, newest at the bottom (as Apple Photos shows the library).
+        #expect(model.sections.map(\.id) == [20250101, 20261031, 20261103, 20261122])
         #expect(model.sections.map(\.kind) == [.day, .day, .day, .day])
-        #expect(model.sections.map(\.startsMonth) == [true, false, true, true])
-        #expect(model.numberOfItems(inSection: 0) == 2)
+        #expect(model.sections.map(\.startsMonth) == [true, true, true, false])
+        #expect(model.numberOfItems(inSection: 0) == 1)
         #expect(model.numberOfItems(inSection: 9) == 0)
-        #expect(model.item(section: 0, item: 1)?.fileId == 2)
-        #expect(model.item(section: 0, item: 2) == nil)
+        #expect(model.item(section: 1, item: 0)?.fileId == 4)
+        #expect(model.item(section: 0, item: 1) == nil)
         #expect(model.item(section: 4, item: 0) == nil)
         #expect(model[4]?.fileId == 4)
         #expect(model[99] == nil)
-        for (index, item) in sample.enumerated() {
+        for (index, item) in model.items.enumerated() {
             let position = model.position(of: item.fileId)
             #expect(position != nil)
             if let position {
@@ -54,25 +55,38 @@ import Testing
             }
         }
         #expect(model.position(of: 99) == nil)
-        #expect(model.yearStarts.map(\.year) == [2026, 2025])
-        #expect(model.yearStarts.map(\.section) == [0, 3])
-        #expect(model.ids == [1, 2, 3, 4, 5])
+        #expect(model.yearStarts.map(\.year) == [2025, 2026])
+        #expect(model.yearStarts.map(\.section) == [0, 1])
+        #expect(model.ids == [5, 4, 3, 2, 1])
+    }
+
+    /// Feeds with their own order (albums, Similar Photos) hand items over in display order: the model keeps them.
+    @Test func asGivenKeepsTheOrderItIsGiven() {
+        let newestFirst = GridModel(items: sample, sectioning: .flat)
+        #expect(newestFirst.ids == [5, 4, 3, 2, 1])
+        let oldestFirst = GridModel(items: Array(sample.reversed()), sectioning: .flat, order: .asGiven)
+        #expect(oldestFirst.ids == [5, 4, 3, 2, 1])
+        // Relevance order is not chronological: it stays exactly as handed over.
+        let relevance = GridModel(items: [sample[2], sample[0], sample[4]], sectioning: .flat, order: .asGiven)
+        #expect(relevance.ids == [3, 1, 5])
+        #expect(relevance.position(of: 1)?.item == 1)
     }
 
     @Test func monthsYearsAndFlat() {
         let days = GridModel(items: sample, sectioning: .timeline(.day), calendar: calendar)
         let months = days.resectioned(.timeline(.month), calendar: calendar)
-        #expect(months.sections.map(\.id) == [202611, 202610, 202501])
+        #expect(months.sections.map(\.id) == [202501, 202610, 202611])
         #expect(months.sections.map(\.kind) == [.month, .month, .month])
-        #expect(months.position(of: 3)?.section == 0)
-        #expect(months.position(of: 3)?.item == 2)
+        #expect(months.position(of: 3)?.section == 2)
+        #expect(months.position(of: 3)?.item == 0)
+        #expect(months.position(of: 1)?.item == 2)
         let years = days.resectioned(.timeline(.year), calendar: calendar)
-        #expect(years.sections.map(\.id) == [2026, 2025])
-        #expect(years.sections.map(\.range) == [0..<4, 4..<5])
+        #expect(years.sections.map(\.id) == [2025, 2026])
+        #expect(years.sections.map(\.range) == [0..<1, 1..<5])
         let flat = GridModel(items: sample, sectioning: .flat)
         #expect(flat.sections.count == 1)
         #expect(!flat.hasHeaders)
-        #expect(flat.position(of: 5)?.item == 4)
+        #expect(flat.position(of: 5)?.item == 0)
         #expect(GridModel(items: [], sectioning: .flat).sections.isEmpty)
         #expect(GridModel.empty.position(of: 1) == nil)
     }
@@ -90,25 +104,25 @@ import Testing
         func change(_ items: [GridMedia]) -> GridModel.Change {
             GridModel(items: items, sectioning: .timeline(.day), calendar: calendar).change(from: old)
         }
-        // An upload of today: a new section at the top, and yesterday's header no longer starts the month.
+        // An upload of today: a new section at the bottom (newest last).
         let added = [media(9, date(2026, 11, 23))] + sample
-        #expect(change(added) == .sections(.init(inserted: [0], reloaded: [0])))
-        // Into an existing day: only that section.
+        #expect(change(added) == .sections(.init(inserted: [4])))
+        // Into an existing day: only that section, at the bottom.
         let sameDay = [media(9, date(2026, 11, 22, 23))] + sample
-        #expect(change(sameDay) == .sections(.init(reloaded: [0])))
-        // The last day emptied.
-        #expect(change(Array(sample.dropLast())) == .sections(.init(deleted: [3])))
+        #expect(change(sameDay) == .sections(.init(reloaded: [3])))
+        // The oldest day emptied.
+        #expect(change(Array(sample.dropLast())) == .sections(.init(deleted: [0])))
 
         // Same count, another item in the place of one.
         var replaced = sample
         replaced[4] = media(6, date(2025, 1, 1))
-        #expect(change(replaced) == .sections(.init(reloaded: [3])))
+        #expect(change(replaced) == .sections(.init(reloaded: [0])))
 
         // An item moved to another day: its old day goes, the new day comes; with a favourite elsewhere at the same time.
         var moved = sample
         moved[2] = media(3, date(2026, 11, 4))
         moved[0] = media(1, date(2026, 11, 22, 23), favorite: true)
-        #expect(change(moved) == .sections(.init(deleted: [1], inserted: [1], content: [1])))
+        #expect(change(moved) == .sections(.init(deleted: [2], inserted: [2], content: [1])))
 
         #expect(old.resectioned(.timeline(.month), calendar: calendar).change(from: old) == .structure)
         let flat = GridModel(items: sample, sectioning: .flat)
@@ -124,37 +138,37 @@ import Testing
         // The first page: November and one photo of October.
         let loaded = Array(sample.prefix(4))
         let days = GridModel(items: loaded, sectioning: .timeline(.day), skeleton: skeleton, calendar: calendar)
-        #expect(days.sections.map(\.id) == [20261122, 20261103, 20261031, 20240300, 20190700])
-        #expect(days.sections.map(\.kind) == [.day, .day, .day, .month, .month])
-        #expect(days.sections.map(\.placeholders) == [0, 0, 3, 6, 2])
-        #expect(days.sections.map(\.tileCount) == [2, 1, 4, 6, 2])
-        #expect(days.sections[3].range == 4..<4)
+        #expect(days.sections.map(\.id) == [20190700, 20240300, 20261031, 20261103, 20261122])
+        #expect(days.sections.map(\.kind) == [.month, .month, .day, .day, .day])
+        #expect(days.sections.map(\.placeholders) == [2, 6, 3, 0, 0])
+        #expect(days.sections.map(\.tileCount) == [2, 6, 4, 1, 2])
+        #expect(days.sections[1].range == 4..<4)
         #expect(days.numberOfItems(inSection: 2) == 4)
-        // Placeholder tiles have no item.
-        #expect(days.item(section: 2, item: 0)?.fileId == 4)
-        #expect(days.item(section: 2, item: 1) == nil)
-        #expect(days.item(section: 3, item: 0) == nil)
-        #expect(days.fileIdsArePositioned(loaded))
-        #expect(days.yearStarts.map(\.year) == [2026, 2024, 2019])
+        // Placeholder tiles come before the items and have no item themselves.
+        #expect(days.item(section: 2, item: 0) == nil)
+        #expect(days.item(section: 2, item: 3)?.fileId == 4)
+        #expect(days.item(section: 1, item: 0) == nil)
+        #expect(days.fileIdsArePositioned(Array(loaded.reversed())))
+        #expect(days.yearStarts.map(\.year) == [2019, 2024, 2026])
         #expect(days.hasTiles)
-        #expect(GridModel.idsDescend(days.sections))
+        #expect(GridModel.idsAscend(days.sections))
 
         let years = days.resectioned(.timeline(.year), calendar: calendar)
-        #expect(years.sections.map(\.id) == [2026, 2024, 2019])
-        #expect(years.sections.map(\.placeholders) == [3, 6, 2])
+        #expect(years.sections.map(\.id) == [2019, 2024, 2026])
+        #expect(years.sections.map(\.placeholders) == [2, 6, 3])
 
         // Before the first page: only placeholders.
         let empty = GridModel(items: [], sectioning: .timeline(.month), skeleton: skeleton, calendar: calendar)
         #expect(empty.isEmpty)
         #expect(empty.hasTiles)
-        #expect(empty.sections.map(\.id) == [202611, 202610, 202403, 201907])
-        #expect(empty.sections.map(\.tileCount) == [3, 4, 6, 2])
+        #expect(empty.sections.map(\.id) == [201907, 202403, 202610, 202611])
+        #expect(empty.sections.map(\.tileCount) == [2, 6, 4, 3])
         #expect(empty.position(ofIndex: 0) == nil)
 
         // More pages: the placeholders move back; the skeleton gone (the sync is through): just the items.
         let more = GridModel(items: sample, sectioning: .timeline(.day), skeleton: skeleton, calendar: calendar)
-        #expect(more.sections.map(\.placeholders) == [0, 0, 0, 0, 6, 2])
-        #expect(more.sections.map(\.id) == [20261122, 20261103, 20261031, 20250101, 20240300, 20190700])
+        #expect(more.sections.map(\.placeholders) == [2, 6, 0, 0, 0, 0])
+        #expect(more.sections.map(\.id) == [20190700, 20240300, 20250101, 20261031, 20261103, 20261122])
         let done = more.resectioned(.timeline(.day), skeleton: nil, calendar: calendar)
         #expect(done.sections.map(\.placeholders) == [0, 0, 0, 0])
         #expect(GridModel(items: sample, sectioning: .flat, skeleton: skeleton).sections.map(\.placeholders) == [0])
@@ -164,20 +178,20 @@ import Testing
     @Test func aSyncPageUnderTheSkeletonIsABatchUpdate() {
         let skeleton = TimelineSkeleton(months: [202611: 3, 202610: 4, 202501: 1, 202403: 6])
         let first = GridModel(items: Array(sample.prefix(3)), sectioning: .timeline(.day), skeleton: skeleton, calendar: calendar)
-        #expect(first.sections.map(\.id) == [20261122, 20261103, 20261000, 20250100, 20240300])
+        #expect(first.sections.map(\.id) == [20240300, 20250100, 20261000, 20261103, 20261122])
         let second = GridModel(items: sample, sectioning: .timeline(.day), skeleton: skeleton, calendar: calendar)
-        #expect(second.sections.map(\.id) == [20261122, 20261103, 20261031, 20250101, 20240300])
+        #expect(second.sections.map(\.id) == [20240300, 20250101, 20261031, 20261103, 20261122])
         guard case .sections(let changes) = second.change(from: first) else {
             Issue.record("a sync page reloads the grid")
             return
         }
-        #expect(changes.deleted == [2, 3])
-        #expect(changes.inserted == [2, 3])
+        #expect(changes.deleted == [1, 2])
+        #expect(changes.inserted == [1, 2])
         #expect(changes.reloaded.isEmpty)
         // Only the placeholder count of a section changed: that section is reloaded.
         let fewer = GridModel(
             items: sample, sectioning: .timeline(.day), skeleton: TimelineSkeleton(months: [202403: 5]), calendar: calendar)
-        #expect(fewer.change(from: second) == .sections(.init(reloaded: [4])))
+        #expect(fewer.change(from: second) == .sections(.init(reloaded: [0])))
     }
 
     /// A sync that changes much of the library reloads instead of batching hundreds of sections.
@@ -188,7 +202,7 @@ import Testing
         let thinned = GridModel(items: everyOther, sectioning: .timeline(.day), calendar: calendar)
         #expect(thinned.change(from: old) == .structure)
         let one = GridModel(items: Array(days.dropFirst()), sectioning: .timeline(.day), calendar: calendar)
-        #expect(one.change(from: old) == .sections(.init(deleted: [0])))
+        #expect(one.change(from: old) == .sections(.init(deleted: [399])))
     }
 
     /// SPEC §10: what one database change costs for a 100 000-item library — building the model (sections and index

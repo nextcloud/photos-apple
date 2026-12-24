@@ -33,17 +33,19 @@ public enum TimelineGranularity: Int, Sendable, Hashable, CaseIterable {
 public struct TimelineSection: Hashable, Sendable, Identifiable {
     /// `YYYYMMDD`, `YYYYMM` or `YYYY` in the local calendar, depending on the granularity.
     public var id: Int
-    /// Start of the day, month, or of the newest month of the year.
+    /// Start of the day, month, or of the first (oldest) month of the year in display order.
     public var date: Date
     /// Range into the flat item array.
     public var range: Range<Int>
     public var granularity: TimelineGranularity
-    /// Day sections: the newest day of its month (the header carries the month title).
+    /// Day sections: the first (oldest) day of its month in display order (the header carries the month title).
     public var startsMonth: Bool
     public var year: Int
 }
 
-/// Groups items (sorted newest first) into months and local calendar days (SPEC §6.4, web: dayGrouping.ts).
+/// Groups consecutive items into months and local calendar days (SPEC §6.4, web: dayGrouping.ts). The grid hands over
+/// its display order (oldest first), so months, days and sections come out oldest first. The algorithm only looks at
+/// neighbours and works for either order.
 public enum TimelineSections {
     public static func group(timestamps: [Date], calendar: Calendar = .current) -> [TimelineMonth] {
         group(timestamps, calendar: calendar) { $0 }
@@ -150,7 +152,7 @@ public enum TimelineSections {
         return result
     }
 
-    /// Distinct years in newest-first order with the index of their first item (for the scrubber).
+    /// Distinct years in display order (oldest first) with the index of their first item (for the scrubber).
     public static func years(of months: [TimelineMonth]) -> [(year: Int, firstIndex: Int)] {
         var result: [(Int, Int)] = []
         for month in months where result.last?.0 != month.year {

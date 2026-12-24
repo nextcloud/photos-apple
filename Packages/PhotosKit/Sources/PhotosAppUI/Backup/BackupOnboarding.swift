@@ -99,9 +99,9 @@ struct BackupSetupSteps: View {
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
-        // The offer after the first login is a step of the welcome: on a living wash (SPEC §17.6.1).
+        // The offer after the first login is a step of the welcome: on the system's grouped background.
         .background {
-            if isOffer { LivingGradient(palette: .wash).ignoresSafeArea() }
+            if isOffer { Design.groupedBackground.ignoresSafeArea() }
         }
         .task(id: hasAccess) {
             guard hasAccess else { return }

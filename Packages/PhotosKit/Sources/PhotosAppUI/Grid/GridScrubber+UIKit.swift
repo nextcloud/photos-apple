@@ -14,7 +14,7 @@
     /// photos. With VoiceOver it stays as an adjustable element (swipe up or down to go a year back or forward).
     final class GridScrubberView: UIView {
         struct Tick: Equatable {
-            /// Position along the track, 0 (newest) … 1 (oldest).
+            /// Position along the track, 0 (oldest, top) … 1 (newest, bottom).
             var fraction: Double
             var label: String
         }

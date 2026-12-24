@@ -173,6 +173,7 @@ public enum LivePhotoEffects {
                 AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,
                 AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: width * height * 6],
             ])
+        VideoWriting.prepare(input)
         guard writer.canAdd(input) else { throw CocoaError(.fileWriteUnknown) }
         let receiver = writer.inputPixelBufferReceiver(
             for: input, pixelBufferAttributes: VideoFrames.attributes(width: width, height: height))
@@ -188,16 +189,16 @@ public enum LivePhotoEffects {
                         CIImage(cgImage: frames[frame]), to: buffer, bounds: CGRect(x: 0, y: 0, width: width, height: height),
                         colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
                 }
-                // Waits while the encoder is busy (what `isReadyForMoreMediaData` was polled for).
-                try await receiver.append(
-                    CVReadOnlyPixelBuffer(buffer), with: CMTime(value: CMTimeValue(index), timescale: videoFrameRate))
+                try await VideoWriting.append(
+                    CVReadOnlyPixelBuffer(buffer), at: CMTime(value: CMTimeValue(index), timescale: videoFrameRate), to: receiver,
+                    writer: writer)
             }
         } catch {
             writer.cancelWriting()
             throw error
         }
         receiver.finish()
-        await writer.finishWriting()
+        try await VideoWriting.finish(writer)
         if writer.status != .completed { throw writer.error ?? CocoaError(.fileWriteUnknown) }
     }
 

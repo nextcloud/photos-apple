@@ -41,7 +41,7 @@
                 pinchZoom.begin(at: magnification)
                 pinchStepPending = false
                 let id = collectionView.indexPathForItem(at: collectionView.convert(location, from: contentView)).flatMap { fileId(at: $0) }
-                pinchAnchor = (id ?? anchorItem()).map { ($0, location.y - contentView.bounds.minY) }
+                pinchAnchor = (id ?? topVisibleItem()).map { ($0, location.y - contentView.bounds.minY) }
                 pinchScaler.begin(at: location)
                 hoverLift?.isSuspended = true
             case .changed:
@@ -143,7 +143,7 @@
                 callbacks?.columnsChanged(next)
             } else if !zoomIn, let zoomPastEnd = callbacks?.zoomPastEnd {
                 // ⌘− at the densest step: the Library's days.
-                zoomPastEnd(anchorItem(), .top)
+                zoomPastEnd(topVisibleItem(), .top)
             }
         }
 

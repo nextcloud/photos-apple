@@ -75,6 +75,24 @@ import Testing
         #expect(server.started == [5, 5])
     }
 
+    /// The grid, the tiles and Year in Review read the providers through a lock thousands of times per launch. With a
+    /// closure stored directly in `Mutex`, Swift's reabstraction thunks wrapped it again on every read and the stack
+    /// overflowed (swiftlang/swift#91348); the boxed `LockedClosure` keeps the cost of a read constant.
+    @Test func manyReadsKeepTheStackSmall() {
+        let pipeline = pipeline()
+        let recipe = EditRecipe()
+        pipeline.setEtagProvider { id in "library-\(id)" }
+        pipeline.setEditProvider { _ in recipe }
+        var etag = ""
+        var displayed = ""
+        for id in Int64(0)..<300_000 {
+            etag = pipeline.resolved(cover(id)).etag
+            displayed = pipeline.displayedEtag(fileId: id, etag: "")
+        }
+        #expect(etag == "library-299999")
+        #expect(displayed == "library-299999")
+    }
+
     @Test func requestsWithAnETagAreNotLookedUp() {
         let pipeline = pipeline()
         let lookups = EtagLookupCounter()

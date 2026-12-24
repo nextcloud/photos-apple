@@ -86,9 +86,8 @@ struct AlbumsScreen: View {
                         Button(String(localized: "Create album", bundle: .module)) { creating = true }.buttonStyle(.borderedProminent)
                     }
                 }
-                // On a living wash (SPEC §17.6.1).
-                .livingEmptyBackground()
-                // The wash covers the scroll view: "Shared with you" stays reachable above it.
+                .emptyStateBackground()
+                // The background covers the scroll view: "Shared with you" stays reachable above it.
                 .overlay(alignment: .top) {
                     if kind == .shared { SharedWithYouLink() }
                 }

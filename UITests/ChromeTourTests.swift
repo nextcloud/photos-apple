@@ -54,7 +54,7 @@ import XCTest
         }
 
         func tab(_ name: String) {
-            let button = app.tabBars.buttons[name].firstMatch
+            let button = app.tabButton(name)
             XCTAssertTrue(button.waitForExistence(timeout: 10), "No tab \(name)")
             button.tap()
             pause(2)
@@ -92,7 +92,7 @@ import XCTest
             if app.buttons["Done"].firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
             pause(1.2)
             shot("chrome-06-select-done")
-            XCTAssertTrue(app.tabBars.buttons["Library"].firstMatch.waitForExistence(timeout: 5), "The tab bar did not come back")
+            XCTAssertTrue(app.tabButton("Library").waitForExistence(timeout: 5), "The tab bar did not come back")
         }
 
         /// Scrolling down minimises the tab bar; scrolling up brings it back.

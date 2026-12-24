@@ -7,15 +7,16 @@ import PhotosModel
 
 /// The years, months and days of a grid's items with the photos that stand for them (SPEC §15.5, Library zoom levels).
 ///
-/// Built off the main actor from the same items the grid shows (newest first): one pass that groups them by local
-/// calendar day (`TimelineSections`, one calendar lookup per day), one that scores every item (`KeyPhoto`), and one per
-/// level that picks the best of each range. 100 000 items take well under the grid model's own budget.
+/// Built off the main actor from the same items the grid shows (display order, oldest first, newest at the bottom): one
+/// pass that groups them by local calendar day (`TimelineSections`, one calendar lookup per day), one that scores every
+/// item (`KeyPhoto`), and one per level that picks the best of each range. 100 000 items take well under the grid
+/// model's own budget. Years, months and days come out oldest first, like the grid.
 public struct LibrarySummary: Sendable {
     /// A year, month or day.
     public struct Bucket: Sendable, Hashable, Identifiable {
         /// `YYYY`, `YYYYMM` or `YYYYMMDD` in the local calendar.
         public var id: Int
-        /// Start of the day, month or year (of its newest month, for years).
+        /// Start of the day, month or year (of its first, oldest month, for years).
         public var date: Date
         /// Range into `LibrarySummary.items`.
         public var range: Range<Int>
@@ -39,7 +40,7 @@ public struct LibrarySummary: Sendable {
     public static let dayHighlights = 5
 
     /// - Parameters:
-    ///   - items: the grid's items, newest first.
+    ///   - items: the grid's items, in display order (oldest first, newest at the bottom).
     ///   - quality: Vision's aesthetics score of the photos this device indexed (`SimilarityStore.qualities`).
     public init(
         items: [GridMedia], quality: [FileID: (quality: Float, isUtility: Bool)] = [:], calendar: Calendar = .current

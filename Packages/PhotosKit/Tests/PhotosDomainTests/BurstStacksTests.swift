@@ -134,25 +134,27 @@ import Testing
     @Test func daysAreSummedIntoMonthsAndYears() {
         #expect(skeleton.months == [202611: 5, 202610: 4, 202501: 1])
         #expect(skeleton.total == 10)
-        #expect(skeleton.buckets(for: .day).map(\.key) == [202611, 202610, 202501])
-        #expect(skeleton.buckets(for: .month).map(\.count) == [5, 4, 1])
-        #expect(skeleton.buckets(for: .year) == [.init(key: 2026, count: 9), .init(key: 2025, count: 1)])
+        #expect(skeleton.buckets(for: .day).map(\.key) == [202501, 202610, 202611])
+        #expect(skeleton.buckets(for: .month).map(\.count) == [1, 4, 5])
+        #expect(skeleton.buckets(for: .year) == [.init(key: 2025, count: 1), .init(key: 2026, count: 9)])
         #expect(TimelineSkeleton(days: []).isEmpty)
     }
 
     @Test func onlyTheOldestLoadedMonthAndOlderOnesGetPlaceholders() {
-        // Nothing loaded: every month.
+        // Nothing loaded: every month, oldest first.
         #expect(
-            skeleton.placeholders(granularity: .day, lastBucket: nil, loadedInLastBucket: 0).older.map(\.key) == [202611, 202610, 202501])
-        // November complete, two of October's four loaded: the other two after them, then January 2025.
-        let partial = skeleton.placeholders(granularity: .month, lastBucket: 202610, loadedInLastBucket: 2)
-        #expect(partial.trailing == 2)
+            skeleton.placeholders(granularity: .day, oldestBucket: nil, loadedInOldestBucket: 0).older.map(\.key) == [
+                202501, 202610, 202611,
+            ])
+        // November complete, two of October's four loaded: the other two before them, after January 2025.
+        let partial = skeleton.placeholders(granularity: .month, oldestBucket: 202610, loadedInOldestBucket: 2)
+        #expect(partial.leading == 2)
         #expect(partial.older == [.init(key: 202501, count: 1)])
         // More loaded than counted (shared folders, UTC days): no negative placeholders.
-        #expect(skeleton.placeholders(granularity: .month, lastBucket: 202610, loadedInLastBucket: 7).trailing == 0)
+        #expect(skeleton.placeholders(granularity: .month, oldestBucket: 202610, loadedInOldestBucket: 7).leading == 0)
         // A month the server did not count.
-        let unknown = skeleton.placeholders(granularity: .month, lastBucket: 202609, loadedInLastBucket: 1)
-        #expect(unknown.trailing == 0)
+        let unknown = skeleton.placeholders(granularity: .month, oldestBucket: 202609, loadedInOldestBucket: 1)
+        #expect(unknown.leading == 0)
         #expect(unknown.older.map(\.key) == [202501])
         #expect(TimelineSkeleton.bucket(ofSectionId: 20261022, granularity: .day) == 202610)
         #expect(TimelineSkeleton.bucket(ofSectionId: 2026, granularity: .year) == 2026)

@@ -90,7 +90,7 @@ struct FirstRunBackupStep: View {
                 ask
             }
         }
-        .background { LivingGradient(palette: .wash).ignoresSafeArea() }
+        .background { Design.groupedBackground.ignoresSafeArea() }
     }
 
     var denied: Bool {

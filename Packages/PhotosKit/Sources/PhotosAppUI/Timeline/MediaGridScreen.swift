@@ -311,7 +311,7 @@ struct MediaGridScreen<Accessory: View>: View {
                 Button(String(localized: "Retry", bundle: .module)) { Task { await session.syncNow() } }
                     .buttonStyle(.borderedProminent)
             }
-            .livingEmptyBackground()
+            .emptyStateBackground()
         } else {
             ContentUnavailableView {
                 Label(emptyTitle, systemImage: "photo.on.rectangle.angled")
@@ -326,8 +326,7 @@ struct MediaGridScreen<Accessory: View>: View {
                     Button(String(localized: "Sync now", bundle: .module)) { Task { await session.syncNow(forceReconcile: true) } }
                 }
             }
-            // No photos, no results, offline: on a living wash (SPEC §17.6.1).
-            .livingEmptyBackground()
+            .emptyStateBackground()
         }
     }
 }

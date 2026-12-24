@@ -69,7 +69,7 @@ import XCTest
         }
 
         private func tab(_ name: String) {
-            let button = app.tabBars.buttons[name].firstMatch
+            let button = app.tabButton(name)
             if button.waitForExistence(timeout: 10) {
                 button.tap()
             } else {
@@ -114,11 +114,11 @@ import XCTest
             for cell in cells.prefix(8).dropFirst(2).prefix(3) { cell.tap() }
             shot("selection")
             // iPhone: the selection's actions replace the tab bar.
-            XCTAssertFalse(app.tabBars.firstMatch.isHittable, "The tab bar covers the selection's actions")
+            XCTAssertFalse(app.bottomBar.isHittable, "The tab bar covers the selection's actions")
             XCTAssertTrue(app.buttons["Delete"].firstMatch.isHittable)
             app.buttons["Done"].firstMatch.tap()
             pause(1)
-            XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.tabButton("Library").waitForExistence(timeout: 5))
             tiles.element(boundBy: 3).press(forDuration: 1.2)
             pause(1)
             shot("context-menu")

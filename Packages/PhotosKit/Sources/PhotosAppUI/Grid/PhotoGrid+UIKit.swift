@@ -66,7 +66,8 @@
                     locator.frame = { [weak self] id in self?.tileFrame(id) }
                     locator.reveal = { [weak self] id in self?.reveal(id) }
                     locator.place = { [weak self] id, fraction in self?.place(id, fraction: fraction) }
-                    locator.topItem = { [weak self] in self?.anchorItem() }
+                    locator.topItem = { [weak self] in self?.topVisibleItem() }
+                    locator.isAtBottom = { [weak self] in self?.isAtBottom ?? false }
                     locator.coveredChanged = { [weak self] covered in self?.setCovered(covered) }
                     if isViewLoaded { setCovered(locator.isCovered) }
                 }
@@ -283,7 +284,10 @@
         override func viewWillLayoutSubviews() {
             super.viewWillLayoutSubviews()
             // The collection view still has its old width here.
-            if collectionView.bounds.width != view.bounds.width, core.resizeAnchor == nil { core.resizeAnchor = anchorItem() }
+            if collectionView.bounds.width != view.bounds.width, core.resizeAnchor == nil {
+                core.resizeAnchor = anchorItem()
+                core.resizePinsBottom = core.resizeAnchor == nil && isAtBottom
+            }
         }
 
         override func viewDidLayoutSubviews() {
@@ -291,13 +295,23 @@
             #if os(iOS)
                 heroHost.layout(collectionView)
             #endif
-            if core.columnsChanged(width: gridWidth) { restore(core.resizeAnchor) }
+            // Also when only the tile side changes (same column count): the content height moves as well.
+            let sideChanged = core.sideChanged(width: gridWidth)
+            if core.columnsChanged(width: gridWidth) || sideChanged {
+                if let anchor = core.resizeAnchor {
+                    restore(anchor)
+                } else if core.resizePinsBottom {
+                    scrollToBottom()
+                }
+            }
             core.resizeAnchor = nil
-            if core.sideChanged(width: gridWidth) { refreshVisibleTiles() }
+            core.resizePinsBottom = false
+            if sideChanged { refreshVisibleTiles() }
             core.noteLayout(width: gridWidth)
             if headerHost != nil { updateGridHeaderHeight() }
             layoutScrubber()
             layoutDatePill()
+            placeAtBottomIfNeeded()
         }
 
         // MARK: Keyboard
