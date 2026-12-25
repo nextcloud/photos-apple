@@ -2101,7 +2101,8 @@ Pro, iPad Pro 13-inch) against 8089; shots and accessibility trees in `~/aloha-w
 
 ## Native pass 2026-12-24 — Zoom levels and tabs in one bottom bar (iPhone)
 - ✅ **One bottom bar instead of two** (iPhone): `UnifiedLibraryBar` holds the Library's Years · Months · Days · All
-  levels (`LibraryZoomSegments`) and the tabs (Library, Collections, Search) in a single Liquid Glass capsule; the
+  levels (`LibraryZoomSegments`) and the tabs (Library, Collections, Search) in a single Liquid Glass capsule; the Library
+  tab sits at the far left, Collections and Search at the far right, the zoom levels in between; the
   native tab bar is hidden while it shows (`toolbar(.hidden, for: .tabBar)`), and the tab group keeps the tab bar's
   accessibility role (`.isTabBar`) and the buttons their labels and selected traits. `LibraryZoomChrome` carries the
   zoom model, grid step and visibility from the timeline screen to `MainView`. The bar falls back to icons for the

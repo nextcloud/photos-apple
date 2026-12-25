@@ -2355,7 +2355,8 @@ cross-fade: the photos shown on both levels travel and scale from where they wer
 - *Writing on photos* (a card's title and count, "+12" on a day) is hidden while its photo travels and fades in
   (0.2 s) when it lands, instead of popping back after the copy that flew over it.
 - *Picker.* On iPhone the Years · Months · Days · All levels and the Library, Collections and Search tabs share one
-  Liquid Glass capsule (`UnifiedLibraryBar`): the zoom levels left of a hairline, the tabs right of it; the native tab
+  Liquid Glass capsule (`UnifiedLibraryBar`): the Library tab at the far left, the other tabs at the far right, the zoom
+  levels in between; the native tab
   bar is hidden while it shows, and an activity (upload, backup, import) brings the native tab bar and its accessory
   back while it runs. With Reduce Transparency or Increase Contrast it is a solid surface with a hairline edge. Where
   there is no bottom tab bar (iPad with a sidebar, Vision Pro) the floating capsule stays through `chromeGlass`; the Mac

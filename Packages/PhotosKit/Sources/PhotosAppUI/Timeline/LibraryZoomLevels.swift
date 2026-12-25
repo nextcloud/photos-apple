@@ -566,8 +566,9 @@ struct LibraryZoomPicker: View {
 
 #if os(iOS)
     /// The iPhone Library's one bottom bar: the zoom levels (Years · Months · Days · All) and the app's tabs (Library,
-    /// Collections, Search) in a single Liquid Glass capsule (SPEC §17.5). The frames' own tab bar steps back while it
-    /// shows; an upload, the backup or an import brings the native tab bar and its accessory back while it runs.
+    /// Collections, Search) in a single Liquid Glass capsule (SPEC §17.5). The Library tab sits at the far left, the
+    /// other tabs at the far right, and the zoom levels in between. The frames' own tab bar steps back while it shows;
+    /// an upload, the backup or an import brings the native tab bar and its accessory back while it runs.
     struct UnifiedLibraryBar: View {
         @Bindable var model: LibraryZoomModel
         var gridStep: Int
@@ -586,23 +587,26 @@ struct LibraryZoomPicker: View {
             .padding(.horizontal, 8)
         }
 
-        /// One row: the zoom levels, a hairline, and the tabs. The tab group keeps the tab bar's accessibility role and
-        /// its buttons keep their labels, so the UI tours find them as tab bar buttons.
+        /// One row: the first tab at the far left, the zoom levels in the middle, the other tabs at the far right. The
+        /// bar keeps the tab bar's accessibility role and its buttons keep their labels, so the UI tours find them as
+        /// tab bar buttons.
         func content(showsTabTitles: Bool) -> some View {
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
+                if let first = tabs.first {
+                    tabButton(first, showsTitle: showsTabTitles)
+                }
+                Spacer(minLength: 4)
                 LibraryZoomSegments(model: model, gridStep: gridStep, tight: true)
-                Rectangle()
-                    .fill(.separator)
-                    .frame(width: 1, height: 24)
+                Spacer(minLength: 4)
                 HStack(spacing: 0) {
-                    ForEach(tabs, id: \.self) { tab in
+                    ForEach(Array(tabs.dropFirst()), id: \.self) { tab in
                         tabButton(tab, showsTitle: showsTabTitles)
                     }
                 }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("unified-library-bar")
-                .accessibilityAddTraits(.isTabBar)
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("unified-library-bar")
+            .accessibilityAddTraits(.isTabBar)
         }
 
         func tabButton(_ tab: AppDestination, showsTitle: Bool) -> some View {

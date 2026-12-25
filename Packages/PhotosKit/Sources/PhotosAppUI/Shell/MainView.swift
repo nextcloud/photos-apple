@@ -225,7 +225,7 @@ struct MainView: View {
     /// The bottom bar hosts the zoom picker, so the grid does not draw a capsule of its own.
     var hostsZoomInTabBar: Bool { usesCollectionsTab && allowsZoomInTabBar }
 
-    /// The Library's one bottom bar: the zoom levels and the tabs in a single capsule (SPEC §17.5). The native tab bar
+    /// The Library's one bottom bar: the tabs at the ends, the zoom levels between them (SPEC §17.5). The native tab bar
     /// steps back while it shows; an activity brings the native bar and its accessory back for the time it runs.
     var showsUnifiedLibraryBar: Bool {
         #if os(iOS)
