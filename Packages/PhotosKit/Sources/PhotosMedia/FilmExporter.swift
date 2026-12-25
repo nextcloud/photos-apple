@@ -130,7 +130,6 @@ public struct FilmExporter: Sendable {
             ],
         ]
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
-        VideoWriting.prepare(input)
         guard writer.canAdd(input) else { throw CocoaError(.fileWriteUnknown) }
         let receiver = writer.inputPixelBufferReceiver(
             for: input, pixelBufferAttributes: VideoFrames.attributes(width: Int(size.width), height: Int(size.height)))

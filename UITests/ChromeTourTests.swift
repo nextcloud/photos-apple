@@ -76,17 +76,18 @@ import XCTest
             tiles.element(boundBy: 4).tap()
             // The capsule splitting into Share, the count and the actions.
             shot("chrome-02c-select-splitting")
-            for index in [5, 9] { tiles.element(boundBy: index).tap() }
+            // The bar takes a row of the grid at some text sizes, so use tiles that are surely on screen.
+            for index in [5, 6] { tiles.element(boundBy: index).tap() }
             pause(1)
             shot("chrome-03-select-3")
             XCTAssertTrue(app.staticTexts["3 selected"].firstMatch.exists, "No rolling count in the selection bar")
             XCTAssertTrue(app.buttons["Add to album"].firstMatch.exists, "No Add to album in the selection bar")
-            tiles.element(boundBy: 10).tap()
+            tiles.element(boundBy: 7).tap()
             pause(1)
             shot("chrome-04-select-4")
             XCTAssertTrue(app.buttons["More"].firstMatch.exists, "No More menu in the selection bar")
             // Unselecting every photo melts the bar back into its one capsule.
-            for index in [4, 5, 9, 10] { tiles.element(boundBy: index).tap() }
+            for index in [4, 5, 6, 7] { tiles.element(boundBy: index).tap() }
             pause(1.2)
             shot("chrome-05b-select-emptied")
             if app.buttons["Done"].firstMatch.exists { app.buttons["Done"].firstMatch.tap() }

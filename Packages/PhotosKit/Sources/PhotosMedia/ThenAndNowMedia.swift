@@ -97,7 +97,6 @@ public enum TimeLapseVideo {
         let input = AVAssetWriterInput(
             mediaType: .video,
             outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: Int(size.width), AVVideoHeightKey: Int(size.height)])
-        VideoWriting.prepare(input)
         let attributes = CVPixelBufferCreationAttributes(
             pixelFormatType: CVPixelFormatType(rawValue: kCVPixelFormatType_32BGRA),
             size: CVImageSize(width: Int(size.width), height: Int(size.height)))

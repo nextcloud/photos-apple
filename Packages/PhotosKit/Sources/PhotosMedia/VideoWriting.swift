@@ -9,22 +9,15 @@
 
     /// Shared steps for the videos the app writes: memory films, Live Photo effects and then-and-now clips.
     ///
-    /// Frames are rendered as fast as the device can, not in real time. The encoder takes that badly unless the inputs
-    /// are marked as real-time, and AVFoundation's suspending append and finish calls can stay suspended for ever.
-    /// Every wait here is bounded, so a stalled encoder fails the export instead of hanging it.
+    /// Frames are rendered as fast as the device can, not in real time. The receiver's non-suspending
+    /// `appendImmediately` takes bursts without needing the inputs to be marked as real-time, and AVFoundation's
+    /// suspending finish call can stay suspended for ever. Every wait here is bounded, so a stalled encoder fails the
+    /// export instead of hanging it.
     enum VideoWriting {
         /// How long one frame may wait for the encoder.
         static let frameTimeout: Duration = .seconds(20)
         /// How long the writer may take to finish the file.
         static let finishTimeout: Duration = .seconds(30)
-
-        /// Marks an input that receives frames in bursts.
-        ///
-        /// Without `expectsMediaDataInRealTime`, the encoder builds a deep look-ahead queue for offline input. When
-        /// frames arrive faster than it drains, it can stop accepting frames for good, with no error and no CPU use.
-        static func prepare(_ input: AVAssetWriterInput) {
-            input.expectsMediaDataInRealTime = true
-        }
 
         /// Appends one frame, waiting while the encoder is busy.
         ///

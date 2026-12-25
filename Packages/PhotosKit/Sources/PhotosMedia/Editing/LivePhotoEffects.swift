@@ -173,7 +173,6 @@ public enum LivePhotoEffects {
                 AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,
                 AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: width * height * 6],
             ])
-        VideoWriting.prepare(input)
         guard writer.canAdd(input) else { throw CocoaError(.fileWriteUnknown) }
         let receiver = writer.inputPixelBufferReceiver(
             for: input, pixelBufferAttributes: VideoFrames.attributes(width: width, height: height))

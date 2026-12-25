@@ -2182,7 +2182,7 @@ the checks are unit tests, the package-level UI suites, lint and the macOS, gene
 - ✅ **Faster grid**: `GridModel` looks sections, placeholders and items up by binary search or index; the summary view
   no longer maps all bucket ids on every render (`onChange(of: buckets.count)`); the login background and empty states
   draw no per-frame timeline. `LibrarySummary` bucket lookup stays binary search.
-- ✅ **Video export stall fixed**: all `AVAssetWriter` video inputs are marked `expectsMediaDataInRealTime`, frames are
+- ✅ **Video export stall fixed**: all `AVAssetWriter` video inputs append through the input receiver's non-suspending `appendImmediately` (iOS 27's replacement for `expectsMediaDataInRealTime`), frames are
   appended with the polled `appendImmediately` (20 s bound) and finishing is bounded (30 s) in `VideoWriting` — a
   stalled encoder now fails the export instead of hanging it. Applies to memory films, then-and-now clips and Live
   Photo effects. The intermittently hanging film tests in `PhotosMediaTests` now pass reliably (3 focused runs).
