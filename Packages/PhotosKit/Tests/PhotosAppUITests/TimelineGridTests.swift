@@ -108,7 +108,8 @@ import Testing
         feed.apply([], flat: false)
         #expect(feed.items.isEmpty)
         #expect(feed.model.hasTiles)
-        #expect(feed.model.sections.map(\.tileCount) == [2, 5])
+        // Oldest section first, newest at the bottom.
+        #expect(feed.model.sections.map(\.tileCount) == [5, 2])
         let revision = feed.update.revision
         // The first sync is over: only what is loaded.
         feed.setSkeleton(nil)

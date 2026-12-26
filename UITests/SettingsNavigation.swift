@@ -7,10 +7,25 @@ extension XCUIApplication {
     /// The account button in the Library's top bar (SPEC §19.2).
     var accountMenu: XCUIElement { buttons["account-menu"].firstMatch }
 
+    /// A tab of the bottom navigation: the native tab bar's button where the bar is shown (other tabs, iPad, while
+    /// an activity runs), else the button of the Library's one bar of zoom levels and tabs (SPEC §17.5).
+    @MainActor func tabButton(_ name: String) -> XCUIElement {
+        let native = tabBars.buttons[name].firstMatch
+        if native.exists { return native }
+        return buttons.matching(identifier: "app-tab-\(name.lowercased())").firstMatch
+    }
+
+    /// The bottom bar on screen: the native tab bar, else the Library's one bar (`UnifiedLibraryBar`).
+    @MainActor var bottomBar: XCUIElement {
+        let native = tabBars.firstMatch
+        if native.exists { return native }
+        return otherElements["unified-library-bar"].firstMatch
+    }
+
     /// Opens Settings, a sheet from the account button since there is no Settings tab (SPEC §19.2). Goes to the
     /// Library's root first (a tap on its tab), where the button is.
     @MainActor func openSettings(file: StaticString = #filePath, line: UInt = #line) {
-        let library = tabBars.buttons["Library"].firstMatch
+        let library = tabButton("Library")
         if library.exists && library.isHittable { library.tap() }
         XCTAssertTrue(accountMenu.waitForExistence(timeout: 20), "No account button", file: file, line: line)
         accountMenu.tap()

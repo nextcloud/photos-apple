@@ -52,7 +52,7 @@ final class ExtrasTourTests: XCTestCase {
 
     func waitForTimeline() {
         // The app restores the tab of the last run: start from the Library (the link waits for the restored state).
-        let library = app.tabBars.buttons["Library"].firstMatch
+        let library = app.tabButton("Library")
         _ = library.waitForExistence(timeout: 20)
         pause(2)
         if let link = URL(string: "nextcloudphotos://library") { app.open(link) }

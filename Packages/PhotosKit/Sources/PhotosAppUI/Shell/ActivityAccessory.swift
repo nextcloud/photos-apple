@@ -208,13 +208,18 @@ enum ChromeActivityWording {
     extension View {
         /// The slim bar above the tab bar while uploads, the backup or an import run, like Music's mini player (SPEC §17.3).
         /// A tap calls `open` with what it shows. Hidden when nothing runs; only where the tab bar is at the bottom.
-        func activityAccessory(isAvailable: Bool, open: @escaping @MainActor (ChromeActivity.Kind) -> Void) -> some View {
-            modifier(ActivityAccessoryHost(isAvailable: isAvailable, open: open))
+        /// `onShownChange` tells the window when the accessory is on screen: the Library's merged bottom bar steps
+        /// aside for it meanwhile (SPEC §17.5).
+        func activityAccessory(
+            isAvailable: Bool, onShownChange: ((Bool) -> Void)? = nil, open: @escaping @MainActor (ChromeActivity.Kind) -> Void
+        ) -> some View {
+            modifier(ActivityAccessoryHost(isAvailable: isAvailable, onShownChange: onShownChange, open: open))
         }
     }
 
     private struct ActivityAccessoryHost: ViewModifier {
         let isAvailable: Bool
+        let onShownChange: ((Bool) -> Void)?
         let open: @MainActor (ChromeActivity.Kind) -> Void
         @Environment(SessionModel.self) private var session
         @State private var card = CardImportCenter.shared
@@ -249,8 +254,9 @@ enum ChromeActivityWording {
         func body(content: Content) -> some View {
             let current: [ChromeActivity] = activities
             let shown: ChromeActivity? = ChromeActivities.shown(current, ended: ended)
+            let isShown = isAvailable && shown != nil
             content
-                .tabViewBottomAccessory(isEnabled: isAvailable && shown != nil) {
+                .tabViewBottomAccessory(isEnabled: isShown) {
                     if let activity = shown ?? lastShown {
                         ActivityAccessoryView(
                             activity: activity, others: ChromeActivities.othersRunning(current, shown: activity)
@@ -258,6 +264,7 @@ enum ChromeActivityWording {
                     }
                 }
                 .environment(\.activityAccessoryKinds, isAvailable ? Set(shown.map { [$0.kind] } ?? []) : [])
+                .onChange(of: isShown, initial: true) { _, shown in onShownChange?(shown) }
                 .onChange(of: current, initial: true) { old, new in update(old: old, new: new) }
                 .onChange(of: session.transfers.activeCount, initial: true) { old, _ in
                     // At launch and when a new batch begins: what had finished before is not counted.

@@ -49,7 +49,7 @@ final class EraseTourTests: XCTestCase {
     #if os(iOS)
         func testBrushEraseUndo() {
             app.launch()
-            let library = app.tabBars.buttons["Library"].firstMatch
+            let library = app.tabButton("Library")
             _ = library.waitForExistence(timeout: 20)
             pause(2)
             if library.exists { library.tap() }
@@ -132,7 +132,7 @@ final class EraseTourTests: XCTestCase {
                 try await server.upload(data, name: photo.file, contentType: "image/jpeg", age: index * 60)
             }
             app.launch()
-            let library = app.tabBars.buttons["Library"].firstMatch
+            let library = app.tabButton("Library")
             _ = library.waitForExistence(timeout: 20)
             if library.exists { library.tap() }
             XCTAssertTrue(app.staticTexts["Today"].firstMatch.waitForExistence(timeout: Self.wait), "The uploaded photos did not arrive")

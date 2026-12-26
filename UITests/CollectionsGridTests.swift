@@ -36,7 +36,7 @@ import XCTest
             app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
             app.launch()
             XCTAssertTrue(app.collectionViews.cells.firstMatch.waitForExistence(timeout: Self.wait), "No photo in the timeline")
-            let tab = app.tabBars.buttons["Collections"].firstMatch
+            let tab = app.tabButton("Collections")
             XCTAssertTrue(tab.waitForExistence(timeout: 10), "No Collections tab")
             tab.tap()
             XCTAssertTrue(app.buttons["collections-shelf-albums"].firstMatch.waitForExistence(timeout: 10), "No Albums shelf")
@@ -116,7 +116,7 @@ import XCTest
             let favorites = app.scrollViews["Albums"].buttons.matching(NSPredicate(format: "label BEGINSWITH 'Favorites'")).firstMatch
             XCTAssertTrue(favorites.waitForExistence(timeout: 10), "No Favorites card")
             favorites.tap()
-            XCTAssertTrue(app.tabBars.buttons["Collections"].firstMatch.isSelected, "Favorites left the Collections tab")
+            XCTAssertTrue(app.tabButton("Collections").isSelected, "Favorites left the Collections tab")
             if app.collectionViews.cells.firstMatch.waitForExistence(timeout: 20) {
                 assertGridAnswers("favorites")
             } else {

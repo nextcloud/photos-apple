@@ -115,7 +115,7 @@ import XCTest
         private func audit(_ screen: String) throws {
             let screenshot = XCUIScreen.main.screenshot()
             let bars = AccessibilityAuditPolicy.Bars(
-                tabBar: app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : nil,
+                tabBar: app.bottomBar.exists ? app.bottomBar.frame : nil,
                 navigationBars: app.navigationBars.allElementsBoundByIndex.map(\.frame), sidebarEdge: nil,
                 scrollAreas: (app.collectionViews.allElementsBoundByIndex + app.scrollViews.allElementsBoundByIndex
                     + app.tables.allElementsBoundByIndex).map(\.frame),

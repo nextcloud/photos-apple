@@ -89,7 +89,8 @@ extension MediaGridScreen {
             let chosen = Set(ids)
             slideshow = SlideshowRequest(title: title, ids: all.filter { chosen.contains($0) })
         } else if !all.isEmpty {
-            slideshow = SlideshowRequest(title: title, ids: all, startId: ids.first)
+            // Display order is oldest first: without a selection the newest photo starts.
+            slideshow = SlideshowRequest(title: title, ids: all, startId: ids.first ?? all.last)
         }
     }
 

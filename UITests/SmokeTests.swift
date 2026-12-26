@@ -125,7 +125,7 @@ final class SmokeTests: XCTestCase {
             row.click()
         #else
             // iPad: sidebar or tab bar. iPhone: the tab is not in the tab bar by default, so the deep link opens it.
-            let tab = app.tabBars.buttons["Albums"].firstMatch
+            let tab = app.tabButton("Albums")
             if tab.exists && tab.isHittable {
                 tab.tap()
             } else {
@@ -154,7 +154,7 @@ final class SmokeTests: XCTestCase {
         func testCollections() throws {
             try XCTSkipUnless(isPhone, "The Collections tab is the iPhone's.")
             waitForTimeline()
-            let tab = app.tabBars.buttons["Collections"].firstMatch
+            let tab = app.tabButton("Collections")
             XCTAssertTrue(tab.waitForExistence(timeout: 10), "No Collections tab")
             tab.tap()
             let add = app.buttons["collections-add"].firstMatch

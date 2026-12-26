@@ -17,13 +17,13 @@ public struct GridSection: Hashable, Sendable, Identifiable {
     public var id: Int
     public var kind: Kind
     public var date: Date
-    /// Day sections: the newest day of its month, whose header also carries the month title.
+    /// Day sections: the first (oldest) day of its month in display order, whose header also carries the month title.
     public var startsMonth: Bool
     public var year: Int?
     /// Range into `GridModel.items`.
     public var range: Range<Int>
-    /// Tiles after the items that stand for photos not loaded yet (`TimelineSkeleton`, during the first sync). They
-    /// have no item: the grid draws an empty tile.
+    /// Tiles before the items that stand for older photos not loaded yet (`TimelineSkeleton`, during the first sync).
+    /// They have no item: the grid draws an empty tile.
     public var placeholders: Int
 
     public init(id: Int, kind: Kind, date: Date, startsMonth: Bool, year: Int?, range: Range<Int>, placeholders: Int = 0) {
@@ -46,7 +46,19 @@ public enum GridSectioning: Sendable, Hashable {
     case timeline(TimelineGranularity)
 }
 
-/// What the platform grids show: the items of a query (newest first), their sections and an index by file id.
+/// How the items handed to a grid are ordered.
+public enum GridOrder: Sendable, Hashable {
+    /// The producer hands the items over newest first (timeline, search, archive, map, picker). The grid shows them
+    /// oldest first, newest at the bottom, as in Apple Photos: the model reverses them once.
+    case newestFirst
+    /// The items are already in the order the grid shows them: oldest first (albums by their sort order) or by
+    /// relevance (Similar Photos). The model keeps them as they are.
+    case asGiven
+}
+
+/// What the platform grids show: the items of a query in display order, their sections and an index by file id.
+/// Queries hand their items over newest first (default) or in display order (`GridOrder.asGiven`); the model reverses
+/// newest-first lists once.
 ///
 /// A value type that is built off the main actor (`GridModel.init` is the expensive part) and handed to the
 /// collection view as a whole; the collection view data sources only read ranges from it.
@@ -60,14 +72,23 @@ public struct GridModel: Sendable {
 
     public static let empty = GridModel(items: [], sectioning: .flat)
 
-    public init(items: [GridMedia], sectioning: GridSectioning, skeleton: TimelineSkeleton? = nil, calendar: Calendar = .current) {
-        self.items = items
+    /// - Parameters:
+    ///   - items: the query's items, newest first unless `order` says they are already in display order.
+    ///   - sectioning: flat (albums, search) or the timeline at a granularity.
+    ///   - skeleton: the server's month counts while the first sync loads the older months (`TimelineSkeleton`).
+    ///   - order: whether `items` arrive newest first (reversed for display) or in display order (kept).
+    public init(
+        items: [GridMedia], sectioning: GridSectioning, skeleton: TimelineSkeleton? = nil, order: GridOrder = .newestFirst,
+        calendar: Calendar = .current
+    ) {
+        let display = order == .newestFirst ? Array(items.reversed()) : items
+        self.items = display
         self.sectioning = sectioning
         self.skeleton = skeleton
-        sections = Self.makeSections(items, sectioning: sectioning, skeleton: skeleton, calendar: calendar)
+        sections = Self.makeSections(display, sectioning: sectioning, skeleton: skeleton, calendar: calendar)
         var index: [FileID: Int] = [:]
-        index.reserveCapacity(items.count)
-        for (position, item) in items.enumerated() where index[item.fileId] == nil { index[item.fileId] = position }
+        index.reserveCapacity(display.count)
+        for (position, item) in display.enumerated() where index[item.fileId] == nil { index[item.fileId] = position }
         indexById = index
     }
 
@@ -112,33 +133,36 @@ public struct GridModel: Sendable {
         }
     }
 
-    /// The loaded sections with the skeleton's placeholders after them: the rest of the oldest loaded month as
-    /// placeholder tiles of the last section, and a section of placeholder tiles for every older month (or year).
-    /// Months at day granularity get a month section, with the id `YYYYMM00`, so that ids still go down.
+    /// The loaded sections with the skeleton's placeholders before them (display order is oldest first): the rest of
+    /// the oldest loaded month as leading placeholder tiles of the first loaded section, and a section of placeholder
+    /// tiles for every older month (or year), oldest first. Months at day granularity get a month section, with the id
+    /// `YYYYMM00`, so that ids still ascend.
     static func completed(
         _ loaded: [GridSection], itemCount: Int, skeleton: TimelineSkeleton, granularity: TimelineGranularity, calendar: Calendar
     ) -> [GridSection] {
         var sections = loaded
-        let lastBucket = loaded.last.map { TimelineSkeleton.bucket(ofSectionId: $0.id, granularity: granularity) }
-        var loadedInLast = 0
-        if let lastBucket {
-            for section in loaded.reversed() {
-                guard TimelineSkeleton.bucket(ofSectionId: section.id, granularity: granularity) == lastBucket else { break }
-                loadedInLast += section.range.count
+        let oldestBucket = loaded.first.map { TimelineSkeleton.bucket(ofSectionId: $0.id, granularity: granularity) }
+        var loadedInOldest = 0
+        if let oldestBucket {
+            for section in loaded {
+                guard TimelineSkeleton.bucket(ofSectionId: section.id, granularity: granularity) == oldestBucket else { break }
+                loadedInOldest += section.range.count
             }
         }
-        let missing = skeleton.placeholders(granularity: granularity, lastBucket: lastBucket, loadedInLastBucket: loadedInLast)
-        if missing.trailing > 0, !sections.isEmpty { sections[sections.count - 1].placeholders = missing.trailing }
+        let missing = skeleton.placeholders(granularity: granularity, oldestBucket: oldestBucket, loadedInOldestBucket: loadedInOldest)
+        if missing.leading > 0, !sections.isEmpty { sections[0].placeholders = missing.leading }
+        var older: [GridSection] = []
+        older.reserveCapacity(missing.older.count)
         for bucket in missing.older {
             let year = granularity == .year ? bucket.key : bucket.key / 100
             let month = granularity == .year ? 1 : bucket.key % 100
             let date = calendar.date(from: DateComponents(year: year, month: month, day: 1)) ?? Date(timeIntervalSince1970: 0)
-            sections.append(
+            older.append(
                 GridSection(
                     id: granularity == .day ? bucket.key * 100 : bucket.key, kind: granularity == .year ? .year : .month, date: date,
                     startsMonth: true, year: year, range: itemCount..<itemCount, placeholders: bucket.count))
         }
-        return sections
+        return older + sections
     }
 
     // MARK: Lookup
@@ -156,11 +180,14 @@ public struct GridModel: Sendable {
         indexById[id].map { items[$0] }
     }
 
+    /// The item at a tile of a section; nil for its leading placeholder tiles (older photos not loaded yet).
     public func item(section: Int, item: Int) -> GridMedia? {
         guard sections.indices.contains(section) else { return nil }
         let range = sections[section].range
-        let index = range.lowerBound + item
-        return item >= 0 && index < range.upperBound ? items[index] : nil
+        let offset = item - sections[section].placeholders
+        guard offset >= 0 else { return nil }
+        let index = range.lowerBound + offset
+        return index < range.upperBound ? items[index] : nil
     }
 
     /// Tiles of a section, placeholders included.
@@ -168,17 +195,25 @@ public struct GridModel: Sendable {
         sections.indices.contains(section) ? sections[section].tileCount : 0
     }
 
-    /// Position of a flat index as (section, item).
+    /// Position of a flat index as (section, item), the item counting the section's leading placeholder tiles.
     public func position(ofIndex index: Int) -> (section: Int, item: Int)? {
         guard items.indices.contains(index), !sections.isEmpty else { return nil }
+        // Placeholder-only sections (older months still loading) sit at the front with an empty range.
         var low = 0
+        while low < sections.count, sections[low].range.isEmpty { low += 1 }
         var high = sections.count - 1
-        while low < high {
+        while low <= high {
             let mid = (low + high) / 2
-            if sections[mid].range.upperBound <= index { low = mid + 1 } else { high = mid }
+            let range = sections[mid].range
+            if range.lowerBound > index {
+                high = mid - 1
+            } else if range.upperBound <= index {
+                low = mid + 1
+            } else {
+                return (mid, index - range.lowerBound + sections[mid].placeholders)
+            }
         }
-        let range = sections[low].range
-        return range.contains(index) ? (low, index - range.lowerBound) : nil
+        return nil
     }
 
     public func position(of id: FileID) -> (section: Int, item: Int)? {
@@ -187,11 +222,14 @@ public struct GridModel: Sendable {
 
     public func flatIndex(section: Int, item: Int) -> Int? {
         guard sections.indices.contains(section) else { return nil }
-        let index = sections[section].range.lowerBound + item
-        return sections[section].range.contains(index) ? index : nil
+        let section = sections[section]
+        let offset = item - section.placeholders
+        guard offset >= 0 else { return nil }
+        let index = section.range.lowerBound + offset
+        return section.range.contains(index) ? index : nil
     }
 
-    /// Sections that start a year, newest first (year index, scrubber ticks).
+    /// Sections that start a year, oldest first (year index, scrubber ticks from the top down).
     public var yearStarts: [(year: Int, section: Int)] {
         var result: [(Int, Int)] = []
         for (index, section) in sections.enumerated() {
@@ -257,11 +295,11 @@ public struct GridModel: Sendable {
         return sectionChange(from: old)
     }
 
-    /// Compares the sections by id. Both lists are in display order, so their ids go strictly down (dates, newest first)
+    /// Compares the sections by id. Both lists are in display order, so their ids go strictly up (dates, oldest first)
     /// and one merge pass finds what came, went or changed.
     func sectionChange(from old: GridModel) -> Change {
-        guard old.sectioning == sectioning, !old.sections.isEmpty, !sections.isEmpty, Self.idsDescend(old.sections),
-            Self.idsDescend(sections)
+        guard old.sectioning == sectioning, !old.sections.isEmpty, !sections.isEmpty, Self.idsAscend(old.sections),
+            Self.idsAscend(sections)
         else { return .structure }
         var changes = SectionChanges()
         let limit = Self.maxSectionChanges(sections: sections.count)
@@ -292,7 +330,7 @@ public struct GridModel: Sendable {
                 }
                 oldIndex += 1
                 newIndex += 1
-            } else if newIndex >= sections.count || (oldIndex < old.sections.count && old.sections[oldIndex].id > sections[newIndex].id) {
+            } else if newIndex >= sections.count || (oldIndex < old.sections.count && old.sections[oldIndex].id < sections[newIndex].id) {
                 changes.deleted.insert(oldIndex)
                 oldIndex += 1
             } else {
@@ -305,7 +343,7 @@ public struct GridModel: Sendable {
         return .sections(changes)
     }
 
-    static func idsDescend(_ sections: [GridSection]) -> Bool {
-        zip(sections, sections.dropFirst()).allSatisfy { $0.id > $1.id }
+    static func idsAscend(_ sections: [GridSection]) -> Bool {
+        zip(sections, sections.dropFirst()).allSatisfy { $0.id < $1.id }
     }
 }

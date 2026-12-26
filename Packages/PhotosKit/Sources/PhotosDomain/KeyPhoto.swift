@@ -56,7 +56,7 @@ public enum KeyPhoto {
         return score
     }
 
-    /// The index of the best-scored item in `range`; ties go to the first (the newest).
+    /// The index of the best-scored item in `range` (display order, oldest first); ties go to the first of them.
     public static func best(in range: Range<Int>, scores: [Float]) -> Int? {
         var best: Int?
         var bestScore = -Float.infinity
@@ -67,7 +67,7 @@ public enum KeyPhoto {
         return best
     }
 
-    /// Up to `count` best-scored items of `range`, in their order in the range (newest first). The key photo is first.
+    /// Up to `count` best-scored items of `range`, in their order in the range (display order). The key photo is first.
     public static func highlights(in range: Range<Int>, scores: [Float], count: Int) -> [Int] {
         guard count > 0, !range.isEmpty else { return [] }
         let clamped = range.clamped(to: 0..<scores.count)

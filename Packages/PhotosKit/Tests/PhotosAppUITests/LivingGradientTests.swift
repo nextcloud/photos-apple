@@ -79,39 +79,6 @@ import Testing
         #expect(!LivingMotion.moves(isActive: true, isOnScreen: true, reduceMotion: false, scenePhase: .background))
     }
 
-    /// Text on the gradients stays readable: the system's primary text colour on the wash (black in light mode, white in
-    /// dark mode) and white on the hero, at least WCAG AA (4.5:1) everywhere, AAA (7:1) for the wash.
-    @Test func textOnEveryGradientColourIsReadable() {
-        for increased in [false, true] {
-            for color in LivingPalette.rgb(.wash, dark: false, increasedContrast: increased) {
-                #expect(color.contrast(with: .black) >= 7)
-            }
-            for color in LivingPalette.rgb(.wash, dark: true, increasedContrast: increased) {
-                #expect(color.contrast(with: .white) >= 7)
-            }
-            for dark in [false, true] {
-                for color in LivingPalette.rgb(.hero, dark: dark, increasedContrast: increased) {
-                    #expect(color.contrast(with: .white) >= (increased ? 7 : 4.5))
-                }
-            }
-        }
-        #expect(LivingPalette.rgb(.wash, dark: false, increasedContrast: false).count == 9)
-        #expect(LivingPalette.rgb(.hero, dark: false, increasedContrast: false).count == 9)
-    }
-
-    @Test func increaseContrastMakesTheWashNearlyPlain() {
-        func spread(_ colors: [LivingRGB]) -> Double {
-            let values = colors.map(\.luminance)
-            return (values.max() ?? 0) - (values.min() ?? 0)
-        }
-        for dark in [false, true] {
-            let normal = LivingPalette.rgb(.wash, dark: dark, increasedContrast: false)
-            let increased = LivingPalette.rgb(.wash, dark: dark, increasedContrast: true)
-            #expect(spread(increased) < spread(normal))
-            #expect(spread(increased) < 0.05)
-        }
-    }
-
     @Test func contrastRatioMatchesWCAG() {
         #expect(abs(LivingRGB.white.contrast(with: .black) - 21) < 0.001)
         #expect(LivingRGB(0.5, 0.5, 0.5).contrast(with: LivingRGB(0.5, 0.5, 0.5)) == 1)
@@ -126,7 +93,7 @@ import Testing
         // Diagonal like the flat gradient it replaces: the first colour at the top leading corner, the second at the
         // bottom trailing one.
         #expect(fractions.first == 0 && fractions.last == 1)
-        #expect(LivingPalette.blend(.red, .blue).colors(dark: true, increasedContrast: false).count == 9)
+        #expect(LivingPalette.blend(.red, .blue).colors().count == 9)
     }
 
     @MainActor @Test func otherCardDotsAreBrighterWithIncreaseContrast() {

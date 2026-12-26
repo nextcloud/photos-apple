@@ -108,6 +108,8 @@ struct MediaGridScreen<Accessory: View>: View {
     #endif
     /// Years, months and days around this grid (the Library's zoom levels, SPEC §15.5); nil elsewhere.
     @Environment(\.libraryZoom) var libraryZoom
+    /// The iPhone Library's Collections tab button (its floating bottom bar has the Library, zoom levels and Search).
+    @Environment(\.collectionsTab) var collectionsTab
     @Environment(\.floatingBottomInset) var floatingBottomInset
     /// "Show Similar" for this photo (SPEC §15.5).
     @State var similarTo: MediaItem?
@@ -311,7 +313,7 @@ struct MediaGridScreen<Accessory: View>: View {
                 Button(String(localized: "Retry", bundle: .module)) { Task { await session.syncNow() } }
                     .buttonStyle(.borderedProminent)
             }
-            .livingEmptyBackground()
+            .emptyStateBackground()
         } else {
             ContentUnavailableView {
                 Label(emptyTitle, systemImage: "photo.on.rectangle.angled")
@@ -326,8 +328,7 @@ struct MediaGridScreen<Accessory: View>: View {
                     Button(String(localized: "Sync now", bundle: .module)) { Task { await session.syncNow(forceReconcile: true) } }
                 }
             }
-            // No photos, no results, offline: on a living wash (SPEC §17.6.1).
-            .livingEmptyBackground()
+            .emptyStateBackground()
         }
     }
 }

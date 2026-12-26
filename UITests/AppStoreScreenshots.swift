@@ -134,7 +134,7 @@ import XCTest
             try open("search")
             let field = app.searchFields.firstMatch
             if !field.waitForExistence(timeout: 5) {
-                let tab = app.tabBars.buttons["Search"].firstMatch
+                let tab = app.tabButton("Search")
                 if tab.waitForExistence(timeout: 5) { tab.tap() } else { app.buttons["Search"].firstMatch.tap() }
             }
             let text = ProcessInfo.processInfo.environment["PHOTOS_UITEST_SHOT_SEARCH"] ?? "Lisbon"
