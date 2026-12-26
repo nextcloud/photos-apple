@@ -67,6 +67,9 @@ final class FeelTourTests: XCTestCase {
             sleep(2)
             shot("10-all-photos")
 
+            // Leave the newest photos so the zoom levels appear in the floating bar.
+            app.collectionViews.firstMatch.swipeDown(velocity: .slow)
+            sleep(2)
             level("Years").tap()
             sleep(3)
             shot("11-years")

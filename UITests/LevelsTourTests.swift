@@ -55,6 +55,9 @@ final class LevelsTourTests: XCTestCase {
         sleep(2)
         shot("levels-01-all-photos")
 
+        // Leave the newest photos so the zoom levels appear in the floating bar.
+        app.collectionViews.firstMatch.swipeDown(velocity: .slow)
+        sleep(2)
         level("Years").tap()
         sleep(2)
         shot("levels-02-years")
@@ -109,6 +112,10 @@ final class LevelsTourTests: XCTestCase {
         let prefix = ProcessInfo.processInfo.environment["PHOTOS_UITEST_SHOT_PREFIX"] ?? "type"
         sleep(2)
         shot("\(prefix)-01-date-headers")
+
+        // Leave the newest photos so the zoom levels appear in the floating bar.
+        app.collectionViews.firstMatch.swipeDown(velocity: .slow)
+        sleep(2)
         level("Years").tap()
         sleep(2)
         shot("\(prefix)-02-years")

@@ -2179,7 +2179,8 @@ Pro, iPad Pro 13-inch) against 8089; shots and accessibility trees in `~/aloha-w
   bottom hides the native tab bar and shows `UnifiedLibraryBar`: the three separate glass elements (blue Library
   circle, Years · Months · All pill, Search circle); Collections moves to the `square.stack` top-bar button while
   scrolled. The grid reports its bottom state (`GridTileLocator.atBottomChanged`, `LibraryZoomModel.gridIsAtBottom`) and
-  only a scroll of the user leaves the tabs; the grid stays at the newest photos while the bar changes.
+  only a scroll of the user leaves the tabs; the grid stays at the newest photos while the bar changes. The scrolled
+  bar now uses the system's glass without a tint and a glass selected capsule, so it matches the native tab bar.
 - Checks: iOS Simulator build passes; `swift-format lint --strict` clean. UI tours against `192.168.178.110` pass:
   `ChromeTourTests.testTabBarMinimizes` (native tabs at the bottom, three glass elements while scrolled, native tabs
   back), `CollectionsGridTests.testFavoritesGrid`, `ToolbarsTourTests.testLibraryTopBarAndTabs`,

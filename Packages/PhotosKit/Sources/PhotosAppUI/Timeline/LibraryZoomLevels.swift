@@ -496,7 +496,9 @@ struct LibraryZoomSegments: View {
                 } label: {
                     Text(LibraryZoomPicker.shortTitle(level))
                         .font(.subheadline.weight(selected ? .semibold : .regular))
-                        .foregroundStyle(bar ? Color.white : Color.primary)
+                        .foregroundStyle(
+                            bar ? (selected ? Color.primary : Color.white) : Color.primary
+                        )
                         .lineLimit(1)
                         .minimumScaleFactor(bar ? 0.6 : 0.75)
                         .shadow(color: bar ? .black.opacity(0.22) : .clear, radius: 1.5, y: 0.5)
@@ -527,15 +529,14 @@ struct LibraryZoomSegments: View {
     /// The darker, translucent glass capsule of the chosen level: a rim of light along its rounded edge and a soft
     /// shadow, so it sits in the glass of the pill instead of on it.
     var selectedCapsule: some View {
-        Capsule()
-            .fill(Color.black.opacity(0.2))
+        Color.clear
+            .glassEffect(.regular.interactive(), in: Capsule())
             .overlay {
                 Capsule().strokeBorder(
                     LinearGradient(
                         colors: [.white.opacity(0.55), .white.opacity(0.08), .white.opacity(0.25)],
                         startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
             }
-            .shadow(color: .black.opacity(0.18), radius: 3, y: 1)
     }
 }
 
@@ -691,7 +692,6 @@ struct LibraryZoomPicker: View {
         let shape: S
         @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
         @Environment(\.colorSchemeContrast) private var contrast
-        @Environment(\.colorScheme) private var colorScheme
 
         func body(content: Content) -> some View {
             if reduceTransparency || contrast == .increased {
@@ -700,10 +700,9 @@ struct LibraryZoomPicker: View {
                     .overlay { shape.strokeBorder(.separator, lineWidth: contrast == .increased ? 1 : 0.5) }
                     .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
             } else {
-                // A slight shade in light mode, where the system's glass is a pale frost: white labels stay readable
-                // over bright photos, and the bar keeps the tinted glass look it has in dark mode.
-                let tint = Color.black.opacity(colorScheme == .dark ? 0.04 : 0.22)
-                content.glassEffect(.regular.tint(tint).interactive(), in: shape)
+                // The system's glass on its own: clear, adaptive, with its own refraction, edge highlight and shadow,
+                // so the bar matches the native tab bar instead of reading as a grey frost.
+                content.glassEffect(.regular.interactive(), in: shape)
             }
         }
     }
