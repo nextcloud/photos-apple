@@ -650,8 +650,8 @@ struct LibraryZoomPicker: View {
                     .frame(width: Self.height, height: Self.height)
                     .contentShape(.circle)
             }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
+            .buttonStyle(.plain)
+            .barGlass(in: .circle)
             .accessibilityIdentifier("app-tab-\(AppDestination.library.rawValue)")
             .accessibilityLabel(Text(String(localized: AppDestination.library.title)))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -679,8 +679,8 @@ struct LibraryZoomPicker: View {
                     .frame(width: Self.height, height: Self.height)
                     .contentShape(.circle)
             }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
+            .buttonStyle(.plain)
+            .barGlass(in: .circle)
             .accessibilityIdentifier("app-tab-\(AppDestination.search.rawValue)")
             .accessibilityLabel(Text(String(localized: AppDestination.search.title)))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
