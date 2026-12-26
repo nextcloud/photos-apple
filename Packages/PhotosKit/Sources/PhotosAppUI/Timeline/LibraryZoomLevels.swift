@@ -531,6 +531,7 @@ struct LibraryZoomSegments: View {
     var selectedCapsule: some View {
         Color.clear
             .glassEffect(.regular.interactive(), in: Capsule())
+            .glassEffectTransition(.matchedGeometry)
             .overlay {
                 Capsule().strokeBorder(
                     LinearGradient(
@@ -626,6 +627,7 @@ struct LibraryZoomPicker: View {
                     searchButton
                 }
             }
+            .glassEffectTransition(.matchedGeometry)
             .padding(.horizontal, 20)
             .padding(.top, 4)
             .padding(.bottom, 2)
@@ -648,8 +650,8 @@ struct LibraryZoomPicker: View {
                     .frame(width: Self.height, height: Self.height)
                     .contentShape(.circle)
             }
-            .buttonStyle(.plain)
-            .barGlass(in: .circle)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
             .accessibilityIdentifier("app-tab-\(AppDestination.library.rawValue)")
             .accessibilityLabel(Text(String(localized: AppDestination.library.title)))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -677,8 +679,8 @@ struct LibraryZoomPicker: View {
                     .frame(width: Self.height, height: Self.height)
                     .contentShape(.circle)
             }
-            .buttonStyle(.plain)
-            .barGlass(in: .circle)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
             .accessibilityIdentifier("app-tab-\(AppDestination.search.rawValue)")
             .accessibilityLabel(Text(String(localized: AppDestination.search.title)))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
