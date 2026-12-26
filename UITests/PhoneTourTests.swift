@@ -220,6 +220,18 @@ import XCTest
 
         func testMemory() {
             waitForTimeline()
+            // The memories scroll with the photos, above the oldest (first) section; a large library opens at its newest
+            // photos (the bottom), so the strip is found by jumping to the top with the date scrubber.
+            let grid = app.collectionViews.firstMatch
+            grid.swipeUp(velocity: .slow)
+            let scrubber = app.otherElements["Timeline position"].firstMatch
+            if scrubber.waitForExistence(timeout: 5) {
+                let frame = grid.frame
+                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.maxX - 8, dy: frame.maxY - 220))
+                let end = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.maxX - 8, dy: 30))
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.6)
+                pause(2)
+            }
             let memories = app.scrollViews["Memories"].firstMatch
             let card: XCUIElement =
                 memories.exists

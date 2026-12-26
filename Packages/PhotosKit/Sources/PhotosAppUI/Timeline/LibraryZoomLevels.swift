@@ -48,6 +48,12 @@ final class LibraryZoomModel {
     @ObservationIgnored var gridTopItem: @MainActor () -> FileID? = { nil }
     /// The grid is at its bottom, showing the newest photos (set by the grid's screen).
     @ObservationIgnored var gridAtBottom: @MainActor () -> Bool = { false }
+    /// The grid is at its bottom now (the newest photos): the native tab bar shows there and the zoom levels while
+    /// scrolling (SPEC §17.5).
+    var gridIsAtBottom = true
+    /// The native tab bar is the bottom bar right now (All Photos at its bottom); otherwise the floating bar shows
+    /// the zoom levels.
+    var showsNativeTabs: Bool { level == .all && gridIsAtBottom }
     /// Changes the grid's zoom step (set by the timeline screen).
     @ObservationIgnored var setGridStep: @MainActor (Int) -> Void = { _ in }
     /// Moment titles of the days (SPEC §16.1) and what a tap on one opens (set by the timeline screen).
@@ -470,25 +476,42 @@ struct LibraryZoomOverlay: ViewModifier {
 struct LibraryZoomSegments: View {
     @Bindable var model: LibraryZoomModel
     var gridStep: Int
-    /// Tighter type and padding for the iPhone Library's one bottom bar (`UnifiedLibraryBar`).
+    /// Tighter type and padding for the iPhone Library's bar (`UnifiedLibraryBar`).
     var tight = false
+    /// The iPhone bar's form (SPEC §17.5): equal segments, white labels and a darker glass capsule on the chosen level,
+    /// with the capsule sliding between the segments, as in Apple Photos.
+    var bar = false
+    /// Which levels the row offers; all four, unless the iPhone's bar leaves out the days (they look like All Photos).
+    var levels: [LibraryZoomLevel] = LibraryZoomLevel.allCases
+    @Namespace private var selectionSpace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(LibraryZoomLevel.allCases, id: \.self) { (level: LibraryZoomLevel) in
-                let selected: Bool = model.level == level
+        HStack(spacing: bar ? 0 : 2) {
+            ForEach(levels, id: \.self) { (level: LibraryZoomLevel) in
+                // The bar has no Days segment: the days show as All Photos, which they look like (SPEC §17.5).
+                let selected: Bool = model.level == level || (bar && level == .all && model.level == .days)
                 Button {
                     model.select(level, currentStep: gridStep)
                 } label: {
                     Text(LibraryZoomPicker.shortTitle(level))
-                        .font(tight ? .footnote : .subheadline)
-                        .fontWeight(selected ? .semibold : .regular)
+                        .font(.subheadline.weight(selected ? .semibold : .regular))
+                        .foregroundStyle(bar ? Color.white : Color.primary)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .padding(.horizontal, tight ? 6 : 13)
-                        .padding(.vertical, 7)
+                        .minimumScaleFactor(bar ? 0.6 : 0.75)
+                        .shadow(color: bar ? .black.opacity(0.22) : .clear, radius: 1.5, y: 0.5)
+                        .frame(maxWidth: bar ? .infinity : nil)
+                        .padding(.horizontal, bar ? 4 : (tight ? 7 : 13))
+                        .padding(.vertical, bar ? 0 : 8)
+                        .frame(height: bar ? 42 : nil)
                         .background {
-                            if selected { Capsule().fill(.primary.opacity(0.14)) }
+                            if selected {
+                                if bar {
+                                    selectedCapsule.matchedGeometryEffect(id: "selected", in: selectionSpace)
+                                } else {
+                                    Capsule().fill(.primary.opacity(0.18))
+                                }
+                            }
                         }
                         .contentShape(.capsule)
                 }
@@ -498,6 +521,21 @@ struct LibraryZoomSegments: View {
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: model.level)
+    }
+
+    /// The darker, translucent glass capsule of the chosen level: a rim of light along its rounded edge and a soft
+    /// shadow, so it sits in the glass of the pill instead of on it.
+    var selectedCapsule: some View {
+        Capsule()
+            .fill(Color.black.opacity(0.2))
+            .overlay {
+                Capsule().strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(0.55), .white.opacity(0.08), .white.opacity(0.25)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
+            }
+            .shadow(color: .black.opacity(0.18), radius: 3, y: 1)
     }
 }
 
@@ -565,79 +603,114 @@ struct LibraryZoomPicker: View {
 }
 
 #if os(iOS)
-    /// The iPhone Library's one bottom bar: the zoom levels (Years · Months · Days · All) and the app's tabs (Library,
-    /// Collections, Search) in a single Liquid Glass capsule (SPEC §17.5). The Library tab sits at the far left, the
-    /// other tabs at the far right, and the zoom levels in between. The frames' own tab bar steps back while it shows;
-    /// an upload, the backup or an import brings the native tab bar and its accessory back while it runs.
+    /// The iPhone Library's floating bottom bar while scrolling (SPEC §17.5), as in Apple Photos' Liquid Glass
+    /// design: three separate glass elements over the photos. At the leading edge a circle with the blue Library icon,
+    /// in the middle a wide pill with the zoom levels (Years · Months · All; the days look like All Photos and have no
+    /// segment), at the trailing edge a circle with Search. At the bottom (the newest photos) the native tab bar shows
+    /// Library, Collections and Search instead, with the system's Liquid Glass; an upload, the backup or an import
+    /// brings the native tab bar and its accessory back while it runs.
     struct UnifiedLibraryBar: View {
         @Bindable var model: LibraryZoomModel
         var gridStep: Int
         var selected: AppDestination
-        var tabs: [AppDestination]
         var onTab: (AppDestination) -> Void
 
-        var body: some View {
-            ViewThatFits(in: .horizontal) {
-                content(showsTabTitles: true)
-                content(showsTabTitles: false)
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .chromeGlass(in: Capsule())
-            .padding(.horizontal, 8)
-        }
+        static let height: CGFloat = 50
 
-        /// One row: the first tab at the far left, the zoom levels in the middle, the other tabs at the far right. The
-        /// bar keeps the tab bar's accessibility role and its buttons keep their labels, so the UI tours find them as
-        /// tab bar buttons.
-        func content(showsTabTitles: Bool) -> some View {
-            HStack(spacing: 4) {
-                if let first = tabs.first {
-                    tabButton(first, showsTitle: showsTabTitles)
-                }
-                Spacer(minLength: 4)
-                LibraryZoomSegments(model: model, gridStep: gridStep, tight: true)
-                Spacer(minLength: 4)
-                HStack(spacing: 0) {
-                    ForEach(Array(tabs.dropFirst()), id: \.self) { tab in
-                        tabButton(tab, showsTitle: showsTabTitles)
-                    }
+        var body: some View {
+            GlassEffectContainer(spacing: 14) {
+                HStack(spacing: 14) {
+                    libraryButton
+                    zoomPill
+                    searchButton
                 }
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 4)
+            .padding(.bottom, 2)
+            .sensoryFeedback(.selection, trigger: selected)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("unified-library-bar")
             .accessibilityAddTraits(.isTabBar)
         }
 
-        func tabButton(_ tab: AppDestination, showsTitle: Bool) -> some View {
-            let isSelected = selected == tab
+        /// The Library tab: a circle with its blue photo icon.
+        var libraryButton: some View {
+            let isSelected = selected == .library
             return Button {
-                onTab(tab)
+                onTab(.library)
             } label: {
-                VStack(spacing: 1) {
-                    Image(systemName: tab.systemImage)
-                        .font(.system(size: 17, weight: isSelected ? .semibold : .regular))
-                        .frame(height: 20)
-                    if showsTitle {
-                        Text(String(localized: tab.title))
-                            .font(.system(size: 10, weight: isSelected ? .semibold : .medium))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                }
-                .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
-                .frame(minWidth: showsTitle ? 42 : 36)
-                .padding(.horizontal, 2)
-                .padding(.vertical, 3)
-                .background {
-                    if isSelected { Capsule().fill(.primary.opacity(0.1)) }
-                }
-                .contentShape(.rect)
+                Image(systemName: "photo.on.rectangle.angled")
+                    .symbolRenderingMode(.palette)
+                    .font(.system(size: 24, weight: .regular))
+                    .foregroundStyle(Color.blue, Color.blue.opacity(0.6))
+                    .frame(width: Self.height, height: Self.height)
+                    .contentShape(.circle)
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("app-tab-\(tab.rawValue)")
-            .accessibilityLabel(Text(String(localized: tab.title)))
+            .barGlass(in: .circle)
+            .accessibilityIdentifier("app-tab-\(AppDestination.library.rawValue)")
+            .accessibilityLabel(Text(String(localized: AppDestination.library.title)))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
+        }
+
+        /// Years · Months · All in a pill as wide as the space between the circles.
+        var zoomPill: some View {
+            LibraryZoomSegments(model: model, gridStep: gridStep, tight: true, bar: true, levels: [.years, .months, .all])
+                .padding(4)
+                .frame(height: Self.height)
+                .frame(maxWidth: .infinity)
+                .barGlass(in: .capsule)
+        }
+
+        /// Search: a circle with a white magnifying glass.
+        var searchButton: some View {
+            let isSelected = selected == .search
+            return Button {
+                onTab(.search)
+            } label: {
+                Image(systemName: AppDestination.search.systemImage)
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.25), radius: 1.5, y: 0.5)
+                    .frame(width: Self.height, height: Self.height)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .barGlass(in: .circle)
+            .accessibilityIdentifier("app-tab-\(AppDestination.search.rawValue)")
+            .accessibilityLabel(Text(String(localized: AppDestination.search.title)))
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+        }
+    }
+
+    /// Liquid Glass for the floating bar's three elements (`glassEffect` with the interactive effect and the highlights
+    /// and shadows of the system's glass); a solid surface with a hairline edge with Reduce Transparency or Increase
+    /// Contrast, as the system does it.
+    private struct BarGlass<S: InsettableShape>: ViewModifier {
+        let shape: S
+        @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+        @Environment(\.colorSchemeContrast) private var contrast
+        @Environment(\.colorScheme) private var colorScheme
+
+        func body(content: Content) -> some View {
+            if reduceTransparency || contrast == .increased {
+                content
+                    .background(.background, in: shape)
+                    .overlay { shape.strokeBorder(.separator, lineWidth: contrast == .increased ? 1 : 0.5) }
+                    .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+            } else {
+                // A slight shade in light mode, where the system's glass is a pale frost: white labels stay readable
+                // over bright photos, and the bar keeps the tinted glass look it has in dark mode.
+                let tint = Color.black.opacity(colorScheme == .dark ? 0.04 : 0.22)
+                content.glassEffect(.regular.tint(tint).interactive(), in: shape)
+            }
+        }
+    }
+
+    private extension View {
+        func barGlass<S: InsettableShape>(in shape: S) -> some View {
+            modifier(BarGlass(shape: shape))
         }
     }
 #endif
@@ -1044,6 +1117,10 @@ extension View {
             guard let model else { return }
             model.gridTopItem = { locator.topItem() }
             model.gridAtBottom = { locator.isAtBottom() }
+            // The grid starts at the newest photos: the bar keeps its tabs (its default) until the grid reports a
+            // scroll away from the bottom.
+            locator.resetAtBottomReport()
+            locator.atBottomChanged = { [weak model] atBottom in model?.gridIsAtBottom = atBottom }
         }
     }
 }

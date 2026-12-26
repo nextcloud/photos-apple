@@ -68,6 +68,7 @@
                     locator.place = { [weak self] id, fraction in self?.place(id, fraction: fraction) }
                     locator.topItem = { [weak self] in self?.topVisibleItem() }
                     locator.isAtBottom = { [weak self] in self?.isAtBottom ?? false }
+                    locator.resetAtBottomReport = { [weak self] in self?.reportedAtBottom = nil }
                     locator.coveredChanged = { [weak self] covered in self?.setCovered(covered) }
                     if isViewLoaded { setCovered(locator.isCovered) }
                 }
@@ -88,6 +89,11 @@
         var pinchAnchor: (id: FileID, y: CGFloat)?
         /// Haptic ticks at year boundaries while scrolling fast (SPEC §15.5); the date scrubber ticks itself.
         var yearTicker = YearBoundaryTicker()
+        /// The bottom state last reported to the tile locator (the bar switches when it changes).
+        var reportedAtBottom: Bool?
+        /// The bottom inset and content height of that last report: changes while pinned at the bottom keep it there.
+        var reportedBottomInset: CGFloat?
+        var reportedContentHeight: CGFloat?
         private var offsetObservation: NSKeyValueObservation?
         #if os(iOS)
             var tickFeedback: UISelectionFeedbackGenerator?
@@ -310,6 +316,7 @@
             core.noteLayout(width: gridWidth)
             if headerHost != nil { updateGridHeaderHeight() }
             layoutScrubber()
+            reportAtBottomIfNeeded()
             layoutDatePill()
             placeAtBottomIfNeeded()
         }

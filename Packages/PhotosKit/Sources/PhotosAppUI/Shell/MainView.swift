@@ -225,11 +225,13 @@ struct MainView: View {
     /// The bottom bar hosts the zoom picker, so the grid does not draw a capsule of its own.
     var hostsZoomInTabBar: Bool { usesCollectionsTab && allowsZoomInTabBar }
 
-    /// The Library's one bottom bar: the tabs at the ends, the zoom levels between them (SPEC §17.5). The native tab bar
-    /// steps back while it shows; an activity brings the native bar and its accessory back for the time it runs.
+    /// The Library's floating bottom bar with the zoom levels while scrolling (SPEC §17.5). At the bottom (the newest
+    /// photos) the native tab bar shows Library, Collections and Search; an activity brings it and its accessory back
+    /// for the time it runs.
     var showsUnifiedLibraryBar: Bool {
         #if os(iOS)
             allowsZoomInTabBar && zoomChrome.showsPicker && zoomChrome.model != nil && !activityShown
+                && !(zoomChrome.model?.showsNativeTabs ?? false)
         #else
             false
         #endif
@@ -257,6 +259,14 @@ struct MainView: View {
             .environment(\.destinationRequest, request)
             .environment(\.handoffRegistry, handoff)
             .environment(\.libraryZoomChrome, zoomChrome)
+            #if os(iOS)
+                .environment(
+                    \.collectionsTab,
+                    usesCollectionsTab
+                        ? CollectionsTabAccess(isSelected: CompactNavigation.isInCollectionsTab(selection)) {
+                            tabSelection.wrappedValue = .collections
+                        } : nil)
+            #endif
             .onChange(of: hostsZoomInTabBar, initial: true) { _, hosts in zoomChrome.hostsInTabBar = hosts }
             // What a tip's button opens in this window (SPEC §22.2).
             .environment(\.tipActions, TipActions(importLibrary: { importingLibrary = true }))
@@ -670,11 +680,14 @@ struct MainView: View {
             TabView(selection: tabSelection) {
                 Tab(value: AppDestination.library) {
                     #if os(iOS)
-                        // The Library's zoom picker and the tabs share one bar of its own (SPEC §17.5). While it is
-                        // active (also while selecting, where the selection bar takes its place) the native tab bar
-                        // stays hidden; an activity brings it back with its accessory.
+                        // At the newest photos the native tab bar shows Library, Collections and Search; while the grid
+                        // is scrolled or on a summary level the native bar steps back for the floating bar of zoom
+                        // levels (SPEC §17.5). While selecting the selection bar takes its place; an activity brings
+                        // the native bar back with its accessory.
                         stack(.library)
-                            .toolbar(allowsZoomInTabBar && !activityShown ? .hidden : .automatic, for: .tabBar)
+                            .toolbar(
+                                allowsZoomInTabBar && !activityShown && !(zoomChrome.model?.showsNativeTabs ?? false)
+                                    ? .hidden : .automatic, for: .tabBar)
                     #else
                         stack(.library)
                     #endif
@@ -777,7 +790,7 @@ struct MainView: View {
                     if showsUnifiedLibraryBar, let model = zoomChrome.model {
                         UnifiedLibraryBar(
                             model: model, gridStep: zoomChrome.gridStep, selected: tabSelection.wrappedValue,
-                            tabs: CompactNavigation.tabs, onTab: { tab in tabSelection.wrappedValue = tab }
+                            onTab: { tab in tabSelection.wrappedValue = tab }
                         )
                         .padding(.bottom, 2)
                     }

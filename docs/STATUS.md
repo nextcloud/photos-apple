@@ -2131,6 +2131,63 @@ Pro, iPad Pro 13-inch) against 8089; shots and accessibility trees in `~/aloha-w
   did not enter; the failure snapshot then hung the runner) and is not related to the bar. 🟡 The narrow-width icon
   fallback, iPad/Vision Pro/Mac pickers and the accessibility audit of the new bar were not run or viewed.
 
+## Native pass 2026-12-26 — Compact bottom bar while scrolling
+- ✅ **Compact bar while scrolling** (iPhone, SPEC §15.5, §17.5): the grid reports its bar state (`GridTileLocator.barCompactChanged`, `LibraryZoomModel.barCompact`). `UnifiedLibraryBar` is full at the newest photos (zoom levels between the tabs) and steps back to its compact form while the grid is scrolled away from the bottom: Library and Collections in a capsule at the leading edge, Search in a circle at the trailing edge, no zoom levels. Scrolling back towards the newest photos brings the zoom levels back. The zoom labels in the bar are subheadline now, as in Photos.
+- ✅ **PhoneTourTests green on the LAN test server** (`192.168.178.110`, admin): `testLibraryAndDateScrubber` (large library, scrubber shown) and `testMemory` (the memories strip sweeps above the oldest photos; the test jumps to the top with the scrubber first) pass; `ChromeTourTests.testTabBarMinimizes` and `testSelectionBarMorph` pass too. The server already holds enough photos (4,630) for memories built by the app (2026 in review, …); nothing was uploaded or changed on it. Screenshots reviewed: expanded bar, compact bar, bar back, memory screen.
+
+## Native pass 2026-12-26 — Three separate floating glass elements
+- ✅ **Reference bottom bar** (iPhone, SPEC §15.5, §17.5): `UnifiedLibraryBar` is now three separate Liquid Glass
+  elements in a `GlassEffectContainer`, as in Apple Photos: a circle with the blue `photo.on.rectangle.angled`
+  Library button at the leading edge, a wide pill with Years · Months · Days · All in the middle, and a circle with the
+  white Search icon at the trailing edge. The pill uses `glassEffect(.regular.tint(...).interactive())`, white
+  subheadline labels, equal segments and a darker translucent selected capsule that slides with `matchedGeometryEffect`
+  and a smooth spring; a light shade keeps the white labels readable over bright photos. Reduce Transparency and
+  Increase Contrast fall back to solid surfaces with a hairline edge. The bar stays floating over the grid while it
+  scrolls; the compact-bar state (`barCompact`, `barCompactChanged`) is removed. Collections moved to a `square.stack`
+  toolbar button (`Toggle` with `.button` style, selected state for XCUITest) with `CollectionsTabAccess` in the
+  environment; the native tab bar and selection bar are unchanged.
+- Checks: iOS Simulator build passes; `swift-format lint --strict` clean. UI tours against `192.168.178.110` pass:
+  `ChromeTourTests.testTabBarMinimizes` (bar stays: Library, zoom levels and Search are hittable while scrolled) and
+  `testSelectionBarMorph`, `SmokeTests.testCollections` and `testSettingsSheet`, `LevelsTourTests.testLevelsMorph`,
+  `ToolbarsTourTests.testLibraryTopBarAndTabs`, `CollectionsGridTests.testFavoritesGrid`,
+  `AccessibilityAuditTests.testLibrary` (no findings). Screenshots reviewed: light and dark Library, scrolled grid,
+  selection bar. New screenshots: `screenshots-2026-12-25/floating-bar-2026-12-26/` (ignored, not committed).
+
+## Native pass 2026-12-26 — Tabs at the bottom, zoom levels while scrolling
+- ✅ **Two forms of the floating bottom bar** (iPhone, SPEC §15.5, §17.5): at the newest photos (the bottom of the
+  Library, where it opens) `UnifiedLibraryBar` shows Library and Collections in a glass pill and Search in a circle, as
+  the native tab bar at rest; scrolling away from the bottom swaps the middle for the pill Years · Months · All, between
+  the blue Library circle and the Search circle (the reference's three separate glass elements). The bar watches the
+  grid's bottom (`GridTileLocator.atBottomChanged`, `LibraryZoomModel.gridIsAtBottom`): the grid stays at the newest
+  photos when the bar's safe area inset or new photos move the bottom, and only a scroll of the user leaves the tabs.
+  Days have no segment of their own; the days
+  show as All and stay reachable by pinch and through the months. Collections sits in the top bar while scrolled; at
+  the bottom the bar holds it. UI tours that tapped Days through the bar now reach the days through Years › year ›
+  month or the pinch, or test Years · Months · All.
+- Checks: iOS Simulator build passes; `swift-format lint --strict` clean. UI tours against `192.168.178.110`:
+  `ChromeTourTests.testTabBarMinimizes` (tabs at the bottom, zoom levels while scrolled, tabs back at the bottom),
+  `LevelsTourTests.testLevelsMorph`, `FeelTourTests.testZoomLevelsTour`, `CollectionsGridTests.testFavoritesGrid`,
+  `SmokeTests.testCollections` and `testSettingsSheet`, `ToolbarsTourTests.testLibraryTopBarAndTabs`,
+  `AccessibilityAuditTests.testLibrary`. Screenshots reviewed: bottom bar with Library/Collections/Search, scrolled bar
+  with Years/Months/All, both in light and dark; new screenshots: `screenshots-2026-12-25/two-state-bar-2026-12-26/`
+  (ignored, not committed).
+
+## Native pass 2026-12-26 — Native tab bar at the bottom
+- ✅ **The first screen is the system's tab bar** (iPhone, SPEC §15.5, §17.5): at the newest photos (the bottom of the
+  Library) the native Liquid Glass tab bar shows Library, Collections and Search, as in Apple Photos. No custom glass
+  pill with a selected capsule inside it (no buttons in buttons) and no grey tint there. Scrolling away from the
+  bottom hides the native tab bar and shows `UnifiedLibraryBar`: the three separate glass elements (blue Library
+  circle, Years · Months · All pill, Search circle); Collections moves to the `square.stack` top-bar button while
+  scrolled. The grid reports its bottom state (`GridTileLocator.atBottomChanged`, `LibraryZoomModel.gridIsAtBottom`) and
+  only a scroll of the user leaves the tabs; the grid stays at the newest photos while the bar changes.
+- Checks: iOS Simulator build passes; `swift-format lint --strict` clean. UI tours against `192.168.178.110` pass:
+  `ChromeTourTests.testTabBarMinimizes` (native tabs at the bottom, three glass elements while scrolled, native tabs
+  back), `CollectionsGridTests.testFavoritesGrid`, `ToolbarsTourTests.testLibraryTopBarAndTabs`,
+  `SmokeTests.testSettingsSheet`, `AccessibilityAuditTests.testLibrary` (no findings); earlier `LevelsTourTests`,
+  `FeelTourTests`, `SmokeTests.testCollections` pass too. Screenshots reviewed: native bottom tab bar (light),
+  scrolled floating bar, top bar. New screenshots: `screenshots-2026-12-25/native-tabbar-2026-12-26/` (ignored, not
+  committed).
+
 ## Frontend pass 2026-12-20 — Library picker and library scope (issues #46, #47)
 - ✅ **Compact view picker** (issue #46, `d73fc32`): iPhone, iPad and Vision Pro show the Library's zoom levels as a
   compact capsule with short labels (Years · Months · Days · All) instead of the wide segmented control; the chosen

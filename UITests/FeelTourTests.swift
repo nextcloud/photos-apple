@@ -78,11 +78,11 @@ final class FeelTourTests: XCTestCase {
             shot("12-months-after-tapping-a-year")
             XCTAssertTrue(level("Months").isSelected)
 
-            // Pinch in on the months: the days.
+            // Pinch in on the months: the days (the bar shows All Photos for them).
             visibleCard().pinch(withScale: 1.25, velocity: 1)
             sleep(2)
             shot("13-days-after-pinch")
-            XCTAssertTrue(level("Days").isSelected)
+            XCTAssertTrue(level("All Photos").isSelected)
 
             // Pinch out on a day in the middle (a pinch on the whole scroll view would start on the tab bar): the months.
             visibleCard().pinch(withScale: 0.75, velocity: -1)
@@ -90,8 +90,14 @@ final class FeelTourTests: XCTestCase {
             shot("14-months-after-pinch-out")
             XCTAssertTrue(level("Months").isSelected)
 
-            level("Days").tap()
+            // A month card opens its days (the bar has no Days segment).
+            let monthCard = app.scrollViews["librarySummary"].buttons.matching(
+                NSPredicate(format: "label MATCHES %@", "^[A-Z][a-z]+ [0-9]{4}, .*")
+            ).firstMatch
+            XCTAssertTrue(monthCard.waitForExistence(timeout: 10), "No month cards")
+            monthCard.tap()
             sleep(2)
+            XCTAssertTrue(level("All Photos").isSelected)
             // A tap on a day's photo opens All Photos at it.
             let dayPhoto = app.scrollViews["librarySummary"].buttons.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
             if dayPhoto.waitForExistence(timeout: 5) {
@@ -102,20 +108,21 @@ final class FeelTourTests: XCTestCase {
             }
 
             // Pinch out of the grid until the days take over.
+            let summary = app.scrollViews["librarySummary"].firstMatch
             for attempt in 0..<7 {
-                guard level("Days").exists, !level("Days").isSelected else { break }
+                if summary.exists { break }
                 app.collectionViews.firstMatch.cells.element(boundBy: 6).pinch(withScale: 0.78, velocity: -1)
                 sleep(1)
                 shot("16-grid-pinch-out-\(attempt)")
             }
             // A synthesized pinch can start UIKit's two-finger selection instead (real fingers rarely do): then this step is
             // left out rather than failed.
-            guard level("Days").exists else {
+            guard summary.exists else {
                 app.buttons["Done"].firstMatch.tap()
                 return
             }
             shot("17-days-after-pinching-out-of-the-grid")
-            XCTAssertTrue(level("Days").isSelected)
+            XCTAssertTrue(level("All Photos").isSelected)
             level("All Photos").tap()
             sleep(1)
         }

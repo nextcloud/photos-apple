@@ -96,15 +96,31 @@ import XCTest
             XCTAssertTrue(app.tabButton("Library").waitForExistence(timeout: 5), "The tab bar did not come back")
         }
 
-        /// Scrolling down minimises the tab bar; scrolling up brings it back.
+        /// The Library's floating bottom bar (SPEC §17.5): at the newest photos (the bottom) Library, Collections and
+        /// Search as the native tab bar; scrolling away from the bottom, the zoom levels Years · Months · All.
         func testTabBarMinimizes() throws {
             try launch()
             waitForTimeline()
-            app.collectionViews.firstMatch.swipeUp(velocity: .slow)
-            pause(1.5)
-            shot("chrome-10-tabbar-minimized")
+            // The Library opens at its bottom (the newest photos): the tabs show, no zoom levels.
+            XCTAssertTrue(app.tabButton("Library").isHittable, "No Library at the bottom")
+            XCTAssertTrue(app.tabButton("Collections").isHittable, "No Collections at the bottom")
+            XCTAssertTrue(app.tabButton("Search").isHittable, "No Search at the bottom")
+            XCTAssertFalse(app.buttons["Years"].firstMatch.isHittable, "The zoom levels show at the bottom")
+            shot("chrome-11-tabbar-back")
+            // The older photos are above, reached by dragging down: the zoom levels take the middle.
             app.collectionViews.firstMatch.swipeDown(velocity: .slow)
             pause(1.5)
+            XCTAssertTrue(app.tabButton("Library").isHittable, "The floating bar left while scrolling")
+            XCTAssertTrue(app.buttons["Years"].firstMatch.isHittable, "The zoom levels left while scrolling")
+            XCTAssertTrue(app.buttons["Months"].firstMatch.isHittable, "No Months while scrolling")
+            XCTAssertTrue(app.buttons["All Photos"].firstMatch.isHittable, "No All while scrolling")
+            XCTAssertFalse(app.buttons["Days"].firstMatch.isHittable, "Days shows in the bar")
+            XCTAssertTrue(app.tabButton("Search").isHittable, "Search left while scrolling")
+            shot("chrome-10-tabbar-minimized")
+            app.collectionViews.firstMatch.swipeUp(velocity: .slow)
+            pause(1.5)
+            XCTAssertTrue(app.tabButton("Collections").isHittable, "The tabs did not come back at the bottom")
+            XCTAssertFalse(app.buttons["Years"].firstMatch.isHittable, "The zoom levels stayed at the bottom")
             shot("chrome-11-tabbar-back")
         }
 

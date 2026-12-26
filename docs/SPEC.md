@@ -1149,10 +1149,19 @@ another frame, and it goes back. A spatial photo (HEIC with a stereo pair) broug
   at the day.
 - *Order.* Like the grid, the summary levels show their cards oldest first with the newest at the bottom and open at
   the newest ones; choosing a level from the grid while it is at its bottom opens that level at its newest cards too.
-- *Picker.* iPhone: one bottom bar (`UnifiedLibraryBar`) holds the Years · Months · Days · All levels and the app's
-  tabs (Library, Collections, Search) in a single glass capsule; the frames' own tab bar steps back while it shows
-  (the tab group keeps the tab bar's accessibility role for VoiceOver and the UI tours). Hidden while selecting;
-  uploads, the backup and imports bring the native tab bar and its accessory back while they run. iPad with a sidebar and Vision Pro: a compact capsule floating at the bottom
+- *Picker.* iPhone: at the newest photos (the bottom of the Library, where the grid opens) the native tab bar shows
+  Library, Collections and Search in the system's Liquid Glass. Scrolling away from the bottom (and on the Years,
+  Months and Days levels) the native tab bar steps back for a floating bottom bar (`UnifiedLibraryBar`) of three
+  separate Liquid Glass elements over the photos (`GlassEffectContainer`, `glassEffect(.regular.interactive())`): a
+  circle with the blue Library icon at the leading edge, a wide pill with the zoom levels between (white labels, the
+  chosen one in a darker translucent capsule that slides with a smooth spring, equal segments), and a circle with
+  Search at the trailing edge. The pill offers Years · Months · All; the days look like All Photos and have no
+  segment of their own (the bar shows All for them, and they stay reachable by pinching out of the grid and through
+  the months). The floating bar keeps the photos visible through the glass; it sits above the home indicator and
+  falls back to solid surfaces with Reduce Transparency or Increase Contrast. While scrolled, Collections is the
+  `square.stack` button in the Library's top bar (selected while a Collections place is shown). The floating bar
+  keeps the tab bar's accessibility role for VoiceOver and the UI tours; hidden while selecting; uploads, the backup
+  and imports bring the native tab bar and its accessory back while they run. iPad with a sidebar and Vision Pro: a compact capsule floating at the bottom
   (hidden while selecting), like the view picker of Apple Photos (issue #46): short labels keep it narrow over the
   photos; the chosen level sits in a soft pill, VoiceOver and the UI tours still call the last level "All Photos". Mac: the
   Years · Months · Days · All Photos picker in the toolbar, as in Photos for Mac; the zoom slider is for All Photos
@@ -2354,13 +2363,15 @@ cross-fade: the photos shown on both levels travel and scale from where they wer
   even under a hidden parent; on the Mac the grid is `accessibilityHidden`. The toolbar stays reachable.
 - *Writing on photos* (a card's title and count, "+12" on a day) is hidden while its photo travels and fades in
   (0.2 s) when it lands, instead of popping back after the copy that flew over it.
-- *Picker.* On iPhone the Years · Months · Days · All levels and the Library, Collections and Search tabs share one
-  Liquid Glass capsule (`UnifiedLibraryBar`): the Library tab at the far left, the other tabs at the far right, the zoom
-  levels in between; the native tab
-  bar is hidden while it shows, and an activity (upload, backup, import) brings the native tab bar and its accessory
-  back while it runs. With Reduce Transparency or Increase Contrast it is a solid surface with a hairline edge. Where
-  there is no bottom tab bar (iPad with a sidebar, Vision Pro) the floating capsule stays through `chromeGlass`; the Mac
-  keeps its segmented picker in the toolbar.
+- *Picker.* On iPhone the native tab bar shows Library, Collections and Search at the newest photos (the bottom);
+  scrolling away from the bottom hides it for `UnifiedLibraryBar`: a wide Liquid Glass pill with Years · Months · All
+  between two separate glass circles, the Library icon at the leading edge and Search at the trailing edge. The chosen
+  segment sits in a darker translucent capsule that slides between the white labels with a spring; the days have no
+  segment (they show as All, SPEC §15.5). Collections is the `square.stack` button in the Library's top bar while
+  scrolled. An activity (upload, backup, import) brings the native tab bar and its accessory back while it runs. With
+  Reduce Transparency or Increase Contrast each glass element becomes a solid surface with a hairline edge. Where
+  there is no bottom tab bar (iPad with a sidebar, Vision Pro) the floating capsule stays through `chromeGlass`; the
+  Mac keeps its segmented picker in the toolbar.
 
 **Typography (idea 20).** The text styles are defined once (`Typography` in `Common/Design.swift`) and are all Dynamic
 Type styles; the Mac uses its own type scale:

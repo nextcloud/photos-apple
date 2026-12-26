@@ -73,7 +73,8 @@ final class LevelsTourTests: XCTestCase {
         monthCard.tap()
         sleep(2)
         shot("levels-04-days")
-        XCTAssertTrue(level("Days").isSelected)
+        // The bar has no Days segment: the days show as All Photos, which they look like.
+        XCTAssertTrue(level("All Photos").isSelected)
 
         // The grid under the days is out of reach, but not the toolbar above it.
         XCTAssertTrue(app.buttons["Select"].firstMatch.isHittable, "The toolbar went with the hidden grid")
@@ -87,13 +88,10 @@ final class LevelsTourTests: XCTestCase {
         shot("levels-05-all-photos-at-the-photo")
         XCTAssertTrue(level("All Photos").isSelected)
 
-        // Back up with the picker: the grid's photos travel into the days, the days' into the months.
-        level("Days").tap()
-        sleep(2)
-        shot("levels-06-days-from-the-grid")
+        // Back up with the picker: the grid's photos travel into the months, the months' into the years.
         level("Months").tap()
         sleep(2)
-        shot("levels-07-months-from-the-days")
+        shot("levels-06-months-from-the-grid")
         level("Years").tap()
         sleep(2)
         shot("levels-08-years-from-the-months")
@@ -117,9 +115,6 @@ final class LevelsTourTests: XCTestCase {
         level("Months").tap()
         sleep(2)
         shot("\(prefix)-03-months")
-        level("Days").tap()
-        sleep(2)
-        shot("\(prefix)-04-days")
         level("All Photos").tap()
         sleep(1)
         for route in ["albums", "memories", "insights"] {

@@ -13,6 +13,9 @@
     extension PhotoGridController {
         // MARK: Scroll position
 
+        /// How close to the bottom counts as the bottom for the bar's tabs (a short drag still shows them).
+        private static let bottomBarTolerance: CGFloat = 100
+
         var topInset: CGFloat { collectionView.adjustedContentInset.top }
 
         /// The document offset at the very bottom: the newest photos.
@@ -28,6 +31,32 @@
         var isAtBottom: Bool {
             guard isViewLoaded, collectionView.bounds.height > 0 else { return false }
             return collectionView.contentOffset.y >= bottomOffset - 1
+        }
+
+        /// Tells the tile locator when the grid reaches or leaves its bottom (the bottom bar's two forms, SPEC §17.5).
+        func reportAtBottomIfNeeded() {
+            guard isViewLoaded, collectionView.bounds.height > 0, model.hasTiles else { return }
+            let contentHeight = max(collectionView.contentSize.height, collectionView.collectionViewLayout.collectionViewContentSize.height)
+            guard contentHeight > 0 else { return }
+            let inset = collectionView.adjustedContentInset.bottom
+            // Pinned at the newest photos, the bar appearing or new photos move the bottom: stay there instead of
+            // reporting a moment away from it (the bar would flicker to its other form).
+            let moved = inset != reportedBottomInset || contentHeight != reportedContentHeight
+            reportedBottomInset = inset
+            reportedContentHeight = contentHeight
+            let atBottom = isAtBottom
+            if reportedAtBottom == true, moved, !atBottom, !collectionView.isTracking, !collectionView.isDecelerating {
+                scrollToBottom()
+                return
+            }
+            // The bar keeps its tabs within a short drag of the bottom, so small layout shifts at launch do not flicker.
+            let nearBottom = collectionView.contentOffset.y >= bottomOffset - Self.bottomBarTolerance
+            // Only a scroll of the user leaves the tabs; the grid settling or syncing at launch must not flip the bar.
+            let userScrolling = collectionView.isTracking || collectionView.isDecelerating || scrubber.isScrubbing
+            if !nearBottom, reportedAtBottom == true, !userScrolling { return }
+            guard reportedAtBottom != nearBottom else { return }
+            reportedAtBottom = nearBottom
+            callbacks?.tileLocator?.atBottomChanged(nearBottom)
         }
 
         /// Scrolls to the bottom: the newest photos, where the grid opens (as Apple Photos) and stays while new ones
@@ -268,6 +297,7 @@
         // MARK: Year ticks (SPEC §15.5)
 
         func contentOffsetChanged() {
+            reportAtBottomIfNeeded()
             #if os(iOS)
                 // While the date scrubber is dragged it ticks per year itself.
                 guard headersShown, core.pendingAnchor == nil, view.window != nil, !scrubber.isScrubbing else { return }

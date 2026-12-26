@@ -108,6 +108,8 @@ struct MediaGridScreen<Accessory: View>: View {
     #endif
     /// Years, months and days around this grid (the Library's zoom levels, SPEC §15.5); nil elsewhere.
     @Environment(\.libraryZoom) var libraryZoom
+    /// The iPhone Library's Collections tab button (its floating bottom bar has the Library, zoom levels and Search).
+    @Environment(\.collectionsTab) var collectionsTab
     @Environment(\.floatingBottomInset) var floatingBottomInset
     /// "Show Similar" for this photo (SPEC §15.5).
     @State var similarTo: MediaItem?

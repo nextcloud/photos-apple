@@ -105,6 +105,10 @@ final class GridTileLocator {
     var topItem: () -> FileID? = { nil }
     /// The grid is at its bottom: the newest photos.
     var isAtBottom: () -> Bool = { false }
+    /// The grid reached or left its bottom (the newest photos), for the bottom bar's two forms.
+    var atBottomChanged: (Bool) -> Void = { _ in }
+    /// Forgets the last reported bottom state, so the next report reaches a newly attached `atBottomChanged`.
+    var resetAtBottomReport: () -> Void = {}
     /// Something covers the whole grid (the Library's years, months or days, SPEC §17.5): its tiles are out of reach of
     /// VoiceOver until it is uncovered. SwiftUI's `accessibilityHidden` does not reach into the platform grid.
     var isCovered = false {
