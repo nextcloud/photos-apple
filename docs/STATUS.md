@@ -424,7 +424,7 @@ comments 🟡 (needs extended server), upload (PUT and chunked) ✅, share exten
 Settings, PhotoKit source, Files-app ledger, reconciliation (✅ SEARCH against server), matcher ✅, engine, UI, background tasks 🟡.
 - Backup belongs to one account and keeps running for it while another account is shown (the Backup screen says which) 🟡.
 - 🟡 PhotoKit background-upload extension (§7.18.6, round 4): `Extensions/BackgroundUpload` (ExtensionKit,
-  `PHBackgroundResourceUploadJobExtension`) for iOS/iPadOS **and macOS** (macOS 27.3 has the extension point; it requires
+  `PHBackgroundResourceUploadJobExtension`) for iOS/iPadOS (not on the Mac: App Store Connect rejects it there; it requires
   the `com.apple.photos.background-upload` entitlement, which is in the extension's entitlement file and has to be
   enabled for Nextcloud's App ID). The app turns PhotoKit's background uploads on while backup is on with full library
   access. Each run records and acknowledges ended jobs (file id from the answer, else the destination; one retry under a
@@ -432,7 +432,7 @@ Settings, PhotoKit source, Files-app ledger, reconciliation (✅ SEARCH against 
   the job limit. The app and PhotoKit never take the same resource (journal `UploadJobs.json`, names kept free,
   `If-None-Match: *`). Job logic ✅ unit-tested with a fake PhotoKit (creation up to the limit, recording, retry, failure,
   cancelled, eligibility, Low Power, orphans, the limit error, both directions of "never the same resource"); the
-  extension builds for iOS and macOS and is embedded. **Not run**: PhotoKit itself (needs the entitlement and a signed
+  extension builds for iOS and is embedded. **Not run**: PhotoKit itself (needs the entitlement and a signed
   build), the real job states and response headers.
 - 🟡 iOS: files up to 100 MB are handed to a background `URLSession` (16 files / 256 MB ahead) and go on while the app is
   suspended; the app is woken for finished uploads (`handleEventsForBackgroundURLSession`), records them and hands over

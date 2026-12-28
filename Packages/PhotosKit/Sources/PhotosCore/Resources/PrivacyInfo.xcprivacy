@@ -5,7 +5,7 @@
   SPDX-License-Identifier: MIT
 
   Privacy manifest of PhotosCore: settings in UserDefaults (app lock in the App Group); last-use times of smart offline's
-  files in the app's container. The push device token goes to the Nextcloud push proxy.
+  files in the app's container; the free space when an account's database cannot be opened. The push device token goes to the Nextcloud push proxy.
   The reasons are explained in docs/PRIVACY-AND-EXPORT.md; keep both in step with the code.
 -->
 <plist version="1.0">
@@ -46,6 +46,14 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>C617.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>E174.1</string>
 			</array>
 		</dict>
 	</array>
