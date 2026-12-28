@@ -2255,6 +2255,24 @@ the checks are unit tests, the package-level UI suites, lint and the macOS, gene
   `xcstrings-comments.py --check` clean; generic iOS Simulator build and simulator launch in the report.
 - 🟡 Visual result in the simulator and the Mac app not yet checked in this pass (see the report).
 
+## Round 13 — store (2026-12-28)
+- ✅ **Queued edits survive a lost login** (SPEC §5.4.5): 401 and refused certificates pause the outbox instead of failing
+  its operations; a finished operation is not sent again when it cannot be removed. A sync reads the queue in the
+  transaction that writes, so it no longer overwrites newer local changes. Changing the timeline folders keeps the
+  account's settings (partner sharing, family library, Lock Screen album, upload folders).
+- ✅ **Database problems are their own state** (SPEC §5.4.2): full disk, unreachable, damaged; a damaged file is kept aside
+  and what only the device knew is carried over (`DatabaseRecovery`). iPhone, iPad, Mac, Vision Pro, TV.
+- ✅ **Duplicates** (SPEC §7.15): identical only with equal checksums, otherwise equal base names and "probably".
+- ✅ **Suspension** (SPEC §5.4.2): GRDB lets go of its locks before iOS suspends the app (`DatabaseSuspension`).
+- ✅ **Performance** (100 000 items, debug build, Mac under load both times; lines the change does not touch were about
+  20–25 % faster in the second run): one favourite until the timeline is delivered 313.7 → 12.3 ms; aesthetics scores of
+  50 000 photos 107.8 → 22.6 ms; a look for photos to compare with nothing cached 62 s → under 1 ms; `LibrarySummary`
+  176.6 → 168.2 ms (no real change), but only built when a zoom level opens; memories, moments and the map card only
+  after the library changed.
+- 🟡 Left: `GridFeed`/`GridModel` still build their sections from all rows after a patch; a 5xx answer to one operation
+  pauses the whole queue; extensions that open the database do not post GRDB's suspend notification.
+- 🟡 Not checked on a device: that the 0xdead10cc terminations are gone.
+
 ## Prerequisites from SPEC §14 still open
 App Group / keychain group provisioning and the Push Notifications capability (table in the README), Apple's notification
 filtering entitlement, push proxy topic, notification routing in the notifications app, app icon artwork,
