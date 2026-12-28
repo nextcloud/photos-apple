@@ -3,6 +3,7 @@
 
 import Foundation
 import SwiftUI
+import Synchronization
 import Testing
 
 @testable import PhotosAppUI
@@ -36,12 +37,41 @@ import Testing
         #expect(WelcomeTiming.calmTime(after: calm, step: 0.05, took: 1) == 0)
     }
 
-    @Test func theHoldEndsAndNeverWaitsLongerThanItsLimit() async {
-        let clock = ContinuousClock()
-        let start = clock.now
-        await WelcomeTiming.holdCalmly(0.2, limit: 1)
-        let took = clock.now - start
-        #expect(took >= .milliseconds(200))
-        #expect(took < timingBudget(.seconds(2)))
+    @Test func theHoldEndsWhenItWasSeenLongEnough() async {
+        let clock = StepClock(sleepTakes: .milliseconds(50))
+        await WelcomeTiming.holdCalmly(0.2, limit: 1, clock: clock)
+        #expect(clock.elapsed >= .milliseconds(200))
+        #expect(clock.elapsed <= .milliseconds(250))
+    }
+
+    /// An app that never calms down: every short wait takes much longer than asked for.
+    @Test func theHoldNeverWaitsLongerThanItsLimit() async {
+        let clock = StepClock(sleepTakes: .milliseconds(300))
+        await WelcomeTiming.holdCalmly(0.2, limit: 1, clock: clock)
+        #expect(clock.elapsed > .seconds(1))
+        #expect(clock.elapsed <= .milliseconds(1300))
+    }
+}
+
+/// A clock that only moves when somebody sleeps, always by the same time: a busy machine cannot change the result.
+private final class StepClock: Clock {
+    struct Instant: InstantProtocol {
+        var offset: Duration
+        func advanced(by duration: Duration) -> Instant { Instant(offset: offset + duration) }
+        func duration(to other: Instant) -> Duration { other.offset - offset }
+        static func < (lhs: Instant, rhs: Instant) -> Bool { lhs.offset < rhs.offset }
+    }
+
+    private let sleepTakes: Duration
+    private let time = Mutex(Duration.zero)
+
+    init(sleepTakes: Duration) { self.sleepTakes = sleepTakes }
+
+    var elapsed: Duration { time.withLock { $0 } }
+    var now: Instant { Instant(offset: elapsed) }
+    var minimumResolution: Duration { .zero }
+
+    func sleep(until deadline: Instant, tolerance: Duration?) async throws {
+        time.withLock { $0 += sleepTakes }
     }
 }
