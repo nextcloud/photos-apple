@@ -192,6 +192,7 @@ public struct AccountPurge: Sendable {
         }
 
         let others = remaining.filter { $0.id != id }
+        if others.isEmpty { AccountRegistry.removeSetAside(next: layout.accountsFile) }
         defer { removeUnusedCertificates(remaining: others) }
         guard let host = Self.host(of: account) else { return }
         let hostStillUsed = others.contains { Self.host(of: $0) == host }

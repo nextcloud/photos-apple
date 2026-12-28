@@ -59,6 +59,7 @@ struct TVRootView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .active { app.retryAccounts() }
             if phase == .active { app.session?.didBecomeActive() }
         }
     }

@@ -240,8 +240,8 @@ public final class BackupModel {
     func attach(_ app: AppModel) {
         self.app = app
         deviceLayer.attach(self)
-        if let id = settings.accountId, !app.accounts.contains(where: { $0.id == id }) { forgetSettings() }
-        updateUploadJobExtension()
+        if let id = settings.accountId, !app.accountsUncertain, !app.accounts.contains(where: { $0.id == id }) { forgetSettings() }
+        if !app.accountsUnavailable { updateUploadJobExtension() }
         keepScreenOn = app.defaults.bool(forKey: Self.keepScreenOnKey)
         if let data = app.defaults.data(forKey: Self.freeUpOptionsKey),
             let options = try? JSONDecoder().decode(FreeUpOptions.self, from: data)
@@ -259,6 +259,13 @@ public final class BackupModel {
                 Task { @MainActor in await self?.resumeIfInterrupted() }
             }
         #endif
+    }
+
+    /// The accounts file could not be read at launch and can be now (`AppModel.retryAccounts`): the backup options, which are
+    /// next to it, could not either.
+    func accountsBecameAvailable() {
+        settings = BackupSettings.load(from: settingsFile)
+        updateUploadJobExtension()
     }
 
     /// Gives the backup a background transfer session and starts listening to what the system reports about it. Called

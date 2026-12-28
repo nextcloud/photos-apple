@@ -649,7 +649,14 @@ public enum ShareUploads {
     private static func load(_ identifier: String, layout: StorageLayout, keychain: Keychain) -> ShareUploadBatch? {
         let directory = directory(layout).appending(path: identifier)
         guard let record = loadRecord(directory) else { return nil }
-        guard let account = AccountRegistry.load(from: layout.accountsFile).accounts.first(where: { $0.id == record.accountId }),
+        let registry: AccountRegistry
+        switch AccountRegistry.read(from: layout.accountsFile) {
+        case .accounts(let stored): registry = stored
+        case .missing: registry = AccountRegistry()
+        // Not known whether the account is gone: the shared files stay until it is (`AppModel.retryAccounts`).
+        case .unreadable, .damaged: return nil
+        }
+        guard let account = registry.accounts.first(where: { $0.id == record.accountId }),
             let remote = remote(for: account, layout: layout, keychain: keychain)
         else {
             // The account is gone: so is what it shared.
