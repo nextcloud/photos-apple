@@ -180,6 +180,8 @@ struct GridBottomPin: Equatable {
     private(set) var isNear = true
     /// An animated scroll to the bottom is under way: it counts as arrived.
     private(set) var isHeadingToBottom = false
+    /// The grid was told to go to the bottom of a new layout and has not been seen there yet.
+    private var owesBottom = false
     private var layout: Layout?
 
     /// Where the grid opens, before it shows anything.
@@ -192,14 +194,20 @@ struct GridBottomPin: Equatable {
     }
 
     /// The grid is at `offset` in `layout`. True: it is pinned and has to be put at the bottom of this layout.
-    mutating func update(offset: Double, layout: Layout) -> Bool {
+    ///
+    /// An offset set in the middle of UIKit's own layout (the device is turned) does not last: the old one comes back in the
+    /// new layout, which is no movement. The grid is sent to its bottom until it is there, or until the user moves it.
+    mutating func update(offset: Double, layout: Layout, byUser: Bool = false) -> Bool {
         guard layout.isReady else { return false }
         let distance = layout.bottomOffset - offset
         if layout != self.layout {
             self.layout = layout
-            return isPinned && !isHeadingToBottom && abs(distance) > 0.5
+            owesBottom = isPinned && !isHeadingToBottom && abs(distance) > 0.5
+            return owesBottom
         }
         guard !isHeadingToBottom else { return false }
+        if owesBottom, !byUser, abs(distance) > 1 { return true }
+        owesBottom = false
         // Past the bottom (the rubber band) is the bottom.
         isPinned = opensAtBottom && distance <= 1
         isNear = distance <= (isNear ? Self.leaves : Self.returns)
@@ -211,6 +219,7 @@ struct GridBottomPin: Equatable {
         guard layout.isReady else { return }
         self.layout = layout
         isHeadingToBottom = false
+        owesBottom = false
         let distance = layout.bottomOffset - offset
         isPinned = opensAtBottom && distance <= 1
         isNear = distance <= Self.leaves
@@ -254,6 +263,7 @@ final class GridCore {
     private(set) var pendingAnchor: FileID?
     private var laidOutColumns = 0
     private var laidOutSide = 0.0
+    private var laidOutWidth = 0.0
 
     init(headerMetrics: GridHeaderMetrics, previewRequest: @escaping RequestBuilder) {
         self.headerMetrics = headerMetrics
@@ -338,6 +348,24 @@ final class GridCore {
         return firstVisibleItem(top: top, candidates: candidates)
     }
 
+    /// The anchor of a grid that is about to get another width, worked out from the width it was laid out for. Asking the
+    /// collection view then has it lay itself out for the new width first, and move.
+    func anchorBeforeResizing(isAtBottom: Bool, top: Double) -> FileID? {
+        if let pendingAnchor { return pendingAnchor }
+        guard !isAtBottom, !model.isEmpty, laidOutWidth > 0 else { return nil }
+        let geometry = geometry(width: laidOutWidth)
+        let headers = model.sections.indices.map { headerHeight(section: $0) }
+        let offsets = geometry.sectionOffsets(itemCounts: model.sections.map(\.tileCount), headerHeights: headers)
+        guard let start = GridGeometry.section(at: top, in: offsets) else { return nil }
+        // The first tile that ends below the header, as `GridAnchor.first` says; in the next section at the latest.
+        for section in start..<min(start + 2, headers.count) {
+            let hidden = top + 1 - offsets[section] - geometry.side
+            let row = max(0, Int((hidden / (geometry.side + geometry.spacing)).rounded(.up)))
+            if let item = model.item(section: section, item: row * geometry.columns) { return item.fileId }
+        }
+        return nil
+    }
+
     /// The first tile below the pinned header at the top of the visible area, also when the grid is at the bottom
     /// (Handoff, zooming out, the header height): what the user is looking at.
     func firstVisibleItem(top: Double, candidates: () -> [GridAnchor.Candidate]) -> FileID? {
@@ -385,6 +413,7 @@ final class GridCore {
         let geometry = geometry(width: width)
         laidOutColumns = geometry.columns
         laidOutSide = geometry.side
+        laidOutWidth = width
     }
 
     // MARK: Previews

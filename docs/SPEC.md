@@ -2246,7 +2246,7 @@ effect has its Reduce Motion / Reduce Transparency form.
   with Reduce Transparency the solid bar stays. The Mac keeps its own toolbar idiom (memories above the grid, the tinted
   window toolbar, pinned headers in the window's header material).
 - **Where a grid opens.** Grids that show the newest photos last (the Library, its filters) open at the bottom and stay
-  there while photos arrive (`GridBottomPin`); every other grid (an album set to "Newest first", Similar Photos, a
+  there while photos arrive and when the device is turned (`GridBottomPin`); every other grid (an album set to "Newest first", Similar Photos, a
   screen with a cover) opens at its top. Photos that a sync adds above the screen leave what is on screen in place
   (`targetContentOffset`), wait while a finger scrolls, and never bring back a user who has scrolled away.
 - **Context menu.** The everyday actions of a photo (open, info, favourite, edit, share, save, album, archive, delete)
@@ -2420,7 +2420,8 @@ cross-fade: the photos shown on both levels travel and scale from where they wer
   segment, Days: the chosen segment always names the level on screen. Labels and icons are in the text colour on glass
   with a light tint of the background, so they stay readable over photos of any brightness; the bar grows with the text
   size (50 to 64 pt, then the Large Content Viewer). With Reduce Transparency or Increase Contrast each element is a
-  solid surface with a hairline edge. The Library's top bar has no Collections button. Where
+  solid surface with a hairline edge. In landscape the bar is at most 440 pt wide. While selecting there is neither bar:
+  the selection's actions are in their place. The Library's top bar has no Collections button. Where
   there is no bottom tab bar (iPad with a sidebar, Vision Pro) the floating capsule stays through `chromeGlass`; the
   Mac keeps its segmented picker in the toolbar.
 

@@ -401,6 +401,8 @@ final class LibraryZoomChrome {
     var gridStep = GridColumns.default
     /// The picker is on screen: the Library's grid has tiles and nothing is being selected.
     var showsPicker = false
+    /// Photos are being selected in the timeline on screen: the selection's actions take the place of the bottom bars.
+    var isSelecting = false
     /// The bottom bar hosts the picker, so the grid does not draw the floating capsule of its own.
     var hostsInTabBar = false
 

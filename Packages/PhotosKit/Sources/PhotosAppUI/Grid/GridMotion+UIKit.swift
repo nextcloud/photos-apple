@@ -27,6 +27,8 @@
         var leaveStyle: GridLeaveStyle?
         /// Where the batch that is being applied leaves the grid; nil: where the collection view thinks best.
         var offsetAfterUpdate: (() -> CGFloat?)?
+        /// Told before the grid gets another width, while everything is still laid out for the old one.
+        var widthWillChange: (() -> Void)?
         private var leaving: Set<IndexPath> = []
         private var leavingSections = IndexSet()
         private var coming: Set<IndexPath> = []
@@ -50,6 +52,11 @@
                 default: break
                 }
             }
+        }
+
+        override func shouldInvalidateLayout(forBoundsChange newBounds: CGRect) -> Bool {
+            if let old = collectionView?.bounds.width, old > 0, old != newBounds.width { widthWillChange?() }
+            return super.shouldInvalidateLayout(forBoundsChange: newBounds)
         }
 
         override func targetContentOffset(forProposedContentOffset proposed: CGPoint) -> CGPoint {
