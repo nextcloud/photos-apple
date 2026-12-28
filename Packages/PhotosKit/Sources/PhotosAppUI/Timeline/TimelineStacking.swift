@@ -114,7 +114,9 @@ struct TimelineDisplaySection: View {
             Toggle(String(localized: "Show memories", bundle: .module), isOn: $showsMemories)
             if showsMemories {
                 Picker(
-                    String(localized: "Memories", bundle: .module, comment: "Settings: how memories are shown at the top of the library."),
+                    String(
+                        localized: "Memories", bundle: .module,
+                        comment: "Settings: how memories are shown, as story cards or as a strip of small cards."),
                     selection: $memoriesStyle
                 ) {
                     ForEach(MemoriesStyle.allCases) { style in Text(style.title).tag(style) }

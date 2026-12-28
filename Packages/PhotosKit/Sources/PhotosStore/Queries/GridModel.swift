@@ -68,6 +68,8 @@ public struct GridModel: Sendable {
     public private(set) var sectioning: GridSectioning
     /// The month counts the timeline is completed with while the first sync runs; nil otherwise.
     public private(set) var skeleton: TimelineSkeleton?
+    /// How the items were handed over: `.newestFirst` puts the newest photos at the bottom, where the grid opens.
+    public let order: GridOrder
     private var indexById: [FileID: Int]
 
     public static let empty = GridModel(items: [], sectioning: .flat)
@@ -78,11 +80,14 @@ public struct GridModel: Sendable {
     ///   - skeleton: the server's month counts while the first sync loads the older months (`TimelineSkeleton`).
     ///   - order: whether `items` arrive newest first (reversed for display) or in display order (kept).
     public init(
-        items: [GridMedia], sectioning: GridSectioning, skeleton: TimelineSkeleton? = nil, order: GridOrder = .newestFirst,
-        calendar: Calendar = .current
+        items: consuming [GridMedia], sectioning: GridSectioning, skeleton: TimelineSkeleton? = nil,
+        order: GridOrder = .newestFirst, calendar: Calendar = .current
     ) {
-        let display = order == .newestFirst ? Array(items.reversed()) : items
+        // In place: a caller that hands its list over (`consume`) needs no second copy of a large library.
+        var display = items
+        if order == .newestFirst { display.reverse() }
         self.items = display
+        self.order = order
         self.sectioning = sectioning
         self.skeleton = skeleton
         sections = Self.makeSections(display, sectioning: sectioning, skeleton: skeleton, calendar: calendar)

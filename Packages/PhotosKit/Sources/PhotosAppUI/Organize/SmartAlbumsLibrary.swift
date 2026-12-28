@@ -199,7 +199,8 @@ struct SmartAlbumScreen: View {
 
     var body: some View {
         if let album {
-            ItemsScreen(title: album.name) { _ in try await session.organize?.items(of: album) ?? [] }
+            // The album's Sort (its rules) is the order `items(of:)` returns.
+            ItemsScreen(title: album.name, order: .asGiven) { _ in try await session.organize?.items(of: album) ?? [] }
                 .id(album)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {

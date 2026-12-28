@@ -18,7 +18,7 @@
 
         /// The document offset at the very bottom (the newest photos), within what can be scrolled. Content shorter
         /// than the clip view has no bottom of its own: it sits at the top, which is the bottom too.
-        private var bottomOffset: CGFloat {
+        var bottomOffset: CGFloat {
             let layoutHeight = collectionView.collectionViewLayout?.collectionViewContentSize.height ?? 0
             let contentHeight = layoutHeight > 0 ? layoutHeight : collectionView.frame.height
             let offset = GridAnchor.offset(
@@ -27,15 +27,16 @@
             return CGFloat(offset)
         }
 
-        /// Scrolled all the way to the bottom (the newest photos), within a point.
+        /// Scrolled all the way to the bottom (the newest photos), within a point. A grid that opens at its top has no
+        /// bottom to stay at: an album that grows keeps its place.
         var isAtBottom: Bool {
-            abs(contentView.bounds.minY - bottomOffset) <= 1
+            opensAtNewest && abs(contentView.bounds.minY - bottomOffset) <= 1
         }
 
         /// Scrolls to the bottom: the newest photos, where the grid opens (as Apple Photos) and stays while new ones
         /// arrive.
         func scrollToBottom() {
-            if model.hasTiles { core.placedAtBottom = true }
+            if model.hasTiles { placed = true }
             let height = max(collectionView.frame.height, collectionView.collectionViewLayout?.collectionViewContentSize.height ?? 0)
             if collectionView.frame.height < height {
                 collectionView.setFrameSize(NSSize(width: collectionView.frame.width, height: height))
@@ -43,10 +44,32 @@
             scroll(toDocumentY: height)
         }
 
-        /// Opens the grid at the bottom, once: the newest photos are at the bottom of the library.
+        /// To the newest photos, wherever the grid is (Go ▸ Newest Photos, All Photos when already there).
+        func scrollToNewest(animated: Bool) {
+            guard model.hasTiles else { return }
+            collectionView.layoutSubtreeIfNeeded()
+            let target = bottomOffset
+            let stretch = 1.5 * contentView.bounds.height
+            guard animated, target - contentView.bounds.minY > 1, window != nil,
+                !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            else {
+                scrollToBottom()
+                return
+            }
+            // From far away only the last stretch is animated: the photos in between would all be asked for.
+            if target - contentView.bounds.minY > stretch { scroll(toDocumentY: target - stretch + topInset) }
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.3
+                contentView.animator().setBoundsOrigin(NSPoint(x: contentView.bounds.minX, y: target))
+            }
+            reflectScrolledClipView(contentView)
+        }
+
+        /// Opens the grid at the bottom, once: the newest photos are at the bottom of the library. A grid that opens at its
+        /// top (an album, Similar Photos) stays there.
         func placeAtBottomIfNeeded() {
-            guard !core.placedAtBottom, model.hasTiles, contentView.bounds.height > 0 else { return }
-            core.placedAtBottom = true
+            guard opensAtNewest, !placed, model.hasTiles, contentView.bounds.height > 0 else { return }
+            placed = true
             collectionView.layoutSubtreeIfNeeded()
             scrollToBottom()
         }
@@ -205,13 +228,15 @@
             scroll(toDocumentY: CGFloat(fraction * scrollRange))
         }
 
-        /// Jumps to the start of the next older (+1) or newer (−1) year. Years are listed oldest first (top to bottom).
+        /// Jumps to the start of the next older (+1) or newer (−1) year. The library lists its years oldest first (top to
+        /// bottom), an album set to Newest first the other way round.
         func scrollToYear(delta: Int) {
             let years = model.yearStarts
-            guard !years.isEmpty, let current = section(atFraction: scrollFraction)?.year,
+            guard let first = years.first, let last = years.last, let current = section(atFraction: scrollFraction)?.year,
                 let index = years.firstIndex(where: { $0.year == current })
             else { return }
-            let target = years[max(0, min(years.count - 1, index - delta))]
+            let step = first.year <= last.year ? -delta : delta
+            let target = years[max(0, min(years.count - 1, index + step))]
             guard target.section < sectionOffsets.count else { return }
             scroll(toDocumentY: CGFloat(sectionOffsets[target.section]))
         }

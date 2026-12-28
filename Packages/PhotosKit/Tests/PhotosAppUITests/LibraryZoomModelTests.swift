@@ -41,6 +41,36 @@ import Testing
         return (model, defaults)
     }
 
+    @Test func allPhotosWhileShownGoesToTheNewest() throws {
+        let (model, _) = try model()
+        var scrolls: [Bool] = []
+        model.scrollGridToNewest = { scrolls.append($0) }
+        model.select(.all, currentStep: 5)
+        #expect(scrolls == [true] && model.level == .all)
+        // From the years: the grid, at its newest photos at once.
+        model.select(.years, currentStep: 5)
+        #expect(scrolls == [true])
+        model.showNewest()
+        #expect(scrolls == [true, false] && model.level == .all && model.gridPlacement == nil)
+    }
+
+    @Test func newestPhotosAskedForBeforeATimelineIsThere() async throws {
+        let chrome = LibraryZoomChrome()
+        chrome.showNewest()
+        let (model, _) = try model()
+        var scrolled = false
+        model.scrollGridToNewest = { _ in scrolled = true }
+        chrome.model = model
+        for _ in 0..<100 where !scrolled { await Task.yield() }
+        #expect(scrolled)
+        // Once.
+        scrolled = false
+        chrome.model = nil
+        chrome.model = model
+        for _ in 0..<20 { await Task.yield() }
+        #expect(!scrolled)
+    }
+
     @Test func pinchingOutOfTheGridAndBackIn() throws {
         let (model, defaults) = try model()
         var step = 0

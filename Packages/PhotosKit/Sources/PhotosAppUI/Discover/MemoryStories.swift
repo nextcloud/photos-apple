@@ -136,12 +136,12 @@ struct MemoryStories: View {
     var captionsBelow: Bool { dynamicTypeSize.isAccessibilitySize }
     var cardWidth: CGFloat {
         // iPhone: the whole width but a peek of the next card; wider: cards of a pleasant shape side by side.
-        compact ? max(width - 24 - 28, 200) : min(height * 1.6, max(width - 24, 200))
+        compact ? max(width - 2 * Self.inset - 28, 200) : min(height * 1.6, max(width - 2 * Self.inset, 200))
     }
 
     /// Space between the cards and before the first one.
     static let spacing: CGFloat = 10
-    static let inset: CGFloat = 12
+    static let inset = MemoriesStrip.inset
 
     static let allMemoriesId = "all-memories"
     static let reviewId = "year-in-review"
@@ -207,8 +207,8 @@ struct MemoryStories: View {
         #if os(macOS)
             .scrollTargetBehavior(.viewAligned)
         #endif
-        // iPhone, iPad and Vision Pro: no scroll target behaviour. There the strip is hosted in the Library's UIKit grid,
-        // and `.viewAligned` trapped in SwiftUI (`ResolvedScrollBehavior.updateTarget`, during accessibility updates —
+        // iPhone, iPad and Vision Pro: no scroll target behaviour. While the strip was hosted in the Library's UIKit grid
+        // `.viewAligned` trapped in SwiftUI (`ResolvedScrollBehavior.updateTarget`, during accessibility updates —
         // UI tests, VoiceOver) in most UI-test runs; without it, none (STATUS §M8). The strip snaps through its scroll
         // position instead, when a swipe ends (`MemoryStorySnap`, SPEC §20.1).
         .scrollPosition(id: $front, anchor: .leading)
@@ -319,6 +319,11 @@ struct MemoryStories: View {
     }
 }
 
+extension EnvironmentValues {
+    /// The memory stories are on screen and may play.
+    @Entry var memoryStoriesOnScreen = true
+}
+
 /// One memory as a story: its photos one after the other with a bar per photo, the title at the bottom.
 struct StoryCard: View {
     let memory: Memory
@@ -341,8 +346,8 @@ struct StoryCard: View {
     @State private var progressAtPause: Double = 0
     @State private var isHovering = false
     @Environment(\.scenePhase) private var scenePhase
-    /// Set when the strip is hosted in the Library's grid (UIKit), which takes it out of the window while scrolled away.
-    @Environment(GridHeaderVisibility.self) private var headerVisibility: GridHeaderVisibility?
+    /// The stories are on screen (the Collections shelf says so); scrolled away or on another tab they wait.
+    @Environment(\.memoryStoriesOnScreen) private var isOnScreen
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.layoutDirection) private var layoutDirection
@@ -352,10 +357,10 @@ struct StoryCard: View {
     var photos: [FileID] { MemoryStory.photos(of: memory) }
 
     /// Plays while in front, on screen and the app is active, unless VoiceOver reads it (then the photos are stepped
-    /// through with swipes up and down). Off screen it waits: going on to the next card animates the strip's scroll
-    /// position, which trapped in SwiftUI while the grid had taken the strip out of the window (`GridHeaderVisibility`).
+    /// through with swipes up and down). Off screen it waits: nobody sees it, and going on to the next card animates the strip's
+    /// scroll position, which trapped in SwiftUI while the strip was out of the window.
     var isPlaying: Bool {
-        isFront && scenePhase == .active && !voiceOver && photos.count > 1 && (headerVisibility?.isVisible ?? true)
+        isFront && scenePhase == .active && !voiceOver && photos.count > 1 && isOnScreen
     }
 
     var body: some View {

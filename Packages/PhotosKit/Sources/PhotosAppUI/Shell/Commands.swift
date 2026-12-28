@@ -11,6 +11,8 @@ public struct MainActions {
     var available: [AppDestination]
     var go: (AppDestination) -> Void
     var focusSearch: () -> Void
+    /// Go ▸ Newest Photos: the bottom of the timeline shown, or of the Library.
+    var showNewest: (() -> Void)? = nil
     var newAlbum: () -> Void
     var upload: () -> Void
     var openPublicLink: () -> Void
@@ -270,6 +272,12 @@ public struct PhotosCommands: Commands {
                     .disabled(main == nil)
             }
             Divider()
+            // ⌥⌘↓ and not ⌘↓: that one moves to the end of a text field.
+            Button(
+                String(localized: "Newest Photos", bundle: .module, comment: "Go menu: scrolls the library to its newest photos.")
+            ) { main?.showNewest?() }
+            .keyboardShortcut(.downArrow, modifiers: [.command, .option])
+            .disabled(main?.showNewest == nil)
             Button(String(localized: "Search", bundle: .module)) { main?.focusSearch() }
                 .keyboardShortcut("f")
                 .disabled(main == nil)

@@ -38,7 +38,7 @@ struct GridMenuAction: Identifiable {
     /// The actions without submenus, for accessibility actions: a submenu's entries are actions of their own
     /// ("Add to Album: Holidays"); sharing needs its menu or sheet and is left out.
     static func flattened(_ actions: [GridMenuAction]) -> [GridMenuAction] {
-        actions.filter { $0.share == nil }.flatMap { action in
+        unfolded(actions).filter { $0.share == nil }.flatMap { action in
             action.children.isEmpty
                 ? [action]
                 : action.children.map { child in
@@ -47,6 +47,30 @@ struct GridMenuAction: Identifiable {
                     return entry
                 }
         }
+    }
+
+    /// The id of the submenu made by `folded`.
+    static let moreId = "more"
+
+    /// What a photo's context menu shows at once: open it, keep it, send it, put it away. The rest is in its More submenu.
+    static let everyday: Set<String> = [
+        "open", "info", "album", "save", "share", "ncshare", "favorite", "edit", "archive", "unarchive", "delete",
+    ]
+
+    /// The actions with the rare ones under More, at the end. `everyday` says which stay; a single rare one stays too.
+    static func folded(_ actions: [GridMenuAction], everyday: Set<String> = everyday) -> [GridMenuAction] {
+        let rare = actions.filter { !everyday.contains($0.id) }
+        guard rare.count > 1 else { return actions }
+        let more = GridMenuAction(
+            id: moreId, title: String(localized: "More", bundle: .module), systemImage: "ellipsis.circle", handler: { _ in }, children: rare
+        )
+        return actions.filter { everyday.contains($0.id) } + [more]
+    }
+
+    /// Without the More submenu, its entries in its place: for the selection bar, whose own button is More already, and
+    /// for accessibility actions.
+    static func unfolded(_ actions: [GridMenuAction]) -> [GridMenuAction] {
+        actions.flatMap { action in action.id == moreId ? action.children : [action] }
     }
 
     /// The actions split where a group starts (for menus that separate groups by nesting them, as UIKit does).
@@ -107,8 +131,10 @@ final class GridTileLocator {
     var isAtBottom: () -> Bool = { false }
     /// The grid reached or left its bottom (the newest photos), for the bottom bar's two forms.
     var atBottomChanged: (Bool) -> Void = { _ in }
-    /// Forgets the last reported bottom state, so the next report reaches a newly attached `atBottomChanged`.
-    var resetAtBottomReport: () -> Void = {}
+    /// The grid is at its newest photos as the bottom bar counts it (`GridBottomPin.isNear`).
+    var isNearBottom: () -> Bool = { true }
+    /// Scrolls to the newest photos, animated or at once.
+    var scrollToNewest: (Bool) -> Void = { _ in }
     /// Something covers the whole grid (the Library's years, months or days, SPEC §17.5): its tiles are out of reach of
     /// VoiceOver until it is uncovered. SwiftUI's `accessibilityHidden` does not reach into the platform grid.
     var isCovered = false {

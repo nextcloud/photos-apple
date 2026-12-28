@@ -11,6 +11,9 @@ struct ItemsScreen<Accessory: View>: View {
     let title: String
     var sectioned = true
     var emptyMessage = ""
+    /// `.newestFirst`: in time, whatever order `load` returns. `.asGiven`: in the order `load` returns (a smart album has
+    /// one of its own); the grid opens at its top then.
+    var order = GridOrder.newestFirst
     var extraActions: ([MediaItem]) -> [GridMenuAction] = { _ in [] }
     /// Loads the items; items not in the index are stored as collection media so the viewer can show them.
     /// A cover with the title above the photos (a memory, a person; SPEC §17.4).
@@ -46,7 +49,7 @@ struct ItemsScreen<Accessory: View>: View {
         do {
             let items = try await load(services).filter { !$0.isLivePhotoVideo }
             error = nil
-            feed.apply(await ItemsPreparation.prepare(items, library: services.library), flat: !sectioned)
+            feed.apply(await ItemsPreparation.prepare(items, order: order, library: services.library), flat: !sectioned, order: order)
         } catch {
             self.error = error.localizedDescription
             feed.apply([], flat: true)
@@ -55,23 +58,32 @@ struct ItemsScreen<Accessory: View>: View {
 }
 
 enum ItemsPreparation {
-    /// Stores the items for the viewer and turns them into grid rows, newest first. Off the main thread: a memory or a
-    /// map area can have tens of thousands of items.
-    static func prepare(_ items: [MediaItem], library: LibraryStore) async -> [GridMedia] {
+    /// Stores the items for the viewer and turns them into grid rows, in `order`. Off the main thread: a memory or a map
+    /// area can have tens of thousands of items.
+    static func prepare(_ items: [MediaItem], order: GridOrder = .newestFirst, library: LibraryStore) async -> [GridMedia] {
         await Task.detached(priority: .userInitiated) {
             try? library.storeCollectionMedia(items)
-            return items.sorted { $0.timestamp > $1.timestamp }.map(GridMedia.init)
+            return rows(items, order: order)
         }.value
+    }
+
+    static func rows(_ items: [MediaItem], order: GridOrder) -> [GridMedia] {
+        switch order {
+        case .newestFirst: items.sorted { $0.timestamp > $1.timestamp }.map(GridMedia.init)
+        case .asGiven: items.map(GridMedia.init)
+        }
     }
 }
 
 extension ItemsScreen where Accessory == EmptyView {
     init(
-        title: String, sectioned: Bool = true, emptyMessage: String = "",
+        title: String, sectioned: Bool = true, emptyMessage: String = "", order: GridOrder = .newestFirst,
         extraActions: @escaping ([MediaItem]) -> [GridMenuAction] = { _ in [] },
         load: @escaping @MainActor (AccountServices) async throws -> [MediaItem]
     ) {
-        self.init(title: title, sectioned: sectioned, emptyMessage: emptyMessage, extraActions: extraActions, load: load) { EmptyView() }
+        self.init(title: title, sectioned: sectioned, emptyMessage: emptyMessage, order: order, extraActions: extraActions, load: load) {
+            EmptyView()
+        }
     }
 }
 

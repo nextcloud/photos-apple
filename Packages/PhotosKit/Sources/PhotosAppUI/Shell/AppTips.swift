@@ -305,11 +305,10 @@ struct LibraryTips: View {
         TipView(group.currentTip) { action in perform(action) }
             .padding(.horizontal, 12)
             .padding(.top, 8)
-            .task(id: session.account.id) { await updateFacts() }
     }
 
-    /// The facts the rules read, from this device and account.
-    func updateFacts() async {
+    /// The facts the rules read, from this device and account (read by the Library, whether or not a tip is due).
+    static func updateFacts(_ session: SessionModel) async {
         let backup = session.backup
         AppTips.backupOffered = backup.isAvailable && !backup.settings.isEnabled && backup.settings.filesAppMode != .keepFiles
         AppTips.menuBarShown = UserDefaults.standard.bool(forKey: MenuBarExtraSettings.isShownKey)
