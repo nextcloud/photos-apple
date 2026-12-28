@@ -30,7 +30,7 @@ extension SessionModel {
         }
     }
 
-    /// The setting or app lock changed: schedule the photo of the day again now.
+    /// The setting, app lock or the view of the library changed: schedule the photo of the day again now.
     public func photoOfTheDaySettingsChanged() async {
         extrasState.photoOfTheDayScheduledAt = Date()
         await PhotoOfTheDayNotifications.reschedule(session: self)

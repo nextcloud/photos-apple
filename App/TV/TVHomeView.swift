@@ -78,7 +78,7 @@ struct TVHomeView: View {
         }
         .environment(library)
         .environment(presenter)
-        .task(id: syncKey) { await library.load() }
+        .task(id: LoadKey(synced: syncKey, scope: session.libraryScope?.filter)) { await library.load() }
         .onChange(of: router.pending, initial: true) { _, route in
             if route != nil { open() }
         }
@@ -95,6 +95,12 @@ struct TVHomeView: View {
                 .environment(session)
                 .environment(library)
         }
+    }
+
+    /// What the shelves are read again for: a sync, the other view, other folders in "My Photos".
+    struct LoadKey: Hashable {
+        var synced: Date?
+        var scope: LibraryScopeFilter?
     }
 
     /// Loaded again after each sync.
@@ -150,7 +156,10 @@ struct TVShelvesView: View {
     var body: some View {
         ScrollView(.vertical) {
             LazyVStack(alignment: .leading, spacing: 56) {
-                if !library.hasLoaded || isEmpty {
+                TVScopeMenu().focusSection()
+                if isViewEmpty {
+                    emptyView
+                } else if !library.hasLoaded || isEmpty {
                     emptyState
                 }
                 if let family = library.album(id: familyAlbumId), !familyAlbumId.isEmpty {
@@ -214,6 +223,34 @@ struct TVShelvesView: View {
     var isEmpty: Bool {
         library.memories.isEmpty && library.favorites.isEmpty && library.albums.isEmpty && library.sharedAlbums.isEmpty
             && library.recent.isEmpty
+    }
+
+    /// "My Photos" has nothing, but the library may: the other view is one click away.
+    var isViewEmpty: Bool {
+        library.hasLoaded && library.shownScope == .mine && session.libraryScope?.offersSwitch == true && !session.syncStatus.isWorking
+            && library.memories.isEmpty && library.favorites.isEmpty && library.recent.isEmpty
+    }
+
+    var emptyView: some View {
+        ContentUnavailableView {
+            Label {
+                Text("No Photos in My Photos", comment: "TV: title on the home screen when the view My Photos is empty.")
+            } icon: {
+                Image(systemName: "person.crop.rectangle")
+            }
+        } description: {
+            Text(
+                "All Photos also shows the photos others share with you.",
+                comment: "TV: explanation on the home screen when the view My Photos is empty.")
+        } actions: {
+            Button {
+                session.libraryScope?.scope = .all
+            } label: {
+                Text("Show All Photos", comment: "TV: button on the empty My Photos; it switches to the view All Photos.")
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 400)
+        .focusSection()
     }
 
     @ViewBuilder var emptyState: some View {

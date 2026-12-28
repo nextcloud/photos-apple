@@ -65,6 +65,12 @@
     "Album" : {
       "comment" : "Photo frame widget setting and source: one album of the user."
     },
+    "All Photos" : {
+      "comment" : "Widget setting: the view of the library with own photos and those shared with the user."
+    },
+    "As in the app" : {
+      "comment" : "Widget setting: the widget shows the photos of the view chosen in the app, My Photos or All Photos."
+    },
     "Back Up Now" : {
       "comment" : "Shortcuts/Control Center: title of the action that starts a photo backup."
     },
@@ -82,6 +88,9 @@
     },
     "Choose the photos the frame shows and how often they change." : {
       "comment" : "Description of the photo frame widget's settings."
+    },
+    "Choose whose photos the widget shows." : {
+      "comment" : "Description of the settings of the On this day and Favorites widgets."
     },
     "Continues in the background" : {
       "comment" : "Backup Live Activity: the app is suspended, uploads go on."
@@ -101,6 +110,9 @@
     "Favorites" : {
       "comment" : "Name of the widget that shows favorite photos, in the widget gallery and as the widget's title."
     },
+    "From" : {
+      "comment" : "Photo frame's setting: from which view of the library the photos are, As in the app, My Photos or All Photos."
+    },
     "Hide While Locked" : {
       "comment" : "Photo frame widget setting: the photo is hidden until the iPhone or iPad is unlocked."
     },
@@ -118,6 +130,9 @@
     },
     "Memories" : {
       "comment" : "Photo frame widget source: On this day and the other memories."
+    },
+    "My Photos" : {
+      "comment" : "Widget setting: the view of the library with the user's own photos."
     },
     "Nextcloud Photos" : {
       "comment" : "The app's name, shown in a widget that has no photo to show. Do not translate."
@@ -159,7 +174,7 @@
       "comment" : "Widget name: rotating photos for StandBy and the Home Screen."
     },
     "Photos" : {
-      "comment" : "Photo frame widget setting: which photos it shows."
+      "comment" : "Photo frame widget setting: which photos it shows.\nSettings of the On this day and Favorites widgets: title and the choice As in the app, My Photos, All Photos."
     },
     "Photos from this day in past years." : {
       "comment" : "Description of the \"On this day\" widget in the widget gallery."

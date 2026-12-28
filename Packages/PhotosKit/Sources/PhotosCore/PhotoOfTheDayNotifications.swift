@@ -142,7 +142,10 @@ public enum PhotoOfTheDayNotifications {
             guard isApp else { return }
             let center = UNUserNotificationCenter.current()
             await removePending(center: center)
-            guard PhotoOfTheDaySettings.isEnabled(defaults), let session, let services = session.services, !session.isSignedOut else {
+            guard PhotoOfTheDaySettings.isEnabled(defaults), let session, let services = session.services, !session.isSignedOut,
+                // Of the view the Library shows, "My Photos" or "All Photos" (SPEC §23).
+                let library = session.scopedLibrary
+            else {
                 return
             }
             let status = await center.notificationSettings().authorizationStatus
@@ -162,7 +165,7 @@ public enum PhotoOfTheDayNotifications {
             #endif
             for date in dates {
                 guard
-                    let pools = try? await services.library.dailyPhotoCandidates(for: date, excludedFolders: excluded)
+                    let pools = try? await library.dailyPhotoCandidates(for: date, excludedFolders: excluded)
                 else { continue }
                 let shown = recentlyShown(history, before: date).union(chosenNow)
                 let choice = PhotoOfTheDay.choose(for: date, onThisDay: pools.onThisDay, favorites: pools.favorites, recentlyShown: shown)

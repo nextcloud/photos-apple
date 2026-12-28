@@ -40,7 +40,8 @@ public enum AmbientPhotos {
         item.kind == .image && !item.isLivePhotoVideo && !item.isArchived
     }
 
-    /// The photos of `source`, in the source's order (newest first; an album in its own order).
+    /// The photos of `source`, in the source's order (newest first; an album in its own order). Favourites, memories and the
+    /// library are those of the view `library` is scoped to ("My Photos" or "All Photos", SPEC §23); an album is what it is.
     public static func items(
         _ source: AmbientSource, library: LibraryStore, collections: CollectionStore, now: Date = Date(), calendar: Calendar = .current
     ) async throws -> [MediaItem] {
@@ -81,14 +82,14 @@ public enum AmbientPhotos {
 extension LibraryStore {
     /// The newest still images of the library (for the "Library" source of ambient photos).
     public func recentImages(limit: Int) throws -> [MediaItem] {
-        try database.writer.read { db in
-            try MediaItem.fetchAll(
-                db,
-                sql: """
-                    SELECT * FROM media WHERE isLivePhotoVideo = 0 AND isArchived = 0 AND kind = 'image'
-                    ORDER BY timestamp DESC LIMIT ?
-                    """,
-                arguments: [limit])
+        var conditions = "isLivePhotoVideo = 0 AND isArchived = 0 AND kind = 'image'"
+        var arguments: StatementArguments = []
+        if let (condition, values) = scope.condition() {
+            conditions += " AND " + condition
+            arguments += values
         }
+        arguments += [limit]
+        let sql = "SELECT * FROM media WHERE \(conditions) ORDER BY timestamp DESC LIMIT ?"
+        return try database.writer.read { [arguments] db in try MediaItem.fetchAll(db, sql: sql, arguments: arguments) }
     }
 }

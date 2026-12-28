@@ -16,7 +16,7 @@ import UniformTypeIdentifiers
 @testable import PhotosStore
 
 /// Real pictures for the stub server: the fillers decode and re-encode what they download.
-private enum Pictures {
+enum Pictures {
     static func encoded(width: Int, height: Int, type: UTType) -> Data {
         let context = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,

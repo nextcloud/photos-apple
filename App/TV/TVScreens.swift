@@ -13,6 +13,7 @@ struct TVDestinationView: View {
     let destination: TVDestination
     @Environment(TVLibrary.self) private var library
     @Environment(TVPresenter.self) private var presenter
+    @Environment(SessionModel.self) private var session
     @State private var items: [MediaItem] = []
     @State private var loaded = false
     @AppStorage(TVSettings.familyAlbumKey) private var familyAlbumId = ""
@@ -44,7 +45,18 @@ struct TVDestinationView: View {
             }
             .padding(.vertical, 40)
         }
-        .task(id: destination) { await load() }
+        .task(id: LoadKey(destination: destination, scope: followsScope ? session.libraryScope?.filter : nil)) { await load() }
+    }
+
+    struct LoadKey: Hashable {
+        var destination: TVDestination
+        var scope: LibraryScopeFilter?
+    }
+
+    /// Favourites and the library are those of "My Photos" or "All Photos"; an album or memory is what it is.
+    var followsScope: Bool {
+        if case .items(_, let filter) = destination { return filter.followsScope }
+        return false
     }
 
     var title: String {
@@ -78,6 +90,7 @@ struct TVDestinationView: View {
                 }
             }
             Spacer()
+            if followsScope { TVScopeMenu() }
             if items.contains(where: { $0.kind == .image }) {
                 Button {
                     switch destination {
@@ -115,11 +128,15 @@ struct TVDestinationView: View {
     }
 
     func load() async {
-        switch destination {
-        case .memory(let memory): items = await library.media(memory.items)
-        case .album(let album): items = await library.media(of: album)
-        case .items(_, let filter): items = await library.items(filter)
-        }
+        let found =
+            switch destination {
+            case .memory(let memory): await library.media(memory.items)
+            case .album(let album): await library.media(of: album)
+            case .items(_, let filter): await library.items(filter)
+            }
+        // The other view was chosen meanwhile: its own load follows.
+        guard !Task.isCancelled else { return }
+        items = found
         loaded = true
     }
 }
@@ -202,6 +219,7 @@ struct TVSettingsView: View {
             } header: {
                 Text("Nextcloud", comment: "TV settings: section header of the account.")
             }
+            if let model = session.libraryScope, model.offersSwitch { TVScopeSection(model: model) }
             Section {
                 Picker(selection: $interval) {
                     ForEach(SlideshowPlan.intervals, id: \.self) { seconds in

@@ -71,6 +71,14 @@ public struct WatchDigest: Codable, Hashable, Sendable {
         }
     }
 
+    /// The views of the phone's library, named as `LibraryScope` names them (PhotosDomain, which the watch does not have).
+    public enum Scope: String, Codable, Hashable, Sendable, CaseIterable {
+        /// "My Photos".
+        case mine
+        /// "All Photos".
+        case all
+    }
+
     /// The day this digest is for (start of the phone's day).
     public var day: Date
     /// "3 years ago" or the memory's title: the heading of `onThisDay`.
@@ -80,13 +88,31 @@ public struct WatchDigest: Codable, Hashable, Sendable {
     public var photoOfTheDay: FileID?
     /// The phone's account is locked by app lock or signed out: the watch shows nothing of the library.
     public var isLocked: Bool
+    /// The view of the library the photos are from (SPEC §23). Nil when there is nothing to choose between: both views have
+    /// the same photos, nothing of the library is shown, or the iPhone's app is older than the choice.
+    public var scope: Scope?
 
-    public init(day: Date, onThisDayTitle: String?, photos: [Photo], photoOfTheDay: FileID?, isLocked: Bool = false) {
+    public init(
+        day: Date, onThisDayTitle: String?, photos: [Photo], photoOfTheDay: FileID?, isLocked: Bool = false, scope: Scope? = nil
+    ) {
         self.day = day
         self.onThisDayTitle = onThisDayTitle
         self.photos = photos
         self.photoOfTheDay = photoOfTheDay
         self.isLocked = isLocked
+        self.scope = scope
+    }
+
+    /// The apps on the phone and on the watch are updated at different times: only the day has to be there, and a view this
+    /// version does not know counts as none.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        day = try container.decode(Date.self, forKey: .day)
+        onThisDayTitle = try container.decodeIfPresent(String.self, forKey: .onThisDayTitle)
+        photos = try container.decodeIfPresent([Photo].self, forKey: .photos) ?? []
+        photoOfTheDay = try container.decodeIfPresent(FileID.self, forKey: .photoOfTheDay)
+        isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
+        scope = (try? container.decodeIfPresent(String.self, forKey: .scope)).flatMap(Scope.init(rawValue:))
     }
 
     public func photos(in section: Section) -> [Photo] { photos.filter { $0.section == section } }
@@ -123,5 +149,35 @@ public struct WatchDigest: Codable, Hashable, Sendable {
     public static func isValidFileName(_ name: String) -> Bool {
         guard name.hasSuffix(".jpg"), name.count <= 64, !name.hasPrefix(".") else { return false }
         return name.unicodeScalars.allSatisfy { CharacterSet.alphanumerics.contains($0) && $0.isASCII || $0 == "-" || $0 == "." }
+    }
+}
+
+/// The watch asks the iPhone to show the other view of the library (SPEC §23), as a WatchConnectivity message with a reply.
+/// The watch itself switches nothing: the phone does, and its next digest brings the photos.
+public enum WatchScopeRequest {
+    static let key = "libraryScope"
+    static let answerKey = "libraryScopeAnswer"
+
+    public static func message(_ scope: WatchDigest.Scope) -> [String: Any] { [key: scope.rawValue] }
+
+    /// The view asked for; nil when the message is about something else.
+    public static func scope(in message: [String: Any]) -> WatchDigest.Scope? {
+        (message[key] as? String).flatMap(WatchDigest.Scope.init(rawValue:))
+    }
+
+    public enum Answer: String, Sendable, CaseIterable {
+        /// The phone shows the view; a digest with its photos follows.
+        case switched
+        /// App lock or Guest Mode: nothing is changed from outside the app.
+        case locked
+        /// No account is logged in on the phone, or its views do not differ.
+        case unavailable
+
+        public var message: [String: Any] { [answerKey: rawValue] }
+
+        /// An answer this version does not know, or none, is no success.
+        public init(message: [String: Any]) {
+            self = (message[answerKey] as? String).flatMap(Answer.init(rawValue:)) ?? .unavailable
+        }
     }
 }

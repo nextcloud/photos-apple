@@ -94,4 +94,52 @@ final class TVTourTests: XCTestCase {
         shot("12-settings")
         XCTAssertTrue(app.staticTexts["Nextcloud"].exists || app.buttons["Log Out"].exists, "the settings show the account")
     }
+    /// "My Photos" and "All Photos" with the Siri Remote (SPEC §23): the menu above the shelves, the library's grid and
+    /// Settings. Needs an account whose library has photos others shared; ends with the view it began with.
+    func testLibraryScope() throws {
+        XCTAssertTrue(app.staticTexts["Recent"].waitForExistence(timeout: 90), "the home screen shows recent photos")
+        Thread.sleep(forTimeInterval: 4)
+        let menu = app.buttons["tv-library-scope"].firstMatch
+        try XCTSkipUnless(menu.exists, "Both views of this account have the same photos.")
+        let first = try XCTUnwrap(menu.value as? String)
+        press(.down)
+        shot("scope-01-home")
+        XCTAssertTrue(menu.hasFocus, "the menu is the first stop below the tabs")
+        choose("My Photos", from: menu)
+        shot("scope-03-home-mine")
+        XCTAssertEqual(menu.value as? String, "My Photos")
+        XCTAssertTrue(menu.hasFocus, "the focus stays where it was")
+        // The favourites' grid has the same menu and follows it.
+        let showAll = app.buttons.matching(NSPredicate(format: "label == 'Show All' AND hasFocus == true"))
+        for _ in 0..<8 where !showAll.firstMatch.exists { press(.down, wait: 0.6) }
+        XCTAssertTrue(showAll.firstMatch.exists, "a shelf's Show All can be reached")
+        shot("scope-04-shelves-mine")
+        press(.select, wait: 3)
+        shot("scope-05-grid-mine")
+        press(.menu, wait: 1.5)
+        // Settings.
+        press(.menu, wait: 1.5)
+        press(.right, times: 2, wait: 1.5)
+        shot("scope-06-settings")
+        XCTAssertTrue(app.staticTexts["Photos Shown"].exists || app.buttons["Photos Shown"].exists, "the settings have the choice")
+        // Back to how it was.
+        press(.left, times: 2, wait: 1.5)
+        press(.down)
+        if !menu.hasFocus { press(.up, times: 12, wait: 0.3) }
+        if !menu.hasFocus { press(.down) }
+        XCTAssertTrue(menu.hasFocus, "the menu can be reached again")
+        choose("All Photos", from: menu)
+        shot("scope-07-home-all")
+        if first != "All Photos" { choose(first, from: menu) }
+    }
+
+    /// Opens the menu that has the focus and clicks the item; the system's menu begins at the chosen one.
+    func choose(_ title: String, from menu: XCUIElement) {
+        press(.select, wait: 1.5)
+        let item = app.buttons[title].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "\(title) is in the menu")
+        shot("scope-02-menu")
+        for direction in [XCUIRemote.Button.up, .down, .down] where !item.hasFocus { press(direction, wait: 0.5) }
+        press(.select, wait: 3)
+    }
 }

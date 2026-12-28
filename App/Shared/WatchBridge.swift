@@ -5,18 +5,23 @@
     import Foundation
     import OSLog
     import PhotosCore
+    import PhotosDomain
     import PhotosModel
     import WatchConnectivity
 
     /// Sends today's photos to the Apple Watch app (SPEC §15.3): after a sync, when the app comes to the front and in the
     /// background refresh. The watch gets small JPEGs and a `WatchDigest` naming them, never the account or its password.
-    /// Photos it already has are not sent again; with app lock on it gets an empty, locked digest.
+    /// Photos it already has are not sent again; with app lock on it gets an empty, locked digest. The photos are those of the
+    /// view the Library shows ("My Photos" or "All Photos", SPEC §23), which the watch can ask to change.
     @MainActor
     final class WatchBridge: NSObject {
         static let shared = WatchBridge()
 
         private weak var app: AppModel?
         private var pending: Task<Void, Never>?
+        private var running: Task<Void, Never>?
+        /// Something changed while a digest was made: it is made once more.
+        private var isOutdated = false
         private let logger = Logger(subsystem: "com.nextcloud.photos", category: "watch")
         /// File names the watch has or is receiving (cleared when it reports one missing).
         private var sent: Set<String> {
@@ -36,6 +41,9 @@
             WCSession.default.activate()
             AppModel.accountRemoved = { [weak self] _ in self?.removeEverything() }
             observeSync()
+            NotificationCenter.default.addObserver(forName: LibraryScopeModel.didChange, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.scheduleUpdate(after: .milliseconds(500)) }
+            }
         }
 
         /// An account was removed from this iPhone (logout, remote wipe): the copies kept for the watch go, transfers that
@@ -59,16 +67,40 @@
             }
         }
 
-        /// Builds today's digest and sends what the watch does not have yet.
+        /// Builds today's digest and sends what the watch does not have yet. One at a time: a digest that was begun before a
+        /// change must not be sent after the one that has it.
         func update() async {
+            isOutdated = true
+            if let running { return await running.value }
+            let work = Task {
+                while isOutdated {
+                    isOutdated = false
+                    await send()
+                }
+                running = nil
+            }
+            running = work
+            await work.value
+        }
+
+        private func send() async {
             let session = WCSession.default
             guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
             let digest: WatchDigest
             let today = Calendar.current.startOfDay(for: Date())
             if AppLockSettings.isEnabled() {
                 digest = WatchDigest(day: today, onThisDayTitle: nil, photos: [], photoOfTheDay: nil, isLocked: true)
-            } else if let services = app?.session?.services, app?.session?.isSignedOut == false {
-                digest = await CompanionExport.watchDigest(services: services, directory: Self.outbox)
+            } else if let shown = app?.session, let services = shown.services, !shown.isSignedOut {
+                let filter = shown.libraryScope?.filter ?? .all
+                digest = await CompanionExport.watchDigest(
+                    services: services, filter: filter, offersSwitch: shown.libraryScope?.offersSwitch == true, directory: Self.outbox)
+                // Locked, logged out, another account or the other view while the photos were read: these are not sent.
+                guard !AppLockSettings.isEnabled(), app?.session === shown, !shown.isSignedOut,
+                    (shown.libraryScope?.filter ?? .all) == filter
+                else {
+                    isOutdated = true
+                    return
+                }
             } else {
                 // Logged out: the watch shows nothing and asks to open the app.
                 digest = WatchDigest(day: today, onThisDayTitle: nil, photos: [], photoOfTheDay: nil)
@@ -113,12 +145,41 @@
             }
         }
 
+        /// The watch asks for the other view of the library. Answered at once; the photos follow with the next digest. The
+        /// system may have started the app in the background for this.
+        private func show(_ scope: WatchDigest.Scope, reply: WatchReply) async {
+            await DatabaseSuspension.shared.whileAwake {
+                let answer = choose(LibraryScope(scope))
+                logger.notice("watch: asked for \(scope.rawValue, privacy: .public): \(answer.rawValue, privacy: .public)")
+                reply.call(answer.message)
+                if answer == .switched { await update() }
+            }
+        }
+
+        private func choose(_ scope: LibraryScope) -> WatchScopeRequest.Answer {
+            // App lock protects the app's settings too, and a guest's show is not changed from the wrist.
+            guard !AppLockSettings.isEnabled(), !GuestMode.shared.isActive else { return .locked }
+            guard let session = app?.session, !session.isSignedOut, let model = session.libraryScope, model.offersSwitch else {
+                return .unavailable
+            }
+            model.scope = scope
+            return .switched
+        }
+
         private func resend(_ missing: [String]) {
             logger.notice("watch: \(missing.count, privacy: .public) photos missing on the watch")
             sent = sent.subtracting(missing)
             UserDefaults.standard.removeObject(forKey: "watchDigest")
             scheduleUpdate(after: .zero)
         }
+    }
+
+    /// The reply handler of a message from the watch, which WatchConnectivity does not declare Sendable.
+    ///
+    /// `@unchecked Sendable`: it is only passed to the main actor and called there once; WatchConnectivity takes the reply on
+    /// any thread.
+    private struct WatchReply: @unchecked Sendable {
+        let call: ([String: Any]) -> Void
     }
 
     extension WatchBridge: WCSessionDelegate {
@@ -145,6 +206,14 @@
             // The watch names photos it does not have (re-installed app, lost transfer): they are sent again.
             guard let missing = userInfo[WatchDigest.missingKey] as? [String] else { return }
             Task { @MainActor in self.resend(missing) }
+        }
+
+        nonisolated func session(
+            _ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void
+        ) {
+            guard let scope = WatchScopeRequest.scope(in: message) else { return replyHandler([:]) }
+            let reply = WatchReply(call: replyHandler)
+            Task { @MainActor in await self.show(scope, reply: reply) }
         }
 
         nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}

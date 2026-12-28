@@ -16,7 +16,11 @@ import PhotosBackup
 
 /// The kinds of the widgets and controls outside the app (SPEC §15.4); the app reloads them by these names.
 public enum AmbientKinds {
+    public static let onThisDay = "onThisDay"
+    public static let favorites = "favorites"
     public static let photoFrame = "photoFrame"
+    /// The widgets that show photos of the library.
+    public static let photos = [onThisDay, favorites, photoFrame]
     public static let backupStatus = "backupStatus"
     public static let backupToggle = "backupToggle"
     public static let backUpNow = "backUpNow"
