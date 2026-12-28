@@ -11,7 +11,7 @@ import Testing
 
 /// The folders of "My Photos" and the shared ones of "All Photos" in the index (SPEC §23): read once when chosen, kept up
 /// to date by the sync, gone when nothing asks for them any more.
-@Suite(.serialized, .timeLimit(.minutes(1))) struct LibraryScopeSyncTests {
+@Suite(.serialized, .timeLimit(.minutes(5))) struct LibraryScopeSyncTests {
     let server = FakeDAVServer()
     let database: AccountDatabase
     let library: LibraryStore

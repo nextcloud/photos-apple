@@ -24,6 +24,11 @@ public struct WeeklyPrompt: Hashable, Sendable, Identifiable {
 
     /// The album the week's photos go into: "Prompt: Reflections". The same theme comes back after a year and adds to it.
     public var albumName: String { WeeklyPrompts.albumName(theme) }
+
+    /// Whether an album of this name is the prompt's, in whichever language of the app it was made.
+    public func isAlbum(named name: String) -> Bool {
+        name == albumName || WeeklyPrompts.albumNames(themeId: theme.id).contains(name)
+    }
 }
 
 /// The built-in weekly themes and which one a week has. Every user sees the same theme in the same week, so a family
@@ -96,245 +101,262 @@ public enum WeeklyPrompts {
         return result
     }
 
-    public static func albumName(_ theme: PromptTheme) -> String {
+    public static func albumName(_ theme: PromptTheme) -> String { albumName(theme, in: .module) }
+
+    private static func albumName(_ theme: PromptTheme, in bundle: Bundle) -> String {
         String(
-            localized: "Prompt: \(theme.title)", bundle: .module,
+            localized: "Prompt: \(theme.title)", bundle: bundle,
             comment: "Name of the album the photos of a weekly photo prompt go into; the argument is the theme, e.g. Prompt: Reflections.")
     }
 
     /// The themes in the order the weeks take them: colours, light, subjects and techniques take turns.
-    public static var themes: [PromptTheme] {
+    public static var themes: [PromptTheme] { themes(in: .module) }
+
+    /// The names a theme's album has in the languages of the app: another device of the user, or this one before its
+    /// language was changed, may have made it.
+    static func albumNames(themeId: String) -> Set<String> { albumNames[themeId] ?? [] }
+
+    private static let albumNames: [String: Set<String>] = {
+        var names: [String: Set<String>] = [:]
+        for language in Bundle.module.localizations {
+            guard let path = Bundle.module.path(forResource: language, ofType: "lproj"), let bundle = Bundle(path: path) else { continue }
+            for theme in themes(in: bundle) { names[theme.id, default: []].insert(albumName(theme, in: bundle)) }
+        }
+        return names
+    }()
+
+    private static func themes(in bundle: Bundle) -> [PromptTheme] {
         [
             PromptTheme(
-                id: "reflections", title: String(localized: "Reflections", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "reflections", title: String(localized: "Reflections", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Mirrors, puddles, shop windows, a spoon.", bundle: .module,
+                    localized: "Mirrors, puddles, shop windows, a spoon.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Reflections.")),
             PromptTheme(
-                id: "something-blue", title: String(localized: "Something Blue", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "something-blue", title: String(localized: "Something Blue", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Sky, jeans, a door, a mug — any blue will do.", bundle: .module,
+                    localized: "Sky, jeans, a door, a mug — any blue will do.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Something Blue.")),
             PromptTheme(
-                id: "hands", title: String(localized: "Hands", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "hands", title: String(localized: "Hands", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Hands at work, at rest, holding on.", bundle: .module, comment: "Hint of the weekly photo prompt Hands.")),
+                    localized: "Hands at work, at rest, holding on.", bundle: bundle, comment: "Hint of the weekly photo prompt Hands.")),
             PromptTheme(
-                id: "morning-light", title: String(localized: "Morning Light", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "morning-light", title: String(localized: "Morning Light", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "The first hour of the day, low and golden.", bundle: .module,
+                    localized: "The first hour of the day, low and golden.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Morning Light.")),
             PromptTheme(
-                id: "doors", title: String(localized: "Doors", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "doors", title: String(localized: "Doors", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Old, painted, open, closed, your own.", bundle: .module, comment: "Hint of the weekly photo prompt Doors.")),
+                    localized: "Old, painted, open, closed, your own.", bundle: bundle, comment: "Hint of the weekly photo prompt Doors.")),
             PromptTheme(
                 id: "something-you-made",
-                title: String(localized: "Something You Made", bundle: .module, comment: "Weekly photo prompt theme."),
+                title: String(localized: "Something You Made", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "A meal, a drawing, a repair, a mess.", bundle: .module,
+                    localized: "A meal, a drawing, a repair, a mess.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Something You Made.")),
             PromptTheme(
-                id: "shadows", title: String(localized: "Shadows", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "shadows", title: String(localized: "Shadows", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Let the shadow be the subject.", bundle: .module, comment: "Hint of the weekly photo prompt Shadows.")),
+                    localized: "Let the shadow be the subject.", bundle: bundle, comment: "Hint of the weekly photo prompt Shadows.")),
             PromptTheme(
-                id: "red", title: String(localized: "Red", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "red", title: String(localized: "Red", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "One spot of red in a quiet picture.", bundle: .module, comment: "Hint of the weekly photo prompt Red.")),
+                    localized: "One spot of red in a quiet picture.", bundle: bundle, comment: "Hint of the weekly photo prompt Red.")),
             PromptTheme(
-                id: "close-up", title: String(localized: "Close-Up", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "close-up", title: String(localized: "Close-Up", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Get closer than feels right.", bundle: .module, comment: "Hint of the weekly photo prompt Close-Up.")),
+                    localized: "Get closer than feels right.", bundle: bundle, comment: "Hint of the weekly photo prompt Close-Up.")),
             PromptTheme(
                 id: "through-a-window",
-                title: String(localized: "Through a Window", bundle: .module, comment: "Weekly photo prompt theme."),
+                title: String(localized: "Through a Window", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Inside looking out, or outside looking in.", bundle: .module,
+                    localized: "Inside looking out, or outside looking in.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Through a Window.")),
             PromptTheme(
-                id: "patterns", title: String(localized: "Patterns", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "patterns", title: String(localized: "Patterns", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Tiles, leaves, bricks, a crowd.", bundle: .module, comment: "Hint of the weekly photo prompt Patterns.")),
+                    localized: "Tiles, leaves, bricks, a crowd.", bundle: bundle, comment: "Hint of the weekly photo prompt Patterns.")),
             PromptTheme(
-                id: "a-small-joy", title: String(localized: "A Small Joy", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "a-small-joy", title: String(localized: "A Small Joy", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Whatever made you smile today.", bundle: .module, comment: "Hint of the weekly photo prompt A Small Joy.")),
+                    localized: "Whatever made you smile today.", bundle: bundle, comment: "Hint of the weekly photo prompt A Small Joy.")),
             PromptTheme(
-                id: "green", title: String(localized: "Green", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "green", title: String(localized: "Green", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Moss, a leaf, a traffic light.", bundle: .module, comment: "Hint of the weekly photo prompt Green.")),
+                    localized: "Moss, a leaf, a traffic light.", bundle: bundle, comment: "Hint of the weekly photo prompt Green.")),
             PromptTheme(
-                id: "symmetry", title: String(localized: "Symmetry", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "symmetry", title: String(localized: "Symmetry", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Find the middle and stand in it.", bundle: .module, comment: "Hint of the weekly photo prompt Symmetry.")),
+                    localized: "Find the middle and stand in it.", bundle: bundle, comment: "Hint of the weekly photo prompt Symmetry.")),
             PromptTheme(
-                id: "home", title: String(localized: "Home", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "home", title: String(localized: "Home", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "A corner of home you never photograph.", bundle: .module, comment: "Hint of the weekly photo prompt Home.")),
+                    localized: "A corner of home you never photograph.", bundle: bundle, comment: "Hint of the weekly photo prompt Home.")),
             PromptTheme(
-                id: "motion", title: String(localized: "Motion", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "motion", title: String(localized: "Motion", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Something moving — sharp or blurred.", bundle: .module, comment: "Hint of the weekly photo prompt Motion.")),
+                    localized: "Something moving — sharp or blurred.", bundle: bundle, comment: "Hint of the weekly photo prompt Motion.")),
             PromptTheme(
-                id: "textures", title: String(localized: "Textures", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "textures", title: String(localized: "Textures", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Bark, wool, rust, bread crust.", bundle: .module, comment: "Hint of the weekly photo prompt Textures.")),
+                    localized: "Bark, wool, rust, bread crust.", bundle: bundle, comment: "Hint of the weekly photo prompt Textures.")),
             PromptTheme(
-                id: "yellow", title: String(localized: "Yellow", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "yellow", title: String(localized: "Yellow", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Lemons, lines on the road, a raincoat.", bundle: .module, comment: "Hint of the weekly photo prompt Yellow."
+                    localized: "Lemons, lines on the road, a raincoat.", bundle: bundle, comment: "Hint of the weekly photo prompt Yellow."
                 )),
             PromptTheme(
-                id: "look-up", title: String(localized: "Look Up", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "look-up", title: String(localized: "Look Up", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Ceilings, treetops, sky between buildings.", bundle: .module,
+                    localized: "Ceilings, treetops, sky between buildings.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Look Up.")),
             PromptTheme(
-                id: "something-old", title: String(localized: "Something Old", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "something-old", title: String(localized: "Something Old", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Worn, faded, loved for years.", bundle: .module, comment: "Hint of the weekly photo prompt Something Old.")),
+                    localized: "Worn, faded, loved for years.", bundle: bundle, comment: "Hint of the weekly photo prompt Something Old.")),
             PromptTheme(
-                id: "silhouettes", title: String(localized: "Silhouettes", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "silhouettes", title: String(localized: "Silhouettes", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Put the light behind it.", bundle: .module, comment: "Hint of the weekly photo prompt Silhouettes.")),
+                    localized: "Put the light behind it.", bundle: bundle, comment: "Hint of the weekly photo prompt Silhouettes.")),
             PromptTheme(
-                id: "street-life", title: String(localized: "Street Life", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "street-life", title: String(localized: "Street Life", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Your street, ten minutes, no plan.", bundle: .module,
+                    localized: "Your street, ten minutes, no plan.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Street Life.")),
             PromptTheme(
-                id: "circles", title: String(localized: "Circles", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "circles", title: String(localized: "Circles", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Wheels, plates, clocks, the moon.", bundle: .module, comment: "Hint of the weekly photo prompt Circles.")),
+                    localized: "Wheels, plates, clocks, the moon.", bundle: bundle, comment: "Hint of the weekly photo prompt Circles.")),
             PromptTheme(
-                id: "water", title: String(localized: "Water", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "water", title: String(localized: "Water", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "A river, a glass, rain on the window.", bundle: .module, comment: "Hint of the weekly photo prompt Water.")),
+                    localized: "A river, a glass, rain on the window.", bundle: bundle, comment: "Hint of the weekly photo prompt Water.")),
             PromptTheme(
                 id: "the-view-from-here",
-                title: String(localized: "The View From Here", bundle: .module, comment: "Weekly photo prompt theme."),
+                title: String(localized: "The View From Here", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Exactly what you see right now.", bundle: .module,
+                    localized: "Exactly what you see right now.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt The View From Here.")),
             PromptTheme(
-                id: "orange", title: String(localized: "Orange", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "orange", title: String(localized: "Orange", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Sunsets, fruit, safety vests.", bundle: .module, comment: "Hint of the weekly photo prompt Orange.")),
+                    localized: "Sunsets, fruit, safety vests.", bundle: bundle, comment: "Hint of the weekly photo prompt Orange.")),
             PromptTheme(
-                id: "stairs", title: String(localized: "Stairs", bundle: .module, comment: "Weekly photo prompt theme."),
-                hint: String(localized: "Up, down, spiral, steep.", bundle: .module, comment: "Hint of the weekly photo prompt Stairs.")),
+                id: "stairs", title: String(localized: "Stairs", bundle: bundle, comment: "Weekly photo prompt theme."),
+                hint: String(localized: "Up, down, spiral, steep.", bundle: bundle, comment: "Hint of the weekly photo prompt Stairs.")),
             PromptTheme(
-                id: "breakfast", title: String(localized: "Breakfast", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "breakfast", title: String(localized: "Breakfast", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "The first meal, before it's gone.", bundle: .module, comment: "Hint of the weekly photo prompt Breakfast.")),
+                    localized: "The first meal, before it's gone.", bundle: bundle, comment: "Hint of the weekly photo prompt Breakfast.")),
             PromptTheme(
-                id: "leading-lines", title: String(localized: "Leading Lines", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "leading-lines", title: String(localized: "Leading Lines", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Roads, rails, fences that pull the eye in.", bundle: .module,
+                    localized: "Roads, rails, fences that pull the eye in.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Leading Lines.")),
             PromptTheme(
-                id: "tiny-things", title: String(localized: "Tiny Things", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "tiny-things", title: String(localized: "Tiny Things", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Something smaller than your thumb.", bundle: .module,
+                    localized: "Something smaller than your thumb.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Tiny Things.")),
             PromptTheme(
-                id: "black-and-white", title: String(localized: "Black and White", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "black-and-white", title: String(localized: "Black and White", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Look for light and shape, not colour.", bundle: .module,
+                    localized: "Look for light and shape, not colour.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Black and White.")),
             PromptTheme(
-                id: "signs", title: String(localized: "Signs and Letters", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "signs", title: String(localized: "Signs and Letters", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Words in the wild.", bundle: .module, comment: "Hint of the weekly photo prompt Signs and Letters.")),
+                    localized: "Words in the wild.", bundle: bundle, comment: "Hint of the weekly photo prompt Signs and Letters.")),
             PromptTheme(
-                id: "sky", title: String(localized: "Sky", bundle: .module, comment: "Weekly photo prompt theme."),
-                hint: String(localized: "The same sky, twice a day.", bundle: .module, comment: "Hint of the weekly photo prompt Sky.")),
+                id: "sky", title: String(localized: "Sky", bundle: bundle, comment: "Weekly photo prompt theme."),
+                hint: String(localized: "The same sky, twice a day.", bundle: bundle, comment: "Hint of the weekly photo prompt Sky.")),
             PromptTheme(
-                id: "from-above", title: String(localized: "From Above", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "from-above", title: String(localized: "From Above", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Hold the camera straight down.", bundle: .module, comment: "Hint of the weekly photo prompt From Above.")),
+                    localized: "Hold the camera straight down.", bundle: bundle, comment: "Hint of the weekly photo prompt From Above.")),
             PromptTheme(
-                id: "flowers", title: String(localized: "Flowers", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "flowers", title: String(localized: "Flowers", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "In a vase, a garden, a crack in the pavement.", bundle: .module,
+                    localized: "In a vase, a garden, a crack in the pavement.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Flowers.")),
             PromptTheme(
-                id: "night", title: String(localized: "After Dark", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "night", title: String(localized: "After Dark", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Lamps, windows, the glow of a screen.", bundle: .module,
+                    localized: "Lamps, windows, the glow of a screen.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt After Dark.")),
             PromptTheme(
-                id: "something-new", title: String(localized: "Something New", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "something-new", title: String(localized: "Something New", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "A first time, a new thing, a fresh start.", bundle: .module,
+                    localized: "A first time, a new thing, a fresh start.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Something New.")),
             PromptTheme(
                 id: "frame-in-a-frame",
-                title: String(localized: "Frame in a Frame", bundle: .module, comment: "Weekly photo prompt theme."),
+                title: String(localized: "Frame in a Frame", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "An arch, a doorway, branches around the view.", bundle: .module,
+                    localized: "An arch, a doorway, branches around the view.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Frame in a Frame.")),
             PromptTheme(
-                id: "animals", title: String(localized: "Animals", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "animals", title: String(localized: "Animals", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Pets, birds, a snail on the path.", bundle: .module, comment: "Hint of the weekly photo prompt Animals.")),
+                    localized: "Pets, birds, a snail on the path.", bundle: bundle, comment: "Hint of the weekly photo prompt Animals.")),
             PromptTheme(
-                id: "pink", title: String(localized: "Pink", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "pink", title: String(localized: "Pink", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Blossoms, candy, a sunset's last minutes.", bundle: .module,
+                    localized: "Blossoms, candy, a sunset's last minutes.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Pink.")),
             PromptTheme(
-                id: "wheels", title: String(localized: "Wheels", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "wheels", title: String(localized: "Wheels", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Bikes, buses, a pram, a skateboard.", bundle: .module, comment: "Hint of the weekly photo prompt Wheels.")),
+                    localized: "Bikes, buses, a pram, a skateboard.", bundle: bundle, comment: "Hint of the weekly photo prompt Wheels.")),
             PromptTheme(
-                id: "contrast", title: String(localized: "Contrast", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "contrast", title: String(localized: "Contrast", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Light against dark, old against new.", bundle: .module, comment: "Hint of the weekly photo prompt Contrast."
+                    localized: "Light against dark, old against new.", bundle: bundle, comment: "Hint of the weekly photo prompt Contrast."
                 )),
             PromptTheme(
-                id: "self-portrait", title: String(localized: "Self-Portrait", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "self-portrait", title: String(localized: "Self-Portrait", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "You, without your face if you like.", bundle: .module,
+                    localized: "You, without your face if you like.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Self-Portrait.")),
             PromptTheme(
-                id: "books", title: String(localized: "Books", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "books", title: String(localized: "Books", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "On a shelf, in a hand, in a pile.", bundle: .module, comment: "Hint of the weekly photo prompt Books.")),
+                    localized: "On a shelf, in a hand, in a pile.", bundle: bundle, comment: "Hint of the weekly photo prompt Books.")),
             PromptTheme(
-                id: "golden-hour", title: String(localized: "Golden Hour", bundle: .module, comment: "Weekly photo prompt theme."),
-                hint: String(localized: "The hour before sunset.", bundle: .module, comment: "Hint of the weekly photo prompt Golden Hour.")
+                id: "golden-hour", title: String(localized: "Golden Hour", bundle: bundle, comment: "Weekly photo prompt theme."),
+                hint: String(localized: "The hour before sunset.", bundle: bundle, comment: "Hint of the weekly photo prompt Golden Hour.")
             ),
             PromptTheme(
-                id: "curves", title: String(localized: "Curves", bundle: .module, comment: "Weekly photo prompt theme."),
-                hint: String(localized: "Nothing straight this week.", bundle: .module, comment: "Hint of the weekly photo prompt Curves.")),
+                id: "curves", title: String(localized: "Curves", bundle: bundle, comment: "Weekly photo prompt theme."),
+                hint: String(localized: "Nothing straight this week.", bundle: bundle, comment: "Hint of the weekly photo prompt Curves.")),
             PromptTheme(
-                id: "weather", title: String(localized: "Weather", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "weather", title: String(localized: "Weather", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Whatever it's doing out there.", bundle: .module, comment: "Hint of the weekly photo prompt Weather.")),
+                    localized: "Whatever it's doing out there.", bundle: bundle, comment: "Hint of the weekly photo prompt Weather.")),
             PromptTheme(
-                id: "numbers", title: String(localized: "Numbers", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "numbers", title: String(localized: "Numbers", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "House numbers, clocks, price tags.", bundle: .module, comment: "Hint of the weekly photo prompt Numbers.")),
+                    localized: "House numbers, clocks, price tags.", bundle: bundle, comment: "Hint of the weekly photo prompt Numbers.")),
             PromptTheme(
-                id: "white", title: String(localized: "White", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "white", title: String(localized: "White", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Snow, paper, steam, a quiet wall.", bundle: .module, comment: "Hint of the weekly photo prompt White.")),
+                    localized: "Snow, paper, steam, a quiet wall.", bundle: bundle, comment: "Hint of the weekly photo prompt White.")),
             PromptTheme(
-                id: "music", title: String(localized: "Music", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "music", title: String(localized: "Music", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Instruments, headphones, someone singing.", bundle: .module,
+                    localized: "Instruments, headphones, someone singing.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Music.")),
             PromptTheme(
-                id: "minimal", title: String(localized: "Less Is More", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "minimal", title: String(localized: "Less Is More", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "One subject, lots of empty space.", bundle: .module,
+                    localized: "One subject, lots of empty space.", bundle: bundle,
                     comment: "Hint of the weekly photo prompt Less Is More.")),
             PromptTheme(
-                id: "together", title: String(localized: "Together", bundle: .module, comment: "Weekly photo prompt theme."),
+                id: "together", title: String(localized: "Together", bundle: bundle, comment: "Weekly photo prompt theme."),
                 hint: String(
-                    localized: "Two or more of anything — or anyone.", bundle: .module, comment: "Hint of the weekly photo prompt Together."
+                    localized: "Two or more of anything — or anyone.", bundle: bundle, comment: "Hint of the weekly photo prompt Together."
                 )),
         ]
     }

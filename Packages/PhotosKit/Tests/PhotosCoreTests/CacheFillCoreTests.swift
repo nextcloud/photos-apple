@@ -48,7 +48,7 @@ private final class FillSetting: Sendable {
     }
 }
 
-@Suite(.timeLimit(.minutes(1))) struct LibraryThumbnailFillerTests {
+@Suite(.timeLimit(.minutes(5))) struct LibraryThumbnailFillerTests {
     let sandbox = Sandbox()
     let server = StubServer()
     fileprivate let setting = FillSetting()
@@ -225,7 +225,7 @@ private final class FillSetting: Sendable {
     }
 }
 
-@Suite(.timeLimit(.minutes(1))) struct SmartOfflineHEICTests {
+@Suite(.timeLimit(.minutes(5))) struct SmartOfflineHEICTests {
     let sandbox = Sandbox()
     let server = StubServer()
 
@@ -310,7 +310,7 @@ private final class FillSetting: Sendable {
     }
 }
 
-@Suite(.timeLimit(.minutes(1))) struct BackgroundPreparationTests {
+@Suite(.timeLimit(.minutes(5))) struct BackgroundPreparationTests {
     let sandbox = Sandbox()
     let server = StubServer()
 

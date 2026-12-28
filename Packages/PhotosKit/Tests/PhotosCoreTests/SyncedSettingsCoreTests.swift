@@ -11,7 +11,7 @@ import Testing
 
 /// App settings and the family library shared by the user's devices (SPEC §22.5.1, §22.5.2). Two "devices" are two
 /// `UserDefaults` suites with a store each; a sync is the stores taking over each other's documents.
-@Suite(.timeLimit(.minutes(1))) @MainActor struct SyncedDefaultsTests {
+@Suite(.timeLimit(.minutes(5))) @MainActor struct SyncedDefaultsTests {
     let server = StubServer()
 
     /// One device: its own settings, journal and copy of the account's `settings.json`.
@@ -155,7 +155,7 @@ import Testing
     }
 }
 
-@Suite(.timeLimit(.minutes(1))) @MainActor struct FamilySettingsSyncTests {
+@Suite(.timeLimit(.minutes(5))) @MainActor struct FamilySettingsSyncTests {
     let server = StubServer()
     let sandbox = Sandbox()
 

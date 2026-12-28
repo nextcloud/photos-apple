@@ -4,6 +4,24 @@
     "%lld years ago" : {
       "comment" : "Complication: how long ago the photo was taken; plural variations.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vor %lld Jahr"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vor %lld Jahren"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -25,10 +43,26 @@
       }
     },
     "A photo from this day in earlier years or one of your favourites." : {
-      "comment" : "Complication: description in the face editor."
+      "comment" : "Complication: description in the face editor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Foto von diesem Tag in früheren Jahren oder einer deiner Favoriten."
+          }
+        }
+      }
     },
     "Photo of the Day" : {
-      "comment" : "Complication: name in the face editor.\nComplication: title."
+      "comment" : "Complication: name in the face editor.\nComplication: title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto des Tages"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

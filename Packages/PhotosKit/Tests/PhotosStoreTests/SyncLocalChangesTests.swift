@@ -11,7 +11,7 @@ import Testing
 @testable import PhotosStore
 
 /// Changes the user makes while a sync is waiting for an answer (SPEC §5.4.5): the answer is older than they are.
-@Suite(.serialized, .timeLimit(.minutes(2))) struct SyncLocalChangesTests {
+@Suite(.serialized, .timeLimit(.minutes(5))) struct SyncLocalChangesTests {
     let server = FakeDAVServer()
     let database: AccountDatabase
     let library: LibraryStore

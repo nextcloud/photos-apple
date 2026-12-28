@@ -2,17 +2,59 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ left" : {
-      "comment" : "Backup Live Activity: the size of what is still to upload, e.g. “1.2 GB left”."
+      "comment" : "Backup Live Activity: the size of what is still to upload, e.g. “1.2 GB left”.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch %@"
+          }
+        }
+      }
     },
     "%@ shared the album with you." : {
-      "comment" : "Notification body; the title is the album's title. %@ is the display name of the owner."
+      "comment" : "Notification body; the title is the album's title. %@ is the display name of the owner.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat das Album mit dir geteilt."
+          }
+        }
+      }
     },
     "%@'s birthday" : {
-      "comment" : "Title of the birthday reminder notification."
+      "comment" : "Title of the birthday reminder notification.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geburtstag von %@"
+          }
+        }
+      }
     },
     "%lld changes that wait for the server were kept." : {
       "comment" : "Alert after the damaged local database was replaced: edits not uploaded yet. Plural variations.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Änderung, die auf den Server wartet, wurde behalten."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Änderungen, die auf den Server warten, wurden behalten."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -36,6 +78,54 @@
     "%lld items were backed up, %lld are still waiting." : {
       "comment" : "Result of a backup run that ended before everything was uploaded, spoken or shown by the \"Back up now\" shortcut. Both numbers have plural forms.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@uploaded@, %#@remaining@."
+          },
+          "substitutions" : {
+            "uploaded" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Objekt wurde gesichert"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Objekte wurden gesichert"
+                    }
+                  }
+                }
+              }
+            },
+            "remaining" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wartet noch"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg warten noch"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -89,6 +179,24 @@
     "%lld items you shared to Nextcloud Photos could not be uploaded. Share them again to try once more." : {
       "comment" : "Text of a notification: %lld is the number of shared items that could not be uploaded after the share sheet was closed.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Objekt, das du mit Nextcloud Photos geteilt hast, konnte nicht hochgeladen werden. Teile es noch einmal, um es erneut zu versuchen."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Objekte, die du mit Nextcloud Photos geteilt hast, konnten nicht hochgeladen werden. Teile sie noch einmal, um es erneut zu versuchen."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -112,6 +220,24 @@
     "%lld left" : {
       "comment" : "Backup Live Activity: number of photos and videos still to upload. Plural variations in the catalog.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Noch %lld Objekt"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Noch %lld Objekte"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -135,6 +261,24 @@
     "%lld new photos" : {
       "comment" : "Notification body about a shared album (its title is the title): how many photos others added.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld neues Foto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld neue Fotos"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -158,6 +302,24 @@
     "%lld not uploaded" : {
       "comment" : "Backup Live Activity: the pass ended, but this many items failed. Plural variations in the catalog.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Objekt nicht hochgeladen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Objekte nicht hochgeladen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -181,6 +343,24 @@
     "%lld uploaded" : {
       "comment" : "Backup Live Activity: how many photos and videos the finished pass uploaded. Plural variations in the catalog.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Objekt hochgeladen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Objekte hochgeladen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -202,44 +382,158 @@
       }
     },
     "A birthday today" : {
-      "comment" : "Birthday reminder while app lock is on."
+      "comment" : "Birthday reminder while app lock is on.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute ist ein Geburtstag"
+          }
+        }
+      }
     },
     "A photo from your library is waiting for you." : {
-      "comment" : "Body of the daily photo notification while app lock is on: no photo, date or place is shown."
+      "comment" : "Body of the daily photo notification while app lock is on: no photo, date or place is shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Foto aus deiner Mediathek wartet auf dich."
+          }
+        }
+      }
     },
     "Add to Album" : {
-      "comment" : "Edit › Undo Add to Album (the undo action's name)."
+      "comment" : "Edit › Undo Add to Album (the undo action's name).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Album hinzufügen"
+          }
+        }
+      }
     },
     "Add to Favorites" : {
-      "comment" : "Name of an action in Edit › Undo / Redo on the Mac and iPad (shown as \"Undo Add to Favorites\"): photos were marked as favourites. Title-style capitalisation as in the menu bar."
+      "comment" : "Name of an action in Edit › Undo / Redo on the Mac and iPad (shown as \"Undo Add to Favorites\"): photos were marked as favourites. Title-style capitalisation as in the menu bar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Favoriten hinzufügen"
+          }
+        }
+      }
     },
     "Album" : {
-      "comment" : "Spotlight: kind of a result that is an album."
+      "comment" : "Spotlight: kind of a result that is an album.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album"
+          }
+        }
+      }
     },
     "An album was shared with you." : {
-      "comment" : "Notification body; the title is the album's title."
+      "comment" : "Notification body; the title is the album's title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Album wurde mit dir geteilt."
+          }
+        }
+      }
     },
     "Another file in the folder already has this name." : {
-      "comment" : "Batch rename: why a photo was not renamed."
+      "comment" : "Batch rename: why a photo was not renamed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine andere Datei im Ordner hat bereits diesen Namen."
+          }
+        }
+      }
     },
     "Apple TV asked to log in to another server than the one chosen. Nothing was opened." : {
-      "comment" : "TV set-up: the TV sent a login page of another server; the phone refused it."
+      "comment" : "TV set-up: the TV sent a login page of another server; the phone refused it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple TV wollte sich bei einem anderen Server als dem gewählten anmelden. Es wurde nichts geöffnet."
+          }
+        }
+      }
     },
     "Archive" : {
-      "comment" : "Name of an action in Edit › Undo / Redo (shown as \"Undo Archive\"): photos were moved to the archive. A verb."
+      "comment" : "Name of an action in Edit › Undo / Redo (shown as \"Undo Archive\"): photos were moved to the archive. A verb.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivieren"
+          }
+        }
+      }
     },
     "Backed up" : {
-      "comment" : "Backup Live Activity and widget: everything is on the server."
+      "comment" : "Backup Live Activity and widget: everything is on the server.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesichert"
+          }
+        }
+      }
     },
     "Backing up photos to Nextcloud" : {
-      "comment" : "Title of the system's progress panel (Live Activity) while a backup the user started runs in the background."
+      "comment" : "Title of the system's progress panel (Live Activity) while a backup the user started runs in the background.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos werden in Nextcloud gesichert"
+          }
+        }
+      }
     },
     "Backup failed: %@" : {
-      "comment" : "Result of a backup run that failed. %@ is the error message."
+      "comment" : "Result of a backup run that failed. %@ is the error message.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung fehlgeschlagen: %@"
+          }
+        }
+      }
     },
     "Backup finished, but %lld items could not be uploaded." : {
       "comment" : "Result of a backup run where some photos or videos failed to upload. %lld is their number.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sicherung abgeschlossen, aber %lld Objekt konnte nicht hochgeladen werden."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sicherung abgeschlossen, aber %lld Objekte konnten nicht hochgeladen werden."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -261,11 +555,37 @@
       }
     },
     "Backup finished." : {
-      "comment" : "Result of a backup run that uploaded everything."
+      "comment" : "Result of a backup run that uploaded everything.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung abgeschlossen."
+          }
+        }
+      }
     },
     "Backup finished. %lld items that are only in iCloud were not backed up, because downloading from iCloud is turned off." : {
       "comment" : "Result of a backup run (\"Back up now\" shortcut, background backup) when everything was uploaded except photos whose originals are only in iCloud. %lld is their number. \"Download originals from iCloud\" is an option on the Backup screen.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sicherung abgeschlossen. %lld Objekt, das nur in iCloud ist, wurde nicht gesichert, weil das Laden aus iCloud ausgeschaltet ist."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sicherung abgeschlossen. %lld Objekte, die nur in iCloud sind, wurden nicht gesichert, weil das Laden aus iCloud ausgeschaltet ist."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -287,14 +607,36 @@
       }
     },
     "Backup is not turned on in Nextcloud Photos." : {
-      "comment" : "Result of the \"Back up now\" shortcut when backup is turned off in the app. \"Nextcloud Photos\" is the app's name."
+      "comment" : "Result of the \"Back up now\" shortcut when backup is turned off in the app. \"Nextcloud Photos\" is the app's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sicherung ist in Nextcloud Photos nicht eingeschaltet."
+          }
+        }
+      }
     },
     "Backup is paused: %@" : {
-      "comment" : "Result of a backup run that is waiting. %@ is the reason, a sentence fragment such as \"Waiting for Wi-Fi\"."
+      "comment" : "Result of a backup run that is waiting. %@ is the reason, a sentence fragment such as \"Waiting for Wi-Fi\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung ist pausiert: %@"
+          }
+        }
+      }
     },
     "Backup is paused: log in to %@ on %@ again." : {
       "comment" : "Result of a backup run when the account's login expired. The first %@ is the account's name, the second the server's host name.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung ist pausiert: Melde dich als %1$@ auf %2$@ erneut an."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -304,74 +646,268 @@
       }
     },
     "Backup paused" : {
-      "comment" : "Backup Live Activity and widget: title while it waits."
+      "comment" : "Backup Live Activity and widget: title while it waits.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung pausiert"
+          }
+        }
+      }
     },
     "Backup stopped" : {
-      "comment" : "Backup Live Activity and widget: the user has to fix something."
+      "comment" : "Backup Live Activity and widget: the user has to fix something.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung angehalten"
+          }
+        }
+      }
     },
     "Backup stopped: free up space on this Mac." : {
-      "comment" : "Result of a backup run on the Mac that stopped because the disk is full (each photo is copied before it is uploaded)."
+      "comment" : "Result of a backup run on the Mac that stopped because the disk is full (each photo is copied before it is uploaded).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung angehalten: Gib auf diesem Mac Speicherplatz frei."
+          }
+        }
+      }
     },
     "Backup stopped: free up space on this device." : {
-      "comment" : "Result of a backup run on iPhone or iPad that stopped because the device storage is full (each photo is copied before it is uploaded)."
+      "comment" : "Result of a backup run on iPhone or iPad that stopped because the device storage is full (each photo is copied before it is uploaded).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung angehalten: Gib auf diesem Gerät Speicherplatz frei."
+          }
+        }
+      }
     },
     "Backup stopped: log in to your Nextcloud again." : {
-      "comment" : "Result of a backup run that stopped because the login is no longer valid."
+      "comment" : "Result of a backup run that stopped because the login is no longer valid.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung angehalten: Melde dich erneut bei deiner Nextcloud an."
+          }
+        }
+      }
     },
     "Backup stopped: the connection to your Nextcloud is not trusted." : {
-      "comment" : "Result of a backup run that stopped because the server's certificate is not trusted."
+      "comment" : "Result of a backup run that stopped because the server's certificate is not trusted.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung angehalten: Der Verbindung zu deiner Nextcloud wird nicht vertraut."
+          }
+        }
+      }
     },
     "Backup stopped: the server does not allow uploads to the backup folder." : {
-      "comment" : "Result of a backup run that stopped because the server refused the upload (no permission)."
+      "comment" : "Result of a backup run that stopped because the server refused the upload (no permission).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung angehalten: Der Server erlaubt kein Hochladen in den Sicherungsordner."
+          }
+        }
+      }
     },
     "Backup stopped: your Nextcloud storage is full." : {
-      "comment" : "Result of a backup run that stopped because the user's storage quota on the server is used up."
+      "comment" : "Result of a backup run that stopped because the user's storage quota on the server is used up.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung angehalten: Dein Nextcloud-Speicher ist voll."
+          }
+        }
+      }
     },
     "Backup was interrupted. It continues the next time Nextcloud Photos is running." : {
-      "comment" : "Result of a backup run that the system ended early. \"Nextcloud Photos\" is the app's name."
+      "comment" : "Result of a backup run that the system ended early. \"Nextcloud Photos\" is the app's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sicherung wurde unterbrochen. Sie geht weiter, wenn Nextcloud Photos das nächste Mal läuft."
+          }
+        }
+      }
     },
     "Cancelled" : {
-      "comment" : "Status of an upload or download that the user cancelled, in the list of transfers."
+      "comment" : "Status of an upload or download that the user cancelled, in the list of transfers.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgebrochen"
+          }
+        }
+      }
     },
     "Changed on the server in the meantime. Try again after the next sync." : {
-      "comment" : "Batch fixes: why a photo was not changed (newer version on the server)."
+      "comment" : "Batch fixes: why a photo was not changed (newer version on the server).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inzwischen auf dem Server geändert. Versuche es nach der nächsten Synchronisierung erneut."
+          }
+        }
+      }
     },
     "Checking your Nextcloud… %lld of %lld" : {
-      "comment" : "Subtitle of the system's backup progress panel while the app compares the device's photos with the server."
+      "comment" : "Subtitle of the system's backup progress panel while the app compares the device's photos with the server.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Nextcloud wird geprüft … %lld von %lld"
+          }
+        }
+      }
     },
     "Connect to your server once to start rating: the app creates the tags for ratings and flags there." : {
-      "comment" : "Culling error: the rating tags must be created on the server, which cannot be reached."
+      "comment" : "Culling error: the rating tags must be created on the server, which cannot be reached.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde dich einmal mit deinem Server, um mit dem Bewerten zu beginnen: Die App erstellt dort die Schlagwörter für Bewertungen und Markierungen."
+          }
+        }
+      }
     },
     "Continues when Nextcloud Photos runs again" : {
-      "comment" : "Backup Live Activity and widget: the system stopped the backup in the background; it goes on later."
+      "comment" : "Backup Live Activity and widget: the system stopped the backup in the background; it goes on later.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geht weiter, wenn Nextcloud Photos wieder läuft"
+          }
+        }
+      }
     },
     "Delete" : {
-      "comment" : "Name of an action in Edit › Undo / Redo (shown as \"Undo Delete\"): photos were moved to the server's trash bin. A verb."
+      "comment" : "Name of an action in Edit › Undo / Redo (shown as \"Undo Delete\"): photos were moved to the server's trash bin. A verb.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        }
+      }
     },
     "Edit" : {
-      "comment" : "Edit › Undo Edit: the undo action's name for a photo edited in the editor."
+      "comment" : "Edit › Undo Edit: the undo action's name for a photo edited in the editor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearbeiten"
+          }
+        }
+      }
     },
     "From your favorites · %@" : {
-      "comment" : "Daily photo notification when the photo is a favourite: the argument is its month and year, e.g. June 2019."
+      "comment" : "Daily photo notification when the photo is a favourite: the argument is its month and year, e.g. June 2019.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus deinen Favoriten · %@"
+          }
+        }
+      }
     },
     "It's %@'s birthday today. Look back at their birthdays and send a photo?" : {
-      "comment" : "Body of the birthday reminder notification, on the day."
+      "comment" : "Body of the birthday reminder notification, on the day.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat heute Geburtstag. Lust auf einen Blick zurück auf vergangene Geburtstage und ein Foto als Gruß?"
+          }
+        }
+      }
     },
     "Log in to Nextcloud Photos on your iPhone first." : {
-      "comment" : "TV set-up: the phone the user picked has no account in the app."
+      "comment" : "TV set-up: the phone the user picked has no account in the app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich zuerst auf deinem iPhone in Nextcloud Photos an."
+          }
+        }
+      }
     },
     "Log in to back up your photos." : {
-      "comment" : "Result of the \"Back up now\" shortcut when no account is logged in."
+      "comment" : "Result of the \"Back up now\" shortcut when no account is logged in.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich an, um deine Fotos zu sichern."
+          }
+        }
+      }
     },
     "Looking for new photos…" : {
-      "comment" : "Subtitle of the system's backup progress panel before the uploads start."
+      "comment" : "Subtitle of the system's backup progress panel before the uploads start.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Fotos werden gesucht …"
+          }
+        }
+      }
     },
     "Nextcloud Photos has no access to your photos." : {
-      "comment" : "Result of a backup run when the user has not allowed the app to read the device's photo library. \"Nextcloud Photos\" is the app's name."
+      "comment" : "Result of a backup run when the user has not allowed the app to read the device's photo library. \"Nextcloud Photos\" is the app's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud Photos hat keinen Zugriff auf deine Fotos."
+          }
+        }
+      }
     },
     "On this day %lld years ago" : {
       "comment" : "Daily photo notification: the photo was taken on this day N years ago. Plural variations in the catalog.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "An diesem Tag vor %lld Jahr"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "An diesem Tag vor %lld Jahren"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -393,104 +929,378 @@
       }
     },
     "Only the photos you selected for Nextcloud Photos are backed up." : {
-      "comment" : "Added to the result of a backup run when the user gave the app access to selected photos only (limited Photos access). \"Nextcloud Photos\" is the app's name."
+      "comment" : "Added to the result of a backup run when the user gave the app access to selected photos only (limited Photos access). \"Nextcloud Photos\" is the app's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur die Fotos, die du für Nextcloud Photos ausgewählt hast, werden gesichert."
+          }
+        }
+      }
     },
     "Only your own photos can be added to an album." : {
-      "comment" : "Error when saving a memory as an album: none of its photos is the user's own (all are in shared folders)."
+      "comment" : "Error when saving a memory as an album: none of its photos is the user's own (all are in shared folders).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur deine eigenen Fotos können zu einem Album hinzugefügt werden."
+          }
+        }
+      }
     },
     "Only your own photos can be shared by link." : {
-      "comment" : "Error message when the user tries to create a share link for photos that someone else shared with them."
+      "comment" : "Error message when the user tries to create a share link for photos that someone else shared with them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur deine eigenen Fotos können per Link geteilt werden."
+          }
+        }
+      }
     },
     "Person" : {
-      "comment" : "Spotlight: kind of a result that is a person."
+      "comment" : "Spotlight: kind of a result that is a person.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Person"
+          }
+        }
+      }
     },
     "Photo of the Day" : {
-      "comment" : "Title of the daily photo notification."
+      "comment" : "Title of the daily photo notification.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto des Tages"
+          }
+        }
+      }
     },
     "Place" : {
-      "comment" : "Spotlight: kind of a result that is a place."
+      "comment" : "Spotlight: kind of a result that is a place.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ort"
+          }
+        }
+      }
     },
     "Postcard" : {
-      "comment" : "Label of the public link of a sent postcard."
+      "comment" : "Label of the public link of a sent postcard.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Postkarte"
+          }
+        }
+      }
     },
     "Postcard to %@" : {
-      "comment" : "Label of the public link of a sent postcard; the argument is the name the card is addressed to."
+      "comment" : "Label of the public link of a sent postcard; the argument is the name the card is addressed to.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Postkarte an %@"
+          }
+        }
+      }
     },
     "Ratings and flags need the Collaborative tags app on your server." : {
-      "comment" : "Culling error: the server has no system tags."
+      "comment" : "Culling error: the server has no system tags.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewertungen und Markierungen brauchen die App „Kollaborative Schlagworte“ auf deinem Server."
+          }
+        }
+      }
     },
     "Rebuild Library" : {
-      "comment" : "Button on the screen that says the library cannot be opened: starts a new local database."
+      "comment" : "Button on the screen that says the library cannot be opened: starts a new local database.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediathek neu aufbauen"
+          }
+        }
+      }
     },
     "Remove from Album" : {
-      "comment" : "Name of an action in Edit › Undo / Redo (shown as \"Undo Remove from Album\"): photos were removed from an album. Title-style capitalisation as in the menu bar."
+      "comment" : "Name of an action in Edit › Undo / Redo (shown as \"Undo Remove from Album\"): photos were removed from an album. Title-style capitalisation as in the menu bar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Album entfernen"
+          }
+        }
+      }
     },
     "Remove from Favorites" : {
-      "comment" : "Name of an action in Edit › Undo / Redo (shown as \"Undo Remove from Favorites\"): photos are no longer favourites. Title-style capitalisation as in the menu bar."
+      "comment" : "Name of an action in Edit › Undo / Redo (shown as \"Undo Remove from Favorites\"): photos are no longer favourites. Title-style capitalisation as in the menu bar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Favoriten entfernen"
+          }
+        }
+      }
     },
     "Revert to Original" : {
-      "comment" : "Edit › Undo Revert to Original: the undo action's name for removing a photo's edits."
+      "comment" : "Edit › Undo Revert to Original: the undo action's name for removing a photo's edits.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zum Original"
+          }
+        }
+      }
     },
     "Rotate" : {
-      "comment" : "Edit › Undo Rotate: the undo action's name for Image › Rotate."
+      "comment" : "Edit › Undo Rotate: the undo action's name for Image › Rotate.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drehen"
+          }
+        }
+      }
     },
     "Shared items were not uploaded" : {
-      "comment" : "Title of a notification: items the user shared to Nextcloud Photos from another app could not be uploaded after the share sheet was closed."
+      "comment" : "Title of a notification: items the user shared to Nextcloud Photos from another app could not be uploaded after the share sheet was closed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geteilte Objekte wurden nicht hochgeladen"
+          }
+        }
+      }
     },
     "Shared on %@" : {
-      "comment" : "Name of the album that is created when the user shares photos with a link. %@ is today's date, e.g. \"Shared on 23 Nov 2026\"."
+      "comment" : "Name of the album that is created when the user shares photos with a link. %@ is today's date, e.g. \"Shared on 23 Nov 2026\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geteilt am %@"
+          }
+        }
+      }
     },
     "Shared with you without permission to change it." : {
-      "comment" : "Batch fixes: why a photo was not changed."
+      "comment" : "Batch fixes: why a photo was not changed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dir geteilt, aber du darfst es nicht ändern."
+          }
+        }
+      }
     },
     "Some of what only this device knew could not be read, such as recent changes or which photos are backed up. The backup compares your photos with the server again." : {
-      "comment" : "Alert after the damaged local database was replaced: part of it was lost."
+      "comment" : "Alert after the damaged local database was replaced: part of it was lost.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einiges, was nur dieses Gerät wusste, konnte nicht gelesen werden, etwa letzte Änderungen oder welche Fotos gesichert sind. Die Sicherung vergleicht deine Fotos erneut mit dem Server."
+          }
+        }
+      }
     },
     "The connection to Apple TV was lost. Try again from Apple TV." : {
-      "comment" : "TV set-up: the local connection between the devices ended."
+      "comment" : "TV set-up: the local connection between the devices ended.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Verbindung zu Apple TV wurde getrennt. Versuche es auf Apple TV erneut."
+          }
+        }
+      }
     },
     "The damaged file is kept on this device until you remove the account." : {
-      "comment" : "Alert after the damaged local database was replaced, last sentence."
+      "comment" : "Alert after the damaged local database was replaced, last sentence.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die beschädigte Datei bleibt auf diesem Gerät, bis du das Konto entfernst."
+          }
+        }
+      }
     },
     "The desktop pictures change while the account they come from is shown in Nextcloud Photos." : {
-      "comment" : "Settings › Desktop Picture: the rotation waits because another account is active."
+      "comment" : "Settings › Desktop Picture: the rotation waits because another account is active.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Schreibtischbilder wechseln nur, solange das Konto, aus dem sie stammen, in Nextcloud Photos angezeigt wird."
+          }
+        }
+      }
     },
     "The iPhone is already setting up another Apple TV." : {
-      "comment" : "TV set-up: a second Apple TV asked while one is being set up."
+      "comment" : "TV set-up: a second Apple TV asked while one is being set up.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das iPhone richtet bereits ein anderes Apple TV ein."
+          }
+        }
+      }
     },
     "The library on this device can’t be reached right now. Your photos on the server are not affected." : {
-      "comment" : "Why the library cannot be opened: its file is locked or in use at the moment."
+      "comment" : "Why the library cannot be opened: its file is locked or in use at the moment.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mediathek auf diesem Gerät ist gerade nicht erreichbar. Deine Fotos auf dem Server sind davon nicht betroffen."
+          }
+        }
+      }
     },
     "The library on this device could not be read. If trying again doesn’t help, rebuild it: it is loaded from the server again. Changes that were not uploaded yet and the record of backed up photos are kept as far as possible. Your photos on the server are not affected." : {
-      "comment" : "Why the library cannot be opened: its database is damaged. The buttons are Try Again and Rebuild Library."
+      "comment" : "Why the library cannot be opened: its database is damaged. The buttons are Try Again and Rebuild Library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mediathek auf diesem Gerät konnte nicht gelesen werden. Wenn ein erneuter Versuch nicht hilft, baue sie neu auf: Sie wird dann wieder vom Server geladen. Noch nicht hochgeladene Änderungen und die Liste der gesicherten Fotos bleiben so weit wie möglich erhalten. Deine Fotos auf dem Server sind davon nicht betroffen."
+          }
+        }
+      }
     },
     "The library on this device was damaged. It is loaded from the server again, where your photos are not affected." : {
-      "comment" : "Alert after the damaged local database was replaced, first sentences."
+      "comment" : "Alert after the damaged local database was replaced, first sentences.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mediathek auf diesem Gerät war beschädigt. Sie wird erneut vom Server geladen; deine Fotos dort sind nicht betroffen."
+          }
+        }
+      }
     },
     "The photo could not be loaded from your Nextcloud." : {
-      "comment" : "Use as Desktop Picture: the photo could not be downloaded."
+      "comment" : "Use as Desktop Picture: the photo could not be downloaded.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Foto konnte nicht aus deiner Nextcloud geladen werden."
+          }
+        }
+      }
     },
     "The set-up was cancelled on Apple TV." : {
-      "comment" : "TV set-up: the TV went back."
+      "comment" : "TV set-up: the TV went back.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einrichtung wurde auf Apple TV abgebrochen."
+          }
+        }
+      }
     },
     "The set-up was cancelled." : {
-      "comment" : "TV set-up: the user cancelled it."
+      "comment" : "TV set-up: the user cancelled it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einrichtung wurde abgebrochen."
+          }
+        }
+      }
     },
     "There are no photos to show. Open the album once, so that its photos are on this Mac." : {
-      "comment" : "Settings › Desktop Picture: the rotation's album or source has no photos (yet)."
+      "comment" : "Settings › Desktop Picture: the rotation's album or source has no photos (yet).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt keine Fotos zum Anzeigen. Öffne das Album einmal, damit seine Fotos auf diesem Mac sind."
+          }
+        }
+      }
     },
     "This device is out of storage. Free up some space, then try again. Your photos on the server are not affected." : {
-      "comment" : "Why the library cannot be opened: the device's storage is full."
+      "comment" : "Why the library cannot be opened: the device's storage is full.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Gerät ist kein Speicherplatz mehr frei. Gib etwas Speicherplatz frei und versuche es dann erneut. Deine Fotos auf dem Server sind davon nicht betroffen."
+          }
+        }
+      }
     },
     "This person is no longer there." : {
-      "comment" : "People on this device: a person that was merged or removed meanwhile."
+      "comment" : "People on this device: a person that was merged or removed meanwhile.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Person gibt es nicht mehr."
+          }
+        }
+      }
     },
     "This server can't change the date or place of this kind of file. Nextcloud 35 or later can." : {
-      "comment" : "Batch fixes: why a video or other file was skipped on servers older than Nextcloud 35."
+      "comment" : "Batch fixes: why a video or other file was skipped on servers older than Nextcloud 35.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Server kann Datum oder Ort bei dieser Art von Datei nicht ändern. Das geht ab Nextcloud 35."
+          }
+        }
+      }
     },
     "This week %lld years ago" : {
       "comment" : "Daily photo notification: the photo was taken around this day N years ago. Plural variations in the catalog.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Diese Woche vor %lld Jahr"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Diese Woche vor %lld Jahren"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -514,6 +1324,12 @@
     "This week: %@. %@" : {
       "comment" : "Body of the weekly photo prompt reminder: the theme, then its hint, e.g. This week: Hands. Hands at work, at rest, holding on.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Woche: %1$@. %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -523,38 +1339,136 @@
       }
     },
     "Try Again" : {
-      "comment" : "Button on the screen that says the library cannot be opened."
+      "comment" : "Button on the screen that says the library cannot be opened.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        }
+      }
     },
     "Unarchive" : {
-      "comment" : "Name of an action in Edit › Undo / Redo (shown as \"Undo Unarchive\"): photos were taken out of the archive and are shown in the library again. A verb."
+      "comment" : "Name of an action in Edit › Undo / Redo (shown as \"Undo Unarchive\"): photos were taken out of the archive and are shown in the library again. A verb.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Archiv entfernen"
+          }
+        }
+      }
     },
     "Update Nextcloud Photos on both devices, then try again." : {
-      "comment" : "TV set-up: the TV and the phone run versions of the app that do not understand each other."
+      "comment" : "TV set-up: the TV and the phone run versions of the app that do not understand each other.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisiere Nextcloud Photos auf beiden Geräten und versuche es dann erneut."
+          }
+        }
+      }
     },
     "Uploading %lld of %lld" : {
-      "comment" : "Subtitle of the system's backup progress panel: the number of the file being uploaded, of all files."
+      "comment" : "Subtitle of the system's backup progress panel: the number of the file being uploaded, of all files.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von %lld wird hochgeladen"
+          }
+        }
+      }
     },
     "Weekly Photo Prompt" : {
-      "comment" : "Title of the weekly photo prompt reminder notification."
+      "comment" : "Title of the weekly photo prompt reminder notification.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotothema der Woche"
+          }
+        }
+      }
     },
     "Your library can’t be opened" : {
-      "comment" : "Title of the screen shown instead of the library when the app's database on this device cannot be opened."
+      "comment" : "Title of the screen shown instead of the library when the app's database on this device cannot be opened.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Mediathek kann nicht geöffnet werden"
+          }
+        }
+      }
     },
     "Your library is being rebuilt" : {
-      "comment" : "Title of the alert after the app's damaged database on this device was replaced."
+      "comment" : "Title of the alert after the app's damaged database on this device was replaced.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Mediathek wird neu aufgebaut"
+          }
+        }
+      }
     },
     "Your login could not be saved in the keychain (error %@)." : {
-      "comment" : "Shown when a login cannot be completed because the app could not store the app password in the system keychain. The placeholder is the system's error number (e.g. -34018), not formatted."
+      "comment" : "Shown when a login cannot be completed because the app could not store the app password in the system keychain. The placeholder is the system's error number (e.g. -34018), not formatted.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Anmeldung konnte nicht im Schlüsselbund gespeichert werden (Fehler %@)."
+          }
+        }
+      }
     },
     "Your organization allows only one account in this app." : {
-      "comment" : "Login refused by the device management: a second account cannot be added."
+      "comment" : "Login refused by the device management: a second account cannot be added.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Organisation erlaubt nur ein Konto in dieser App."
+          }
+        }
+      }
     },
     "Your organization only allows logging in to %@." : {
-      "comment" : "Login refused by the device management. %@ is the server's host name."
+      "comment" : "Login refused by the device management. %@ is the server's host name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Organisation erlaubt nur die Anmeldung bei %@."
+          }
+        }
+      }
     },
     "Your photos are backed up, except %lld photos in bursts that you have not picked." : {
       "comment" : "Result of a backup run: of a burst only the key photo and the picked photos are backed up.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deine Fotos sind gesichert, außer %lld Foto in Serienbildern, das du nicht ausgewählt hast."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deine Fotos sind gesichert, außer %lld Fotos in Serienbildern, die du nicht ausgewählt hast."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -576,10 +1490,26 @@
       }
     },
     "Your photos are backed up." : {
-      "comment" : "Result of a backup run when there was nothing left to upload."
+      "comment" : "Result of a backup run when there was nothing left to upload.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Fotos sind gesichert."
+          }
+        }
+      }
     },
     "Your server only lets administrators create tags. Ask your administrator to create these collaborative tags: %@." : {
-      "comment" : "Culling error. The placeholder is a list of tag names such as ★★★, Pick, Rejected."
+      "comment" : "Culling error. The placeholder is a list of tag names such as ★★★, Pick, Rejected.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf deinem Server darf nur die Administration Schlagwörter erstellen. Bitte sie, diese kollaborativen Schlagwörter zu erstellen: %@."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

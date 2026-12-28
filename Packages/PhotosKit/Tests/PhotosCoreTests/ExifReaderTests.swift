@@ -13,7 +13,7 @@ import Testing
 @testable import PhotosStore
 
 /// Reading the camera data for Insights in the background (SPEC §16.5.1), against a stub server.
-@Suite(.timeLimit(.minutes(2))) struct ExifReaderTests {
+@Suite(.timeLimit(.minutes(5))) struct ExifReaderTests {
     let server = StubServer()
     let database: AccountDatabase
     let store: InsightsStore

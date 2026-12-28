@@ -4,6 +4,24 @@
     "%lld years ago" : {
       "comment" : "Watch: how long ago the photo of the day was taken; plural variations.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vor %lld Jahr"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vor %lld Jahren"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -25,35 +43,113 @@
       }
     },
     "All Photos" : {
-      "comment" : "Watch: the view of the library with own photos and those shared with the user."
+      "comment" : "Watch: the view of the library with own photos and those shared with the user.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Fotos"
+          }
+        }
+      }
     },
     "Favorites" : {
-      "comment" : "Watch: title of the favourites page."
+      "comment" : "Watch: title of the favourites page.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten"
+          }
+        }
+      }
     },
     "My Photos" : {
-      "comment" : "Watch: the view of the library with the user's own photos."
+      "comment" : "Watch: the view of the library with the user's own photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Fotos"
+          }
+        }
+      }
     },
     "Nextcloud Photos is locked on your iPhone." : {
-      "comment" : "Watch: app lock is on in the iPhone app; nothing is shown."
+      "comment" : "Watch: app lock is on in the iPhone app; nothing is shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud Photos ist auf deinem iPhone gesperrt."
+          }
+        }
+      }
     },
     "No photos in My Photos for today." : {
-      "comment" : "Watch: the view My Photos has neither memories nor favourites."
+      "comment" : "Watch: the view My Photos has neither memories nor favourites.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute keine Fotos in „Meine Fotos“."
+          }
+        }
+      }
     },
     "On This Day" : {
-      "comment" : "Watch: title of the page with photos of this day in earlier years."
+      "comment" : "Watch: title of the page with photos of this day in earlier years.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An diesem Tag"
+          }
+        }
+      }
     },
     "Open Nextcloud Photos on your iPhone: today's photos appear here." : {
-      "comment" : "Watch: shown before the iPhone has sent any photos."
+      "comment" : "Watch: shown before the iPhone has sent any photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne Nextcloud Photos auf deinem iPhone: Die Fotos von heute erscheinen dann hier."
+          }
+        }
+      }
     },
     "Photo of the Day" : {
-      "comment" : "Watch: caption of the photo chosen for today."
+      "comment" : "Watch: caption of the photo chosen for today.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto des Tages"
+          }
+        }
+      }
     },
     "Photo, %@" : {
-      "comment" : "Watch: VoiceOver label of a photo; the placeholder is its date."
+      "comment" : "Watch: VoiceOver label of a photo; the placeholder is its date.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto, %@"
+          }
+        }
+      }
     },
     "Photo, %@, %@" : {
       "comment" : "Watch: VoiceOver label of a photo; placeholders: date, place.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto, %1$@, %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -63,25 +159,81 @@
       }
     },
     "Photos Shown" : {
-      "comment" : "Watch: the choice between My Photos and All Photos."
+      "comment" : "Watch: the choice between My Photos and All Photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angezeigte Fotos"
+          }
+        }
+      }
     },
     "Show All Photos" : {
-      "comment" : "Watch: button that asks the iPhone for the view All Photos."
+      "comment" : "Watch: button that asks the iPhone for the view All Photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Alle Fotos“ anzeigen"
+          }
+        }
+      }
     },
     "Switched on your iPhone. The photos are on their way." : {
-      "comment" : "Watch: the iPhone shows the other view, its photos have not arrived."
+      "comment" : "Watch: the iPhone shows the other view, its photos have not arrived.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf deinem iPhone umgeschaltet. Die Fotos sind unterwegs."
+          }
+        }
+      }
     },
     "This also changes the view on your iPhone." : {
-      "comment" : "Watch: explanation under My Photos / All Photos."
+      "comment" : "Watch: explanation under My Photos / All Photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dies ändert auch die Ansicht auf deinem iPhone."
+          }
+        }
+      }
     },
     "Your iPhone didn't answer. The photos here stay as they are." : {
-      "comment" : "Watch: the view was not switched."
+      "comment" : "Watch: the view was not switched.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein iPhone hat nicht geantwortet. Die Fotos hier bleiben, wie sie sind."
+          }
+        }
+      }
     },
     "Your iPhone can't be reached. You can switch when it is nearby." : {
-      "comment" : "Watch: explanation under My Photos / All Photos while the iPhone is not reachable."
+      "comment" : "Watch: explanation under My Photos / All Photos while the iPhone is not reachable.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein iPhone ist nicht erreichbar. Du kannst umschalten, wenn es in der Nähe ist."
+          }
+        }
+      }
     },
     "Your iPhone didn't switch. Open Nextcloud Photos there first." : {
-      "comment" : "Watch: the iPhone refused to switch the view (locked, Guest Mode, logged out)."
+      "comment" : "Watch: the iPhone refused to switch the view (locked, Guest Mode, logged out).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein iPhone hat nicht umgeschaltet. Öffne dort zuerst Nextcloud Photos."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

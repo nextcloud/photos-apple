@@ -148,6 +148,16 @@ let mondayCalendar: Calendar = {
         #expect(prompt.albumName.contains(prompt.theme.title))
         #expect(prompt.albumName != prompt.theme.title)
     }
+
+    /// The album made on a device in one language is found on a device in another: no second album for the same theme.
+    @Test func promptAlbumsAreFoundInEveryLanguage() throws {
+        let theme = try #require(WeeklyPrompts.themes.first { $0.id == "reflections" })
+        let prompt = WeeklyPrompt(theme: theme, week: DateInterval(start: .now, duration: 7 * 86400), index: 0)
+        #expect(prompt.isAlbum(named: prompt.albumName))
+        #expect(prompt.isAlbum(named: "Prompt: Reflections"))
+        #expect(prompt.isAlbum(named: "Thema: Spiegelungen"))
+        #expect(!prompt.isAlbum(named: "Prompt: Hands"))
+    }
 }
 
 @Suite struct FamilySuggestionTests {

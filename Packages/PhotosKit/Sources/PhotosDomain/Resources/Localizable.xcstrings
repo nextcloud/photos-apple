@@ -4,6 +4,12 @@
     "%@ & %@" : {
       "comment" : "Title of a moment of the library: two places of a few days away, e.g. Lisbon & Porto.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ & %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -15,6 +21,12 @@
     "%@ in %@" : {
       "comment" : "Title of a moment of the library: a day away from home. Weekday and place, e.g. Sunday in Lisbon.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ in %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -24,14 +36,36 @@
       }
     },
     "%@ in review" : {
-      "comment" : "Title of the year recap memory, e.g. 2025 in review."
+      "comment" : "Title of the year recap memory, e.g. 2025 in review.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückblick %@"
+          }
+        }
+      }
     },
     "%@ or more" : {
-      "comment" : "A search filter chip: photos rated with at least this many stars, e.g. ★★★ or more."
+      "comment" : "A search filter chip: photos rated with at least this many stars, e.g. ★★★ or more.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ oder mehr"
+          }
+        }
+      }
     },
     "%@ with %@" : {
       "comment" : "Title of a moment of the library: a day with named people, e.g. Sunday with Anna and Ben.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ mit %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -43,6 +77,12 @@
     "%@ – %@" : {
       "comment" : "A range of dates: first day – last day.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -52,14 +92,58 @@
       }
     },
     "%@'s birthday" : {
-      "comment" : "Title of a memory: a person's photos around their birthdays."
+      "comment" : "Title of a memory: a person's photos around their birthdays.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geburtstag von %@"
+          }
+        }
+      }
     },
     "%@’s birthday" : {
-      "comment" : "Title of a moment of the library: a birthday, with the name of the person seen most, e.g. Anna’s birthday."
+      "comment" : "Title of a moment of the library: a birthday, with the name of the person seen most, e.g. Anna’s birthday.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geburtstag von %@"
+          }
+        }
+      }
     },
     "%lld days in %@" : {
       "comment" : "Title of a moment of the library: several days away, e.g. 3 days in Lisbon. Plural variations in the catalog.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@days@ in %2$@"
+          },
+          "substitutions" : {
+            "days" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Tag"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Tage"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -93,6 +177,24 @@
     "%lld years ago" : {
       "comment" : "Title of an On this day memory; plural variations in the catalog.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vor %lld Jahr"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vor %lld Jahren"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -114,466 +216,1698 @@
       }
     },
     "1 Front.jpg" : {
-      "comment" : "File name of a postcard's front. Keep the number and .jpg."
+      "comment" : "File name of a postcard's front. Keep the number and .jpg.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Vorderseite.jpg"
+          }
+        }
+      }
     },
     "2 Back.jpg" : {
-      "comment" : "File name of a postcard's back. Keep the number and .jpg."
+      "comment" : "File name of a postcard's back. Keep the number and .jpg.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 Rückseite.jpg"
+          }
+        }
+      }
     },
     "A Small Joy" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine kleine Freude"
+          }
+        }
+      }
     },
     "A corner of home you never photograph." : {
-      "comment" : "Hint of the weekly photo prompt Home."
+      "comment" : "Hint of the weekly photo prompt Home.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Ecke zu Hause, die du nie fotografierst."
+          }
+        }
+      }
     },
     "A first time, a new thing, a fresh start." : {
-      "comment" : "Hint of the weekly photo prompt Something New."
+      "comment" : "Hint of the weekly photo prompt Something New.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein erstes Mal, etwas Neues, ein Neuanfang."
+          }
+        }
+      }
     },
     "A meal, a drawing, a repair, a mess." : {
-      "comment" : "Hint of the weekly photo prompt Something You Made."
+      "comment" : "Hint of the weekly photo prompt Something You Made.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Essen, eine Zeichnung, etwas Repariertes, ein Chaos."
+          }
+        }
+      }
     },
     "A river, a glass, rain on the window." : {
-      "comment" : "Hint of the weekly photo prompt Water."
+      "comment" : "Hint of the weekly photo prompt Water.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Fluss, ein Glas, Regen am Fenster."
+          }
+        }
+      }
     },
     "After Dark" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Dunkeln"
+          }
+        }
+      }
     },
     "Airmail" : {
-      "comment" : "Postcard style: red and blue airmail stripes around the photo."
+      "comment" : "Postcard style: red and blue airmail stripes around the photo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luftpost"
+          }
+        }
+      }
     },
     "An arch, a doorway, branches around the view." : {
-      "comment" : "Hint of the weekly photo prompt Frame in a Frame."
+      "comment" : "Hint of the weekly photo prompt Frame in a Frame.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Bogen, eine Tür, Zweige rund um die Aussicht."
+          }
+        }
+      }
     },
     "Animals" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiere"
+          }
+        }
+      }
     },
     "Autumn %@" : {
-      "comment" : "A search for the photos of a season, e.g. Autumn 2019."
+      "comment" : "A search for the photos of a season, e.g. Autumn 2019.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herbst %@"
+          }
+        }
+      }
     },
     "Bark, wool, rust, bread crust." : {
-      "comment" : "Hint of the weekly photo prompt Textures."
+      "comment" : "Hint of the weekly photo prompt Textures.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rinde, Wolle, Rost, Brotkruste."
+          }
+        }
+      }
     },
     "Beach day" : {
-      "comment" : "Title of a moment of the library."
+      "comment" : "Title of a moment of the library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag am Strand"
+          }
+        }
+      }
     },
     "Beach day in %@" : {
-      "comment" : "Title of a moment of the library, e.g. Beach day in Nice."
+      "comment" : "Title of a moment of the library, e.g. Beach day in Nice.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag am Strand in %@"
+          }
+        }
+      }
     },
     "Bikes, buses, a pram, a skateboard." : {
-      "comment" : "Hint of the weekly photo prompt Wheels."
+      "comment" : "Hint of the weekly photo prompt Wheels.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fahrräder, Busse, ein Kinderwagen, ein Skateboard."
+          }
+        }
+      }
     },
     "Birthday" : {
-      "comment" : "Title of a moment of the library: a birthday."
+      "comment" : "Title of a moment of the library: a birthday.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geburtstag"
+          }
+        }
+      }
     },
     "Black and White" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schwarz-Weiß"
+          }
+        }
+      }
     },
     "Blossoms, candy, a sunset's last minutes." : {
-      "comment" : "Hint of the weekly photo prompt Pink."
+      "comment" : "Hint of the weekly photo prompt Pink.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blüten, Süßigkeiten, die letzten Minuten eines Sonnenuntergangs."
+          }
+        }
+      }
     },
     "Books" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bücher"
+          }
+        }
+      }
     },
     "Breakfast" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frühstück"
+          }
+        }
+      }
     },
     "Camping" : {
-      "comment" : "Title of a moment of the library."
+      "comment" : "Title of a moment of the library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camping"
+          }
+        }
+      }
     },
     "Camping near %@" : {
-      "comment" : "Title of a moment of the library."
+      "comment" : "Title of a moment of the library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camping bei %@"
+          }
+        }
+      }
     },
     "Ceilings, treetops, sky between buildings." : {
-      "comment" : "Hint of the weekly photo prompt Look Up."
+      "comment" : "Hint of the weekly photo prompt Look Up.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zimmerdecken, Baumkronen, Himmel zwischen Häusern."
+          }
+        }
+      }
     },
     "Christmas" : {
-      "comment" : "A search for the photos of a holiday (24–26 December); the year follows."
+      "comment" : "A search for the photos of a holiday (24–26 December); the year follows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weihnachten"
+          }
+        }
+      }
     },
     "Christmas Eve" : {
-      "comment" : "A search for the photos of a holiday; the year follows."
+      "comment" : "A search for the photos of a holiday; the year follows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heiligabend"
+          }
+        }
+      }
     },
     "Circles" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreise"
+          }
+        }
+      }
     },
     "Classic" : {
-      "comment" : "Postcard style: the photo with a white border."
+      "comment" : "Postcard style: the photo with a white border.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassisch"
+          }
+        }
+      }
     },
     "Close-Up" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganz nah"
+          }
+        }
+      }
     },
     "Concert" : {
-      "comment" : "Title of a moment of the library."
+      "comment" : "Title of a moment of the library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konzert"
+          }
+        }
+      }
     },
     "Concert in %@" : {
-      "comment" : "Title of a moment of the library."
+      "comment" : "Title of a moment of the library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konzert in %@"
+          }
+        }
+      }
     },
     "Contrast" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontrast"
+          }
+        }
+      }
     },
     "Curves" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurven"
+          }
+        }
+      }
     },
     "Doors" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Türen"
+          }
+        }
+      }
     },
     "Easter" : {
-      "comment" : "A search for the photos of a holiday (Good Friday to Easter Monday); the year follows."
+      "comment" : "A search for the photos of a holiday (Good Friday to Easter Monday); the year follows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostern"
+          }
+        }
+      }
     },
     "Edge to Edge" : {
-      "comment" : "Postcard style: the photo fills the whole front of the card."
+      "comment" : "Postcard style: the photo fills the whole front of the card.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Randlos"
+          }
+        }
+      }
     },
     "Exactly what you see right now." : {
-      "comment" : "Hint of the weekly photo prompt The View From Here."
+      "comment" : "Hint of the weekly photo prompt The View From Here.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genau das, was du gerade siehst."
+          }
+        }
+      }
     },
     "Favorites" : {
-      "comment" : "Search suggestion that limits the search to favorite photos."
+      "comment" : "Search suggestion that limits the search to favorite photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten"
+          }
+        }
+      }
     },
     "Find the middle and stand in it." : {
-      "comment" : "Hint of the weekly photo prompt Symmetry."
+      "comment" : "Hint of the weekly photo prompt Symmetry.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finde die Mitte und stell dich hinein."
+          }
+        }
+      }
     },
     "Flowers" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blumen"
+          }
+        }
+      }
     },
     "Frame in a Frame" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rahmen im Rahmen"
+          }
+        }
+      }
     },
     "From Above" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von oben"
+          }
+        }
+      }
     },
     "Get closer than feels right." : {
-      "comment" : "Hint of the weekly photo prompt Close-Up."
+      "comment" : "Hint of the weekly photo prompt Close-Up.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geh näher ran, als es sich richtig anfühlt."
+          }
+        }
+      }
     },
     "Golden Hour" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goldene Stunde"
+          }
+        }
+      }
     },
     "Green" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grün"
+          }
+        }
+      }
     },
     "Greetings from %@" : {
-      "comment" : "Lettering on the front of a postcard; the argument is the place the photo was taken, e.g. Greetings from Lisbon."
+      "comment" : "Lettering on the front of a postcard; the argument is the place the photo was taken, e.g. Greetings from Lisbon.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grüße aus %@"
+          }
+        }
+      }
     },
     "Halloween" : {
-      "comment" : "A search for the photos of a holiday; the year follows."
+      "comment" : "A search for the photos of a holiday; the year follows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halloween"
+          }
+        }
+      }
     },
     "Hands" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hände"
+          }
+        }
+      }
     },
     "Hands at work, at rest, holding on." : {
-      "comment" : "Hint of the weekly photo prompt Hands."
+      "comment" : "Hint of the weekly photo prompt Hands.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hände bei der Arbeit, beim Ausruhen, beim Festhalten."
+          }
+        }
+      }
     },
     "Hike" : {
-      "comment" : "Title of a moment of the library."
+      "comment" : "Title of a moment of the library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wanderung"
+          }
+        }
+      }
     },
     "Hike near %@" : {
-      "comment" : "Title of a moment of the library, e.g. Hike near Zermatt."
+      "comment" : "Title of a moment of the library, e.g. Hike near Zermatt.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wanderung bei %@"
+          }
+        }
+      }
     },
     "Hold the camera straight down." : {
-      "comment" : "Hint of the weekly photo prompt From Above."
+      "comment" : "Hint of the weekly photo prompt From Above.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte die Kamera gerade nach unten."
+          }
+        }
+      }
     },
     "Home" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuhause"
+          }
+        }
+      }
     },
     "House numbers, clocks, price tags." : {
-      "comment" : "Hint of the weekly photo prompt Numbers."
+      "comment" : "Hint of the weekly photo prompt Numbers.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hausnummern, Uhren, Preisschilder."
+          }
+        }
+      }
     },
     "In a vase, a garden, a crack in the pavement." : {
-      "comment" : "Hint of the weekly photo prompt Flowers."
+      "comment" : "Hint of the weekly photo prompt Flowers.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In einer Vase, im Garten, in einer Ritze im Gehweg."
+          }
+        }
+      }
     },
     "In the mountains" : {
-      "comment" : "Title of a moment of the library."
+      "comment" : "Title of a moment of the library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Bergen"
+          }
+        }
+      }
     },
     "Inside looking out, or outside looking in." : {
-      "comment" : "Hint of the weekly photo prompt Through a Window."
+      "comment" : "Hint of the weekly photo prompt Through a Window.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von drinnen nach draußen oder von draußen nach drinnen."
+          }
+        }
+      }
     },
     "Instruments, headphones, someone singing." : {
-      "comment" : "Hint of the weekly photo prompt Music."
+      "comment" : "Hint of the weekly photo prompt Music.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instrumente, Kopfhörer, jemand, der singt."
+          }
+        }
+      }
     },
     "Lamps, windows, the glow of a screen." : {
-      "comment" : "Hint of the weekly photo prompt After Dark."
+      "comment" : "Hint of the weekly photo prompt After Dark.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lampen, Fenster, das Leuchten eines Bildschirms."
+          }
+        }
+      }
     },
     "Last 30 days" : {
-      "comment" : "A search date chip: the last 30 days (typed as recently)."
+      "comment" : "A search date chip: the last 30 days (typed as recently).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte 30 Tage"
+          }
+        }
+      }
     },
     "Last week" : {
-      "comment" : "A search date chip: the week before this one."
+      "comment" : "A search date chip: the week before this one.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Woche"
+          }
+        }
+      }
     },
     "Leading Lines" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Führende Linien"
+          }
+        }
+      }
     },
     "Lemons, lines on the road, a raincoat." : {
-      "comment" : "Hint of the weekly photo prompt Yellow."
+      "comment" : "Hint of the weekly photo prompt Yellow.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zitronen, Linien auf der Straße, ein Regenmantel."
+          }
+        }
+      }
     },
     "Less Is More" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weniger ist mehr"
+          }
+        }
+      }
     },
     "Let the shadow be the subject." : {
-      "comment" : "Hint of the weekly photo prompt Shadows."
+      "comment" : "Hint of the weekly photo prompt Shadows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mach den Schatten zum Motiv."
+          }
+        }
+      }
     },
     "Light against dark, old against new." : {
-      "comment" : "Hint of the weekly photo prompt Contrast."
+      "comment" : "Hint of the weekly photo prompt Contrast.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hell gegen dunkel, alt gegen neu."
+          }
+        }
+      }
     },
     "Look Up" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blick nach oben"
+          }
+        }
+      }
     },
     "Look for light and shape, not colour." : {
-      "comment" : "Hint of the weekly photo prompt Black and White."
+      "comment" : "Hint of the weekly photo prompt Black and White.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Achte auf Licht und Form, nicht auf Farbe."
+          }
+        }
+      }
     },
     "Mirrors, puddles, shop windows, a spoon." : {
-      "comment" : "Hint of the weekly photo prompt Reflections."
+      "comment" : "Hint of the weekly photo prompt Reflections.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiegel, Pfützen, Schaufenster, ein Löffel."
+          }
+        }
+      }
     },
     "Morning Light" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morgenlicht"
+          }
+        }
+      }
     },
     "Moss, a leaf, a traffic light." : {
-      "comment" : "Hint of the weekly photo prompt Green."
+      "comment" : "Hint of the weekly photo prompt Green.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moos, ein Blatt, eine Ampel."
+          }
+        }
+      }
     },
     "Motion" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewegung"
+          }
+        }
+      }
     },
     "Mountains near %@" : {
-      "comment" : "Title of a moment of the library: photos of mountains, e.g. Mountains near Zermatt."
+      "comment" : "Title of a moment of the library: photos of mountains, e.g. Mountains near Zermatt.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berge bei %@"
+          }
+        }
+      }
     },
     "Music" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik"
+          }
+        }
+      }
     },
     "New Year’s Day" : {
-      "comment" : "A search for the photos of a holiday; the year follows."
+      "comment" : "A search for the photos of a holiday; the year follows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neujahr"
+          }
+        }
+      }
     },
     "New Year’s Eve" : {
-      "comment" : "A search for the photos of a holiday; the year follows."
+      "comment" : "A search for the photos of a holiday; the year follows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silvester"
+          }
+        }
+      }
     },
     "Nextcloud: %@" : {
-      "comment" : "Name of the album in the device's Photos library that mirrors a Nextcloud album for the Lock Screen."
+      "comment" : "Name of the album in the device's Photos library that mirrors a Nextcloud album for the Lock Screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud: %@"
+          }
+        }
+      }
     },
     "Nothing straight this week." : {
-      "comment" : "Hint of the weekly photo prompt Curves."
+      "comment" : "Hint of the weekly photo prompt Curves.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Woche nichts Gerades."
+          }
+        }
+      }
     },
     "Numbers" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahlen"
+          }
+        }
+      }
     },
     "Old, painted, open, closed, your own." : {
-      "comment" : "Hint of the weekly photo prompt Doors."
+      "comment" : "Hint of the weekly photo prompt Doors.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt, bemalt, offen, geschlossen, deine eigene."
+          }
+        }
+      }
     },
     "On a shelf, in a hand, in a pile." : {
-      "comment" : "Hint of the weekly photo prompt Books."
+      "comment" : "Hint of the weekly photo prompt Books.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Regal, in der Hand, auf einem Stapel."
+          }
+        }
+      }
     },
     "One spot of red in a quiet picture." : {
-      "comment" : "Hint of the weekly photo prompt Red."
+      "comment" : "Hint of the weekly photo prompt Red.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein roter Fleck in einem ruhigen Bild."
+          }
+        }
+      }
     },
     "One subject, lots of empty space." : {
-      "comment" : "Hint of the weekly photo prompt Less Is More."
+      "comment" : "Hint of the weekly photo prompt Less Is More.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Motiv, viel leerer Raum."
+          }
+        }
+      }
     },
     "Orange" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orange"
+          }
+        }
+      }
     },
     "POSTCARD" : {
-      "comment" : "Heading on the back of a postcard, in capitals."
+      "comment" : "Heading on the back of a postcard, in capitals.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "POSTKARTE"
+          }
+        }
+      }
     },
     "Patterns" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muster"
+          }
+        }
+      }
     },
     "Pets, birds, a snail on the path." : {
-      "comment" : "Hint of the weekly photo prompt Animals."
+      "comment" : "Hint of the weekly photo prompt Animals.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haustiere, Vögel, eine Schnecke auf dem Weg."
+          }
+        }
+      }
     },
     "Photos" : {
-      "comment" : "A search filter chip: still photos only, no videos."
+      "comment" : "A search filter chip: still photos only, no videos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos"
+          }
+        }
+      }
     },
     "Pink" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosa"
+          }
+        }
+      }
     },
     "Postcard" : {
-      "comment" : "Name of the folder a sent postcard is kept in, after its date."
+      "comment" : "Name of the folder a sent postcard is kept in, after its date.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Postkarte"
+          }
+        }
+      }
     },
     "Prompt: %@" : {
-      "comment" : "Name of the album the photos of a weekly photo prompt go into; the argument is the theme, e.g. Prompt: Reflections."
+      "comment" : "Name of the album the photos of a weekly photo prompt go into; the argument is the theme, e.g. Prompt: Reflections.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thema: %@"
+          }
+        }
+      }
     },
     "Put the light behind it." : {
-      "comment" : "Hint of the weekly photo prompt Silhouettes."
+      "comment" : "Hint of the weekly photo prompt Silhouettes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lass das Licht von hinten kommen."
+          }
+        }
+      }
     },
     "Red" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rot"
+          }
+        }
+      }
     },
     "Reflections" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiegelungen"
+          }
+        }
+      }
     },
     "Roads, rails, fences that pull the eye in." : {
-      "comment" : "Hint of the weekly photo prompt Leading Lines."
+      "comment" : "Hint of the weekly photo prompt Leading Lines.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Straßen, Schienen, Zäune, die den Blick ins Bild ziehen."
+          }
+        }
+      }
     },
     "Self-Portrait" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selbstporträt"
+          }
+        }
+      }
     },
     "Shadows" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schatten"
+          }
+        }
+      }
     },
     "Signs and Letters" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schilder und Buchstaben"
+          }
+        }
+      }
     },
     "Silhouettes" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silhouetten"
+          }
+        }
+      }
     },
     "Since %@" : {
-      "comment" : "A search date chip: from the start of this year until today, e.g. Since 2020."
+      "comment" : "A search date chip: from the start of this year until today, e.g. Since 2020.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seit %@"
+          }
+        }
+      }
     },
     "Skiing" : {
-      "comment" : "Title of a moment of the library."
+      "comment" : "Title of a moment of the library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skifahren"
+          }
+        }
+      }
     },
     "Skiing in %@" : {
-      "comment" : "Title of a moment of the library."
+      "comment" : "Title of a moment of the library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skifahren in %@"
+          }
+        }
+      }
     },
     "Sky" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Himmel"
+          }
+        }
+      }
     },
     "Sky, jeans, a door, a mug — any blue will do." : {
-      "comment" : "Hint of the weekly photo prompt Something Blue."
+      "comment" : "Hint of the weekly photo prompt Something Blue.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Himmel, Jeans, eine Tür, eine Tasse – jedes Blau zählt."
+          }
+        }
+      }
     },
     "Snow day" : {
-      "comment" : "Title of a moment of the library."
+      "comment" : "Title of a moment of the library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag im Schnee"
+          }
+        }
+      }
     },
     "Snow day in %@" : {
-      "comment" : "Title of a moment of the library."
+      "comment" : "Title of a moment of the library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag im Schnee in %@"
+          }
+        }
+      }
     },
     "Snow, paper, steam, a quiet wall." : {
-      "comment" : "Hint of the weekly photo prompt White."
+      "comment" : "Hint of the weekly photo prompt White.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnee, Papier, Dampf, eine ruhige Wand."
+          }
+        }
+      }
     },
     "Something Blue" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas Blaues"
+          }
+        }
+      }
     },
     "Something New" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas Neues"
+          }
+        }
+      }
     },
     "Something Old" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas Altes"
+          }
+        }
+      }
     },
     "Something You Made" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas Selbstgemachtes"
+          }
+        }
+      }
     },
     "Something moving — sharp or blurred." : {
-      "comment" : "Hint of the weekly photo prompt Motion."
+      "comment" : "Hint of the weekly photo prompt Motion.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas, das sich bewegt – scharf oder verwischt."
+          }
+        }
+      }
     },
     "Something smaller than your thumb." : {
-      "comment" : "Hint of the weekly photo prompt Tiny Things."
+      "comment" : "Hint of the weekly photo prompt Tiny Things.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas, das kleiner ist als dein Daumen."
+          }
+        }
+      }
     },
     "Spring %@" : {
-      "comment" : "A search for the photos of a season, e.g. Spring 2019."
+      "comment" : "A search for the photos of a season, e.g. Spring 2019.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frühling %@"
+          }
+        }
+      }
     },
     "Stairs" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treppen"
+          }
+        }
+      }
     },
     "Street Life" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Straßenleben"
+          }
+        }
+      }
     },
     "Summer %@" : {
-      "comment" : "A search for the photos of a season, e.g. Summer 2019."
+      "comment" : "A search for the photos of a season, e.g. Summer 2019.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sommer %@"
+          }
+        }
+      }
     },
     "Sunsets, fruit, safety vests." : {
-      "comment" : "Hint of the weekly photo prompt Orange."
+      "comment" : "Hint of the weekly photo prompt Orange.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenuntergänge, Obst, Warnwesten."
+          }
+        }
+      }
     },
     "Symmetry" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symmetrie"
+          }
+        }
+      }
     },
     "Textures" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oberflächen"
+          }
+        }
+      }
     },
     "The View From Here" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aussicht von hier"
+          }
+        }
+      }
     },
     "The first hour of the day, low and golden." : {
-      "comment" : "Hint of the weekly photo prompt Morning Light."
+      "comment" : "Hint of the weekly photo prompt Morning Light.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die erste Stunde des Tages, mit flachem, goldenem Licht."
+          }
+        }
+      }
     },
     "The first meal, before it's gone." : {
-      "comment" : "Hint of the weekly photo prompt Breakfast."
+      "comment" : "Hint of the weekly photo prompt Breakfast.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die erste Mahlzeit, bevor sie weg ist."
+          }
+        }
+      }
     },
     "The hour before sunset." : {
-      "comment" : "Hint of the weekly photo prompt Golden Hour."
+      "comment" : "Hint of the weekly photo prompt Golden Hour.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Stunde vor Sonnenuntergang."
+          }
+        }
+      }
     },
     "The same sky, twice a day." : {
-      "comment" : "Hint of the weekly photo prompt Sky."
+      "comment" : "Hint of the weekly photo prompt Sky.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derselbe Himmel, zweimal am Tag."
+          }
+        }
+      }
     },
     "This week" : {
-      "comment" : "A search date chip: this week."
+      "comment" : "A search date chip: this week.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Woche"
+          }
+        }
+      }
     },
     "Through a Window" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchs Fenster"
+          }
+        }
+      }
     },
     "Tiles, leaves, bricks, a crowd." : {
-      "comment" : "Hint of the weekly photo prompt Patterns."
+      "comment" : "Hint of the weekly photo prompt Patterns.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fliesen, Blätter, Ziegel, eine Menschenmenge."
+          }
+        }
+      }
     },
     "Tiny Things" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winzige Dinge"
+          }
+        }
+      }
     },
     "To:" : {
-      "comment" : "Label before the recipient's name on the back of a postcard."
+      "comment" : "Label before the recipient's name on the back of a postcard.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An:"
+          }
+        }
+      }
     },
     "Today" : {
-      "comment" : "Header of the group of photos taken today, in the timeline."
+      "comment" : "Header of the group of photos taken today, in the timeline.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute"
+          }
+        }
+      }
     },
     "Together" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusammen"
+          }
+        }
+      }
     },
     "Two or more of anything — or anyone." : {
-      "comment" : "Hint of the weekly photo prompt Together."
+      "comment" : "Hint of the weekly photo prompt Together.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei oder mehr von irgendwas – oder irgendwem."
+          }
+        }
+      }
     },
     "Up, down, spiral, steep." : {
-      "comment" : "Hint of the weekly photo prompt Stairs."
+      "comment" : "Hint of the weekly photo prompt Stairs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinauf, hinab, gewendelt, steil."
+          }
+        }
+      }
     },
     "Valentine’s Day" : {
-      "comment" : "A search for the photos of a holiday; the year follows."
+      "comment" : "A search for the photos of a holiday; the year follows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valentinstag"
+          }
+        }
+      }
     },
     "Videos" : {
-      "comment" : "Search suggestion that limits the search to videos."
+      "comment" : "Search suggestion that limits the search to videos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videos"
+          }
+        }
+      }
     },
     "Vintage" : {
-      "comment" : "Postcard style: cream border with scalloped edges and warm, faded colours."
+      "comment" : "Postcard style: cream border with scalloped edges and warm, faded colours.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vintage"
+          }
+        }
+      }
     },
     "Water" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wasser"
+          }
+        }
+      }
     },
     "Weather" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wetter"
+          }
+        }
+      }
     },
     "Wedding" : {
-      "comment" : "Title of a moment of the library."
+      "comment" : "Title of a moment of the library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hochzeit"
+          }
+        }
+      }
     },
     "Wedding in %@" : {
-      "comment" : "Title of a moment of the library."
+      "comment" : "Title of a moment of the library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hochzeit in %@"
+          }
+        }
+      }
     },
     "Weekend in %@" : {
-      "comment" : "Title of a moment of the library: a weekend away from home, e.g. Weekend in Lisbon."
+      "comment" : "Title of a moment of the library: a weekend away from home, e.g. Weekend in Lisbon.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wochenende in %@"
+          }
+        }
+      }
     },
     "Whatever it's doing out there." : {
-      "comment" : "Hint of the weekly photo prompt Weather."
+      "comment" : "Hint of the weekly photo prompt Weather.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was auch immer es da draußen gerade macht."
+          }
+        }
+      }
     },
     "Whatever made you smile today." : {
-      "comment" : "Hint of the weekly photo prompt A Small Joy."
+      "comment" : "Hint of the weekly photo prompt A Small Joy.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was dich heute zum Lächeln gebracht hat."
+          }
+        }
+      }
     },
     "Wheels" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Räder"
+          }
+        }
+      }
     },
     "Wheels, plates, clocks, the moon." : {
-      "comment" : "Hint of the weekly photo prompt Circles."
+      "comment" : "Hint of the weekly photo prompt Circles.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Räder, Teller, Uhren, der Mond."
+          }
+        }
+      }
     },
     "White" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiß"
+          }
+        }
+      }
     },
     "Winter %@" : {
-      "comment" : "A search for the photos of a season, e.g. Winter 2019 (December 2019 to February 2020)."
+      "comment" : "A search for the photos of a season, e.g. Winter 2019 (December 2019 to February 2020).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winter %@"
+          }
+        }
+      }
     },
     "Words in the wild." : {
-      "comment" : "Hint of the weekly photo prompt Signs and Letters."
+      "comment" : "Hint of the weekly photo prompt Signs and Letters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wörter in freier Wildbahn."
+          }
+        }
+      }
     },
     "Worn, faded, loved for years." : {
-      "comment" : "Hint of the weekly photo prompt Something Old."
+      "comment" : "Hint of the weekly photo prompt Something Old.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgenutzt, verblasst, seit Jahren geliebt."
+          }
+        }
+      }
     },
     "Yellow" : {
-      "comment" : "Weekly photo prompt theme."
+      "comment" : "Weekly photo prompt theme.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelb"
+          }
+        }
+      }
     },
     "Yesterday" : {
-      "comment" : "Header of the group of photos taken yesterday, in the timeline."
+      "comment" : "Header of the group of photos taken yesterday, in the timeline.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestern"
+          }
+        }
+      }
     },
     "You, without your face if you like." : {
-      "comment" : "Hint of the weekly photo prompt Self-Portrait."
+      "comment" : "Hint of the weekly photo prompt Self-Portrait.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du, auf Wunsch auch ohne dein Gesicht."
+          }
+        }
+      }
     },
     "Your street, ten minutes, no plan." : {
-      "comment" : "Hint of the weekly photo prompt Street Life."
+      "comment" : "Hint of the weekly photo prompt Street Life.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Straße, zehn Minuten, kein Plan."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

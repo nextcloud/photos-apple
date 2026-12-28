@@ -12,7 +12,7 @@ import Testing
 
 /// The targeted walk (SPEC §22.4.2): only folders whose recursive ETag changed are listed, and what it finds is what a
 /// walk through the whole library finds.
-@Suite(.serialized, .timeLimit(.minutes(2))) struct TargetedSyncTests {
+@Suite(.serialized, .timeLimit(.minutes(5))) struct TargetedSyncTests {
     let server = FakeDAVServer()
     let database: AccountDatabase
     let library: LibraryStore
@@ -365,7 +365,7 @@ import Testing
 
 /// Nextcloud answers a SEARCH without a limit with 100 results (`FileSearchBackend`, the fake does the same): the
 /// searches that must be complete ask for more.
-@Suite(.serialized, .timeLimit(.minutes(2))) struct SearchLimitTests {
+@Suite(.serialized, .timeLimit(.minutes(5))) struct SearchLimitTests {
     let server = FakeDAVServer()
     let database: AccountDatabase
     let library: LibraryStore

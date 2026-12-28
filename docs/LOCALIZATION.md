@@ -1,6 +1,6 @@
 # Localization
 
-All user-visible text is in Xcode string catalogs (`.xcstrings`), English only so far:
+All user-visible text is in Xcode string catalogs (`.xcstrings`), in English (the source) and German:
 
 | Catalog | Text of |
 |---|---|
@@ -13,6 +13,8 @@ All user-visible text is in Xcode string catalogs (`.xcstrings`), English only s
 | `App/Resources/AppShortcuts.xcstrings` | Siri phrases |
 | `App/Resources/InfoPlist.xcstrings` | permission texts |
 | `Extensions/Widgets/Localizable.xcstrings` | widgets |
+| `Extensions/WatchWidgets/Localizable.xcstrings`, `Extensions/TopShelf/Localizable.xcstrings` | complications, the Apple TV's Top Shelf |
+| `App/TV/Localizable.xcstrings`, `App/Watch/Localizable.xcstrings` | the Apple TV and the Apple Watch app |
 
 ## Rules for strings
 
@@ -25,6 +27,17 @@ All user-visible text is in Xcode string catalogs (`.xcstrings`), English only s
   (useful after a merge: `git show <branch>:<catalog> > /tmp/theirs.xcstrings`, then run it with that file).
 - Native wording per platform ("passcode" on iPhone, "password" on the Mac; title case in Mac menus) means separate
   keys, not one key with a compromise.
+
+- A text that is also a **name on the server** (an album, a folder) changes with the language of the device. Never find
+  something again by such a name alone; where it must be, know the names in all languages (`WeeklyPrompt.isAlbum(named:)`).
+
+## German
+
+- The words are in [GLOSSARY-DE.md](GLOSSARY-DE.md): "du", sentence case, the names Apple's German system uses.
+- `scripts/xcstrings-translations.py de` compares the placeholders of every translation with the English text and says
+  how many texts have none yet; CI runs it. A new text without German is shown in English and does not fail.
+- See it: `PHOTOS_UITEST_LANGUAGE=de PHOTOS_UITEST_LOCALE=de_DE` for `AppStoreScreenshots` and `AccessibilityAuditTests`
+  (with the prefix `TEST_RUNNER_` when xcodebuild starts them).
 
 ## Transifex: proposed setup, to be decided with the localization team
 

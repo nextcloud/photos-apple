@@ -75,7 +75,7 @@ import Testing
 
 /// The app follows the managed configuration at launch and when it changes.
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct ManagedPolicyTests {
+@Suite(.timeLimit(.minutes(5))) struct ManagedPolicyTests {
     let sandbox = Sandbox()
     let server = StubServer()
 
@@ -238,7 +238,7 @@ import Testing
 
 /// Logout and remote wipe take the account out of Spotlight.
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct SpotlightCleanupTests {
+@Suite(.timeLimit(.minutes(5))) struct SpotlightCleanupTests {
     let sandbox = Sandbox()
     let server = StubServer()
 

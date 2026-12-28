@@ -5,6 +5,12 @@
       "comment" : "Privacy - Media Library Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud Photos spielt während der Diashows deiner Rückblicke den Titel, den du aus deiner Musikmediathek auswählst."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -17,6 +23,12 @@
       "comment" : "Privacy - Camera Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud Photos verwendet die Kamera, um Fotos aufzunehmen und Dokumente für deine Nextcloud zu scannen sowie um einen QR-Code zum Anmelden zu scannen."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -29,6 +41,12 @@
       "comment" : "Privacy - Face ID Usage Description. Shown under the system's question whether the app may use Face ID (iPhone, iPad) or Optic ID (Apple Vision Pro); \"this\" is that feature. Do not name Face ID here: the same text is in the Mac app.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud Photos verwendet dies, um die App und deine archivierten Fotos zu entsperren."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -41,6 +59,12 @@
       "comment" : "Privacy - Local Network Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud Photos verbindet sich mit Nextcloud-Servern in deinem lokalen Netzwerk."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -53,6 +77,12 @@
       "comment" : "Privacy - Photo Library Additions Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud Photos sichert Fotos und Videos aus deiner Nextcloud in deiner Fotomediathek, wenn du es möchtest."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -65,6 +95,12 @@
       "comment" : "Privacy - Photo Library Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud Photos sichert deine Fotos und Videos in deiner Nextcloud, wenn du die Sicherung einschaltest, und hält Kopien eines von dir gewählten Albums für den Sperrbildschirm bereit."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -77,6 +113,12 @@
       "comment" : "Privacy - Removable Volumes Usage Description (Mac): asked before the import reads a memory card.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud Photos liest die Fotos und Videos auf Speicherkarten, von denen du importierst."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",

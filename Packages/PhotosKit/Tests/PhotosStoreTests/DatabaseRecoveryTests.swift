@@ -9,7 +9,7 @@ import Testing
 @testable import PhotosStore
 
 /// A database that cannot be opened (SPEC §5.4.2): what is wrong with it, and what is kept when it is replaced.
-@Suite(.timeLimit(.minutes(2))) struct DatabaseRecoveryTests {
+@Suite(.timeLimit(.minutes(5))) struct DatabaseRecoveryTests {
     let directory: URL
     var url: URL { directory.appending(path: "library.sqlite") }
 

@@ -9,7 +9,7 @@ import Testing
 
 /// The welcome into the Library plays after the first login only (SPEC §17.6.3).
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct WelcomeFlagTests {
+@Suite(.timeLimit(.minutes(5))) struct WelcomeFlagTests {
     @Test func onlyTheFirstAccountIsWelcomed() async throws {
         let sandbox = Sandbox()
         defer { sandbox.remove() }

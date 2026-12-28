@@ -73,8 +73,8 @@ The full table with the reasons is in the README, "Release builds". In short:
 ## 5. Translations (Transifex)
 
 - [ ] With the localization team: create the resources, the bot handler and `.tx/config` as proposed in
-      `docs/LOCALIZATION.md` ("Transifex: proposed setup"). Until then the app ships in English only; dates and numbers
-      already follow the device's region.
+      `docs/LOCALIZATION.md` ("Transifex: proposed setup"). Until then the app ships in English and German (kept in the
+      repository); dates and numbers follow the device's region.
 - [ ] Translate the App Store texts too (App Store Connect › localizations), at least German.
 
 ## 6. Artwork and legal

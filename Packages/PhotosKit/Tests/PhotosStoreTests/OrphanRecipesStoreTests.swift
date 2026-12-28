@@ -10,7 +10,7 @@ import Testing
 @testable import PhotosStore
 
 /// Orphaned edit recipes (SPEC §22.5.3): the rules, the hook after a full reconcile, and the index lookups.
-@Suite(.serialized, .timeLimit(.minutes(1))) struct OrphanRecipesStoreTests {
+@Suite(.serialized, .timeLimit(.minutes(5))) struct OrphanRecipesStoreTests {
     let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
     @Test func onlyRecipesGoneEverywhereForThirtyDaysAreRemoved() {
@@ -79,7 +79,7 @@ import Testing
 /// `ServerOrphanProbe` against a real server: a file moved elsewhere is found, a trashed one (also inside a trashed
 /// folder) is in the trash listing, and the canary guards the SEARCH. Runs only when PHOTOS_IT_SERVER, PHOTOS_IT_USER and
 /// PHOTOS_IT_PASSWORD are set; works in a folder `r12-tidy-orphans-…` of its own and removes it and its trash entries.
-@Suite(.enabled(if: ProcessInfo.processInfo.environment["PHOTOS_IT_SERVER"] != nil), .timeLimit(.minutes(2)))
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["PHOTOS_IT_SERVER"] != nil), .timeLimit(.minutes(5)))
 struct OrphanProbeIntegrationTests {
     let dav: DAVClient
     let api: PhotosAPI

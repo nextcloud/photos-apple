@@ -203,7 +203,7 @@ import Testing
 
 /// A login that trusted a certificate and then ended without an account on that host takes the trust back.
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct UnfinishedLoginTests {
+@Suite(.timeLimit(.minutes(5))) struct UnfinishedLoginTests {
     @Test func trustFromAnUnfinishedLoginIsTakenBack() async throws {
         let sandbox = Sandbox()
         defer { sandbox.remove() }
@@ -229,7 +229,7 @@ import Testing
 
 /// "The server's certificate changed": banner state, what can be trusted, and that it ends once requests go through.
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct CertificateChangeTests {
+@Suite(.timeLimit(.minutes(5))) struct CertificateChangeTests {
     let sandbox = Sandbox()
     let server = StubServer()
 

@@ -5,6 +5,14 @@
       "comment" : "Phrase the user says to Siri to start a backup. ${applicationName} is replaced by the app's name and must stay in the phrase unchanged.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Sichere meine Fotos mit ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -19,6 +27,14 @@
       "comment" : "Phrase the user says to Siri to make an album from a search. ${applicationName} is replaced by the app's name and must stay in the phrase unchanged.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Erstelle ein Album aus einer Suche in ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -33,6 +49,15 @@
       "comment" : "Phrase the user says to Siri to see photos taken on today's date in earlier years. ${applicationName} is replaced by the app's name and must stay in the phrase unchanged.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "An diesem Tag in ${applicationName}",
+              "Zeig meine Rückblicke in ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -48,6 +73,15 @@
       "comment" : "Phrase the user says to Siri to open an album. ${target} is the album's name and ${applicationName} the app's name; both must stay in the phrase unchanged.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Öffne ${target} in ${applicationName}",
+              "Zeig das Album ${target} in ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -63,6 +97,15 @@
       "comment" : "Phrase the user says to Siri to search their photos. ${applicationName} is replaced by the app's name and must stay in the phrase unchanged.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Suche Fotos in ${applicationName}",
+              "Suche in ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -78,6 +121,14 @@
       "comment" : "Phrase the user says to Siri to see the photos of a person. ${target} is the person's name and ${applicationName} the app's name; both must stay in the phrase unchanged.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Zeig Fotos von ${target} in ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -92,6 +143,14 @@
       "comment" : "Phrase the user says to Siri to open the map of photos. ${applicationName} is replaced by the app's name and must stay in the phrase unchanged.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Zeig die Fotokarte in ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",

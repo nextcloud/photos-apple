@@ -2,11 +2,37 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ does not use an encrypted connection. Others on the network could see your photos and your app password." : {
-      "comment" : "TV login: warning before using an http:// server; the placeholder is the server's host name."
+      "comment" : "TV login: warning before using an http:// server; the placeholder is the server's host name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ verwendet keine verschlüsselte Verbindung. Andere im Netzwerk könnten deine Fotos und dein App-Passwort sehen."
+          }
+        }
+      }
     },
     "%lld items" : {
       "comment" : "TV: number of photos and videos under an album's title; plural variations.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Objekt"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Objekte"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -30,6 +56,12 @@
     "%lld of %lld" : {
       "comment" : "TV viewer: position of the photo, e.g. 3 of 40.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -41,6 +73,24 @@
     "%lld seconds" : {
       "comment" : "TV settings: time per photo in slideshows; plural variations.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Sekunde"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Sekunden"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -62,146 +112,520 @@
       }
     },
     "Account" : {
-      "comment" : "TV settings: label of the signed-in user's name."
+      "comment" : "TV settings: label of the signed-in user's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto"
+          }
+        }
+      }
     },
     "Albums" : {
-      "comment" : "TV: tab with all albums.\nTV: title of the shelf of the user's albums."
+      "comment" : "TV: tab with all albums.\nTV: title of the shelf of the user's albums.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alben"
+          }
+        }
+      }
     },
     "Albums you create on your other devices appear here." : {
-      "comment" : "TV: explanation when there are no albums."
+      "comment" : "TV: explanation when there are no albums.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alben, die du auf deinen anderen Geräten erstellst, erscheinen hier."
+          }
+        }
+      }
     },
     "All Photos" : {
-      "comment" : "TV: the view of the library with own photos and those shared with the user."
+      "comment" : "TV: the view of the library with own photos and those shared with the user.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Fotos"
+          }
+        }
+      }
     },
     "All Photos is everything in your library, also what others share with you. Choose the folders in Nextcloud Photos on your iPhone, iPad or Mac." : {
-      "comment" : "TV settings: explanation under the choice between My Photos and All Photos."
+      "comment" : "TV settings: explanation under the choice between My Photos and All Photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Alle Fotos“ umfasst alles in deiner Mediathek, auch was andere mit dir teilen. Wähle die Ordner in Nextcloud Photos auf deinem iPhone, iPad oder Mac aus."
+          }
+        }
+      }
     },
     "All Photos shows everything in your library." : {
-      "comment" : "TV: explanation on the home screen when the view My Photos is empty."
+      "comment" : "TV: explanation on the home screen when the view My Photos is empty.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Alle Fotos“ zeigt alles in deiner Mediathek."
+          }
+        }
+      }
     },
     "Allow access on your server's page." : {
-      "comment" : "TV login (Set Up with iPhone): second step."
+      "comment" : "TV login (Set Up with iPhone): second step.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube den Zugriff auf der Seite deines Servers."
+          }
+        }
+      }
     },
     "Can't Play This Video" : {
-      "comment" : "TV: the video could not be loaded."
+      "comment" : "TV: the video could not be loaded.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video kann nicht abgespielt werden"
+          }
+        }
+      }
     },
     "Cancel" : {
-      "comment" : "TV login: button"
+      "comment" : "TV login: button",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
     },
     "Choose your account on your iPhone or iPad." : {
-      "comment" : "TV login (Set Up with iPhone): first step."
+      "comment" : "TV login (Set Up with iPhone): first step.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle dein Konto auf deinem iPhone oder iPad aus."
+          }
+        }
+      }
     },
     "Connect" : {
-      "comment" : "TV login: button that connects to an http:// server after the warning."
+      "comment" : "TV login: button that connects to an http:// server after the warning.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinden"
+          }
+        }
+      }
     },
     "Connect without encryption?" : {
-      "comment" : "TV login: title of the question before using an http:// server."
+      "comment" : "TV login: title of the question before using an http:// server.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Verschlüsselung verbinden?"
+          }
+        }
+      }
     },
     "Continue" : {
-      "comment" : "TV login: button after the server address."
+      "comment" : "TV login: button after the server address.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
+          }
+        }
+      }
     },
     "Continue on your iPhone" : {
-      "comment" : "TV login: title while the phone shows the login page (Set Up with iPhone).\nTV login: title while the user chooses the account on the phone."
+      "comment" : "TV login: title while the phone shows the login page (Set Up with iPhone).\nTV login: title while the user chooses the account on the phone.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf deinem iPhone fortfahren"
+          }
+        }
+      }
     },
     "Everything in Your Own Storage" : {
-      "comment" : "TV settings: what My Photos has when no folder was chosen."
+      "comment" : "TV settings: what My Photos has when no folder was chosen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles in deinem eigenen Speicher"
+          }
+        }
+      }
     },
     "Family Slideshow" : {
-      "comment" : "TV settings: picker of the album of the family slideshow.\nTV: button state when the album is the family slideshow; pressing it again stops using it.\nTV: title of the banner that starts the family slideshow."
+      "comment" : "TV settings: picker of the album of the family slideshow.\nTV: button state when the album is the family slideshow; pressing it again stops using it.\nTV: title of the banner that starts the family slideshow.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Familien-Diashow"
+          }
+        }
+      }
     },
     "Favorites" : {
-      "comment" : "TV: title of the favourites screen.\nTV: title of the favourites shelf."
+      "comment" : "TV: title of the favourites screen.\nTV: title of the favourites shelf.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten"
+          }
+        }
+      }
     },
     "Home" : {
-      "comment" : "TV: tab with the memories, favourites and albums shelves."
+      "comment" : "TV: tab with the memories, favourites and albums shelves.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home"
+          }
+        }
+      }
     },
     "Library" : {
-      "comment" : "TV settings: label of the sync state.\nTV settings: section header of the choice between My Photos and All Photos.\nTV: title of the screen with all photos."
+      "comment" : "TV settings: label of the sync state.\nTV settings: section header of the choice between My Photos and All Photos.\nTV: title of the screen with all photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediathek"
+          }
+        }
+      }
     },
     "Loading your photos…" : {
-      "comment" : "TV: shown on the home screen while the first sync runs."
+      "comment" : "TV: shown on the home screen while the first sync runs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Fotos werden geladen …"
+          }
+        }
+      }
     },
     "Log Out" : {
-      "comment" : "TV settings: button that removes the account from the TV."
+      "comment" : "TV settings: button that removes the account from the TV.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abmelden"
+          }
+        }
+      }
     },
     "Log in to %@ again: the app's access was withdrawn." : {
-      "comment" : "TV login: the account's app password stopped working; the placeholder is the user's name."
+      "comment" : "TV login: the account's app password stopped working; the placeholder is the user's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich erneut als %@ an: Der Zugriff der App wurde widerrufen."
+          }
+        }
+      }
     },
     "Log in to %@ and allow access." : {
-      "comment" : "TV login: second step; the placeholder is the server's host name."
+      "comment" : "TV login: second step; the placeholder is the server's host name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich bei %@ an und erlaube den Zugriff."
+          }
+        }
+      }
     },
     "Log out of %@?" : {
-      "comment" : "TV settings: question before logging out; the placeholder is the user's name."
+      "comment" : "TV settings: question before logging out; the placeholder is the user's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ abmelden?"
+          }
+        }
+      }
     },
     "Logging out removes the TV's access to your Nextcloud and everything the app keeps on this Apple TV." : {
-      "comment" : "TV settings: explanation under Log Out."
+      "comment" : "TV settings: explanation under Log Out.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Abmelden verliert das Apple TV den Zugriff auf deine Nextcloud, und alles, was die App auf diesem Apple TV aufbewahrt, wird entfernt."
+          }
+        }
+      }
     },
     "Memories" : {
-      "comment" : "TV: title of the memories shelf."
+      "comment" : "TV: title of the memories shelf.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückblicke"
+          }
+        }
+      }
     },
     "My Albums" : {
-      "comment" : "TV: heading of the user's own albums."
+      "comment" : "TV: heading of the user's own albums.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Alben"
+          }
+        }
+      }
     },
     "My Photos" : {
-      "comment" : "TV: the view of the library with the user's own photos."
+      "comment" : "TV: the view of the library with the user's own photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Fotos"
+          }
+        }
+      }
     },
     "Next" : {
-      "comment" : "TV viewer: VoiceOver action"
+      "comment" : "TV viewer: VoiceOver action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
+          }
+        }
+      }
     },
     "Nextcloud" : {
-      "comment" : "TV settings: section header of the account."
+      "comment" : "TV settings: section header of the account.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud"
+          }
+        }
+      }
     },
     "Nextcloud Photos" : {
-      "comment" : "TV login: app name as the title of the login screen."
+      "comment" : "TV login: app name as the title of the login screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud Photos"
+          }
+        }
+      }
     },
     "No Albums" : {
-      "comment" : "TV: title when the account has no albums."
+      "comment" : "TV: title when the account has no albums.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Alben"
+          }
+        }
+      }
     },
     "No Photos" : {
-      "comment" : "TV slideshow: the memory or album has no photos."
+      "comment" : "TV slideshow: the memory or album has no photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Fotos"
+          }
+        }
+      }
     },
     "No Photos in My Photos" : {
-      "comment" : "TV: title on the home screen when the view My Photos is empty."
+      "comment" : "TV: title on the home screen when the view My Photos is empty.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Fotos in „Meine Fotos“"
+          }
+        }
+      }
     },
     "No Photos Yet" : {
-      "comment" : "TV: title of the empty home screen."
+      "comment" : "TV: title of the empty home screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Fotos"
+          }
+        }
+      }
     },
     "No iPhone or iPad can be found." : {
-      "comment" : "TV: the device picker cannot be shown."
+      "comment" : "TV: the device picker cannot be shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde kein iPhone oder iPad gefunden."
+          }
+        }
+      }
     },
     "None" : {
-      "comment" : "TV settings: no album chosen for the family slideshow."
+      "comment" : "TV settings: no album chosen for the family slideshow.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Album"
+          }
+        }
+      }
     },
     "Not shared with you" : {
-      "comment" : "TV SharePlay: in place of a photo not shared with this account."
+      "comment" : "TV SharePlay: in place of a photo not shared with this account.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mit dir geteilt"
+          }
+        }
+      }
     },
     "Not synced yet" : {
-      "comment" : "TV settings: no sync has finished yet."
+      "comment" : "TV settings: no sync has finished yet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht synchronisiert"
+          }
+        }
+      }
     },
     "Nothing to show here." : {
-      "comment" : "TV: an album or memory without photos."
+      "comment" : "TV: an album or memory without photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier gibt es nichts anzuzeigen."
+          }
+        }
+      }
     },
     "Offline" : {
-      "comment" : "TV settings: the server cannot be reached."
+      "comment" : "TV settings: the server cannot be reached.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline"
+          }
+        }
+      }
     },
     "Open Nextcloud Photos on your iPhone or iPad nearby: it sends your server and you allow access there." : {
-      "comment" : "TV login: under Set Up with iPhone."
+      "comment" : "TV login: under Set Up with iPhone.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne Nextcloud Photos auf deinem iPhone oder iPad in der Nähe: Es sendet deinen Server, und du erlaubst dort den Zugriff."
+          }
+        }
+      }
     },
     "Open the camera on your iPhone or iPad and point it at the code." : {
-      "comment" : "TV login: first step."
+      "comment" : "TV login: first step.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne die Kamera auf deinem iPhone oder iPad und richte sie auf den Code."
+          }
+        }
+      }
     },
     "Or log in with the server address" : {
-      "comment" : "TV login: heading of the address form under Set Up with iPhone."
+      "comment" : "TV login: heading of the address form under Set Up with iPhone.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder mit der Serveradresse anmelden"
+          }
+        }
+      }
     },
     "Paused" : {
-      "comment" : "TV slideshow: VoiceOver label of the pause symbol."
+      "comment" : "TV slideshow: VoiceOver label of the pause symbol.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert"
+          }
+        }
+      }
     },
     "Photo, %@" : {
-      "comment" : "TV: VoiceOver label of a photo; the placeholder is its date."
+      "comment" : "TV: VoiceOver label of a photo; the placeholder is its date.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto, %@"
+          }
+        }
+      }
     },
     "Photo, %@, %@" : {
       "comment" : "TV: VoiceOver label of a photo; placeholders: date, place.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto, %1$@, %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -211,74 +635,256 @@
       }
     },
     "Photos and videos you add to your Nextcloud appear here." : {
-      "comment" : "TV: explanation on the empty home screen."
+      "comment" : "TV: explanation on the empty home screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos und Videos, die du zu deiner Nextcloud hinzufügst, erscheinen hier."
+          }
+        }
+      }
     },
     "Photos Shown" : {
-      "comment" : "TV settings: picker with the views My Photos and All Photos.\nTV: VoiceOver label of the menu My Photos / All Photos."
+      "comment" : "TV settings: picker with the views My Photos and All Photos.\nTV: VoiceOver label of the menu My Photos / All Photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angezeigte Fotos"
+          }
+        }
+      }
     },
     "Play Slideshow" : {
-      "comment" : "TV: button above a memory's or album's photos.\nTV: context menu item of a memory."
+      "comment" : "TV: button above a memory's or album's photos.\nTV: context menu item of a memory.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diashow abspielen"
+          }
+        }
+      }
     },
     "Please enter a valid server address." : {
-      "comment" : "TV login: the address cannot be a server address."
+      "comment" : "TV login: the address cannot be a server address.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte gib eine gültige Serveradresse ein."
+          }
+        }
+      }
     },
     "Previous" : {
-      "comment" : "TV viewer: VoiceOver action"
+      "comment" : "TV viewer: VoiceOver action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück"
+          }
+        }
+      }
     },
     "QR code to log in" : {
-      "comment" : "TV login: VoiceOver label of the QR code."
+      "comment" : "TV login: VoiceOver label of the QR code.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR-Code zum Anmelden"
+          }
+        }
+      }
     },
     "Recent" : {
-      "comment" : "TV: title of the shelf of the newest photos."
+      "comment" : "TV: title of the shelf of the newest photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neueste"
+          }
+        }
+      }
     },
     "Scan with your phone" : {
-      "comment" : "TV login: title next to the QR code."
+      "comment" : "TV login: title next to the QR code.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit deinem Telefon scannen"
+          }
+        }
+      }
     },
     "Server" : {
-      "comment" : "TV settings: label of the server's host name."
+      "comment" : "TV settings: label of the server's host name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
+          }
+        }
+      }
     },
     "Server address" : {
-      "comment" : "TV login: label of the server address field."
+      "comment" : "TV login: label of the server address field.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveradresse"
+          }
+        }
+      }
     },
     "Set Up with iPhone" : {
-      "comment" : "TV login: button that sets the TV up from the user's iPhone or iPad."
+      "comment" : "TV login: button that sets the TV up from the user's iPhone or iPad.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit iPhone einrichten"
+          }
+        }
+      }
     },
     "Set up Nextcloud Photos with your iPhone or iPad" : {
-      "comment" : "TV: title of the system's device picker."
+      "comment" : "TV: title of the system's device picker.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud Photos mit deinem iPhone oder iPad einrichten"
+          }
+        }
+      }
     },
     "Settings" : {
-      "comment" : "TV: tab with the account and slideshow settings."
+      "comment" : "TV: tab with the account and slideshow settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
+          }
+        }
+      }
     },
     "SharePlay · Play/Pause and the arrows control the film for everyone." : {
-      "comment" : "TV SharePlay banner: the remote controls the shared film for everyone."
+      "comment" : "TV SharePlay banner: the remote controls the shared film for everyone.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SharePlay · Mit Start/Pause und den Pfeilen steuerst du den Film für alle."
+          }
+        }
+      }
     },
     "Shared Albums" : {
-      "comment" : "TV: title of the shelf of albums shared with the user."
+      "comment" : "TV: title of the shelf of albums shared with the user.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geteilte Alben"
+          }
+        }
+      }
     },
     "Show All" : {
-      "comment" : "TV: button at the end of a shelf title that opens all of its items."
+      "comment" : "TV: button at the end of a shelf title that opens all of its items.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle anzeigen"
+          }
+        }
+      }
     },
     "Show All Photos" : {
-      "comment" : "TV: button on the empty My Photos; it switches to the view All Photos."
+      "comment" : "TV: button on the empty My Photos; it switches to the view All Photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Alle Fotos“ anzeigen"
+          }
+        }
+      }
     },
     "Show Time and Date" : {
-      "comment" : "TV settings: the family slideshow shows a clock."
+      "comment" : "TV settings: the family slideshow shows a clock.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uhrzeit und Datum anzeigen"
+          }
+        }
+      }
     },
     "Signing in…" : {
-      "comment" : "TV login: the phone granted access, the TV finishes the login."
+      "comment" : "TV login: the phone granted access, the TV finishes the login.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldung läuft …"
+          }
+        }
+      }
     },
     "Slideshows" : {
-      "comment" : "TV settings: section header."
+      "comment" : "TV settings: section header.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diashows"
+          }
+        }
+      }
     },
     "Sync Now" : {
-      "comment" : "TV settings: button."
+      "comment" : "TV settings: button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt synchronisieren"
+          }
+        }
+      }
     },
     "Syncing…" : {
-      "comment" : "TV settings: a sync is running."
+      "comment" : "TV settings: a sync is running.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird synchronisiert …"
+          }
+        }
+      }
     },
     "The certificate of %@ is not trusted by Apple TV. Only trust it if its fingerprint matches the one of your server:\n%@" : {
       "comment" : "TV login: explanation of an untrusted certificate; placeholders: host name, SHA-256 fingerprint.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Apple TV vertraut dem Zertifikat von %1$@ nicht. Vertraue ihm nur, wenn sein Fingerabdruck mit dem deines Servers übereinstimmt:\n%2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -288,44 +894,146 @@
       }
     },
     "The code expired. Continue to get a new one." : {
-      "comment" : "TV login: the 20 minutes of the login flow passed."
+      "comment" : "TV login: the 20 minutes of the login flow passed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Code ist abgelaufen. Fahre fort, um einen neuen zu erhalten."
+          }
+        }
+      }
     },
     "The family slideshow plays the chosen album in a shuffled order for as long as you like, like a picture frame. Start it from Home." : {
-      "comment" : "TV settings: explanation of the family slideshow."
+      "comment" : "TV settings: explanation of the family slideshow.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Familien-Diashow spielt das gewählte Album in zufälliger Reihenfolge ab, so lange du möchtest, wie ein Bilderrahmen. Starte sie im Tab „Home“."
+          }
+        }
+      }
     },
     "The set-up was cancelled on your iPhone." : {
-      "comment" : "TV login: the phone cancelled Set Up with iPhone."
+      "comment" : "TV login: the phone cancelled Set Up with iPhone.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einrichtung wurde auf deinem iPhone abgebrochen."
+          }
+        }
+      }
     },
     "This film is on %@. Log in to that Nextcloud on this Apple TV with an account the photos are shared with, then join again." : {
-      "comment" : "TV SharePlay: the film is on a Nextcloud this TV is not logged in to. The argument is the server."
+      "comment" : "TV SharePlay: the film is on a Nextcloud this TV is not logged in to. The argument is the server.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Film liegt auf %@. Melde dich auf diesem Apple TV bei dieser Nextcloud mit einem Konto an, mit dem die Fotos geteilt sind, und nimm dann erneut teil."
+          }
+        }
+      }
     },
     "This server asks the app to connect without encryption (http://). Log in with its http:// address if you want to allow that." : {
-      "comment" : "TV login: the server redirected an https login to http."
+      "comment" : "TV login: the server redirected an https login to http.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Server verlangt, dass sich die App ohne Verschlüsselung (http://) verbindet. Melde dich mit seiner http://-Adresse an, wenn du das erlauben möchtest."
+          }
+        }
+      }
     },
     "Time per Photo" : {
-      "comment" : "TV settings: picker of the slideshow interval."
+      "comment" : "TV settings: picker of the slideshow interval.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeit pro Foto"
+          }
+        }
+      }
     },
     "Trust" : {
-      "comment" : "TV login: button that trusts the server's certificate."
+      "comment" : "TV login: button that trusts the server's certificate.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertrauen"
+          }
+        }
+      }
     },
     "Trust this certificate?" : {
-      "comment" : "TV login: title of the question about a server certificate the system does not trust."
+      "comment" : "TV login: title of the question about a server certificate the system does not trust.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesem Zertifikat vertrauen?"
+          }
+        }
+      }
     },
     "Up to date, %@" : {
-      "comment" : "TV settings: last sync; the placeholder is e.g. '5 minutes ago'."
+      "comment" : "TV settings: last sync; the placeholder is e.g. '5 minutes ago'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuell, %@"
+          }
+        }
+      }
     },
     "Use Another Server" : {
-      "comment" : "TV login: button that goes back to the server address."
+      "comment" : "TV login: button that goes back to the server address.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anderen Server verwenden"
+          }
+        }
+      }
     },
     "Use for Family Slideshow" : {
-      "comment" : "TV: button that makes the album the family slideshow."
+      "comment" : "TV: button that makes the album the family slideshow.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Familien-Diashow verwenden"
+          }
+        }
+      }
     },
     "Video, %@" : {
-      "comment" : "TV: VoiceOver label of a video; the placeholder is its date."
+      "comment" : "TV: VoiceOver label of a video; the placeholder is its date.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video, %@"
+          }
+        }
+      }
     },
     "Video, %@, %@" : {
       "comment" : "TV: VoiceOver label of a video; placeholders: date, place.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video, %1$@, %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -335,25 +1043,81 @@
       }
     },
     "Waiting for your iPhone…" : {
-      "comment" : "TV login: shown while the TV waits for the phone."
+      "comment" : "TV login: shown while the TV waits for the phone.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten auf dein iPhone …"
+          }
+        }
+      }
     },
     "Waiting for your phone…" : {
-      "comment" : "TV login: shown while the TV waits for the login on the phone."
+      "comment" : "TV login: shown while the TV waits for the login on the phone.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten auf dein Telefon …"
+          }
+        }
+      }
     },
     "You can see %lld of %lld photos. The others aren't shared with this account on Nextcloud." : {
-      "comment" : "TV SharePlay: how many of the film's photos this TV's account can see. Arguments are numbers."
+      "comment" : "TV SharePlay: how many of the film's photos this TV's account can see. Arguments are numbers.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst %lld von %lld Fotos sehen. Die anderen sind in Nextcloud nicht mit diesem Konto geteilt."
+          }
+        }
+      }
     },
     "Your iPhone opened your server's page. (Or scan the code with another phone.)" : {
-      "comment" : "TV login: first step when the phone sets the TV up."
+      "comment" : "TV login: first step when the phone sets the TV up.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein iPhone hat die Seite deines Servers geöffnet. (Oder scanne den Code mit einem anderen Telefon.)"
+          }
+        }
+      }
     },
     "Your memories and albums on the big screen. Log in with your phone: no password is typed on the TV." : {
-      "comment" : "TV login: introduction next to the login form."
+      "comment" : "TV login: introduction next to the login form.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Rückblicke und Alben auf dem großen Bildschirm. Melde dich mit deinem Telefon an: Auf dem Fernseher musst du kein Passwort eingeben."
+          }
+        }
+      }
     },
     "Your photos appear here." : {
-      "comment" : "TV login: third step."
+      "comment" : "TV login: third step.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Fotos erscheinen hier."
+          }
+        }
+      }
     },
     "cloud.example.com" : {
-      "comment" : "TV login: placeholder of the server address field; an example host name."
+      "comment" : "TV login: placeholder of the server address field; an example host name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cloud.example.com"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

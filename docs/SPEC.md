@@ -3161,8 +3161,8 @@ prominent style (the system's grey ones measured 3.4:1 there). The year in revie
 The close crosses of the weekly prompt invitation
 and the family suggestion: 44-point targets.
 
-**German and locales.** There are no translations yet (Transifex, LOCALIZATION.md), so with German as the preferred
-language the app runs in English with the German region. Checked: every user-visible string in the packages goes
+**German and locales.** Every text is translated to German since round 13 (LOCALIZATION.md, GLOSSARY-DE.md); other
+languages see English with their own region. Checked before there were translations: every user-visible string in the packages goes
 through `bundle: .module` (a scan of all SwiftUI and Foundation calls with literals found none without it); dates,
 numbers, sizes and durations use Foundation's formatters (the hand-made formats are file names, EXIF and server values,
 in `en_US_POSIX` on purpose); date ranges use `DateRangeLabel`; counts that can be one now have plural variations in the

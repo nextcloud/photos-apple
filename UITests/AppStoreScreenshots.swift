@@ -68,7 +68,7 @@ import XCTest
         func open(_ route: String) throws {
             app.open(try XCTUnwrap(URL(string: "nextcloudphotos://\(route)")))
             #if os(iOS)
-                let confirm = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"].firstMatch
+                let confirm = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons.matching(.label("Open")).firstMatch
                 if confirm.waitForExistence(timeout: 4) { confirm.tap() }
             #endif
             pause(6)
@@ -102,7 +102,7 @@ import XCTest
         func test2Viewer() {
             waitForTimeline()
             tiles.element(boundBy: viewerTile).tap()
-            XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 20), "The viewer did not open")
+            XCTAssertTrue(app.buttons.matching(.label("Close")).firstMatch.waitForExistence(timeout: 20), "The viewer did not open")
             // Until the full-size preview is in and the controls have settled.
             pause(5)
             shot("2-viewer")
@@ -135,7 +135,7 @@ import XCTest
             let field = app.searchFields.firstMatch
             if !field.waitForExistence(timeout: 5) {
                 let tab = app.tabButton("Search")
-                if tab.waitForExistence(timeout: 5) { tab.tap() } else { app.buttons["Search"].firstMatch.tap() }
+                if tab.waitForExistence(timeout: 5) { tab.tap() } else { app.buttons.matching(.label("Search")).firstMatch.tap() }
             }
             let text = ProcessInfo.processInfo.environment["PHOTOS_UITEST_SHOT_SEARCH"] ?? "Lisbon"
             // A restored Search screen can keep its field hidden in the navigation bar: pulling down shows it; a recent
@@ -156,7 +156,7 @@ import XCTest
             pause(4)
             // The results, not the keyboard.
             #if os(iOS)
-                if app.keyboards.firstMatch.exists { app.keyboards.buttons["search"].firstMatch.tap() }
+                if app.keyboards.firstMatch.exists { app.typeText("\n") }
             #endif
             // The results' previews.
             pause(12)

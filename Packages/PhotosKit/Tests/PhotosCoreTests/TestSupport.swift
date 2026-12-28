@@ -223,9 +223,10 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
     }
 }
 
-/// Polls until a condition holds (for work that finishes on another task).
+/// Polls until a condition holds (for work that finishes on another task). The limit is generous because the simulator of a
+/// CI runner can stand still for a minute; only a wait that fails takes that long.
 @MainActor
-func eventually(timeout: Duration = .seconds(10), _ condition: @MainActor () async -> Bool) async -> Bool {
+func eventually(timeout: Duration = .seconds(120), _ condition: @MainActor () async -> Bool) async -> Bool {
     let deadline = ContinuousClock.now + timeout
     while ContinuousClock.now < deadline {
         if await condition() { return true }

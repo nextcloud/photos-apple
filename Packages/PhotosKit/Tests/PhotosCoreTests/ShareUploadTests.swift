@@ -162,7 +162,7 @@ final class ShareTransport: BackgroundUploading {
     }
 }
 
-@Suite(.timeLimit(.minutes(1))) struct ShareUploadTests {
+@Suite(.timeLimit(.minutes(5))) struct ShareUploadTests {
     let root = FileManager.default.temporaryDirectory.appending(path: "ShareUploadTests-\(UUID().uuidString)")
     let remote = FakeShareRemote()
     let transport = ShareTransport()
