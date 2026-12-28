@@ -90,7 +90,8 @@ final class LevelsTourTests: XCTestCase {
         dayPhoto.tap()
         sleep(2)
         shot("levels-05-all-photos-at-the-photo")
-        XCTAssertFalse(level("Days").exists, "Days stayed in the bar")
+        // The iPad's picker has room for all four.
+        if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertFalse(level("Days").exists, "Days stayed in the bar") }
         XCTAssertTrue(level("All Photos").isSelected)
 
         // Back up with the picker: the grid's photos travel into the months, the months' into the years.

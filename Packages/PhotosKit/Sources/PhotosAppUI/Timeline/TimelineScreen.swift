@@ -206,14 +206,17 @@ struct TimelineScreen: View {
             zoomChrome?.model = zoom
             zoomChrome?.gridStep = columns
             zoomChrome?.showsPicker = showsZoomPicker
+            zoomChrome?.isSelecting = gridSelection.isSelecting
         }
         .onDisappear {
             if zoomChrome?.model === zoom {
                 zoomChrome?.model = nil
                 zoomChrome?.showsPicker = false
+                zoomChrome?.isSelecting = false
             }
         }
         .onChange(of: showsZoomPicker, initial: true) { _, shown in zoomChrome?.showsPicker = shown }
+        .onChange(of: gridSelection.isSelecting) { _, selecting in zoomChrome?.isSelecting = selecting }
         .onChange(of: columns, initial: true) { _, step in zoomChrome?.gridStep = step }
         .onChange(of: skeleton, initial: true) { _, skeleton in feed.setSkeleton(skeleton) }
         // The photo is looked for among all media (the iPhone's picker may show only videos or favourites).

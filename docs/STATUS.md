@@ -2342,7 +2342,8 @@ SPEC §8 has the rules these follow. Every point has a test unless it says other
 - ✅ **Newest photos in one tap** (SPEC §15.5): Library again, All again, Go › Newest Photos ⌥⌘↓ on Mac and iPad.
 - ✅ **Where grids open** (SPEC §17.2): only newest-last timelines open at the bottom; albums, Similar Photos and smart
   albums at the top, the smart album's Sort is respected. A sync that adds photos above keeps the place and waits for
-  the finger (`GridBottomPin`, `GridMotion`).
+  the finger (`GridBottomPin`, `GridMotion`). Turning an iPhone or iPad keeps the place too: the anchor is worked out
+  before the width changes (`GridCore.anchorBeforeResizing`).
 - ✅ **Memories** are the first shelf of Collections (iPhone) and stay above the grid on the Mac; the header above the
   oldest photo is gone, tips are a compact notice under the newest photos (`LibraryNotices`).
 - ✅ **Slideshow and culling** without a selection start at the newest photo and go back in time.

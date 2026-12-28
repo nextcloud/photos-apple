@@ -39,8 +39,9 @@
         /// After a movement or a new layout: a grid held at its newest photos follows its bottom, and the bottom bar hears
         /// when the grid reaches or leaves them (its two forms, SPEC §17.5).
         func followBottom() {
-            guard isViewLoaded, adjustingOffset == 0, model.hasTiles else { return }
-            if core.bottomPin.update(offset: Double(collectionView.contentOffset.y), layout: bottomLayout) {
+            // Between two widths UIKit moves the grid as it likes; `viewDidLayoutSubviews` puts it where it belongs.
+            guard isViewLoaded, adjustingOffset == 0, core.resizeAnchor == nil, !core.resizePinsBottom, model.hasTiles else { return }
+            if core.bottomPin.update(offset: Double(collectionView.contentOffset.y), layout: bottomLayout, byUser: isUserScrolling) {
                 setOffset(y: bottomOffset)
             }
             reportNearBottom()
