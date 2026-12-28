@@ -60,8 +60,10 @@ final class StorySnapTourTests: XCTestCase {
         if let link = URL(string: "nextcloudphotos://library") { app.open(link) }
         pause(1)
         if library.exists { library.tap() }
+        // The first shelf of Collections has the stories.
+        app.openCollections()
         // A new login syncs the library first: the stories come after it.
-        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 3 * Self.wait), "No memory story appeared in the Library")
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 3 * Self.wait), "No memory story appeared in Collections")
         pause(2)
     }
 
@@ -71,11 +73,11 @@ final class StorySnapTourTests: XCTestCase {
         return cards.allElementsBoundByIndex.map(\.frame).filter { $0.maxX > 0 && $0.minX < width }.map(\.minX).sorted()
     }
 
-    /// A card rests at the strip's leading margin (12 pt) after a swipe has settled, as the first card does at the start.
+    /// A card rests at the strip's leading margin (16 pt) after a swipe has settled, as the first card does at the start.
     func assertSnapped(_ what: String, file: StaticString = #filePath, line: UInt = #line) {
         pause(1.5)
         let edges = cardEdges()
-        let snapped = edges.contains { $0 >= 9 && $0 <= 15 }
+        let snapped = edges.contains { $0 >= 13 && $0 <= 19 }
         XCTAssertTrue(snapped, "\(what): no card at the leading edge, cards at \(edges)", file: file, line: line)
         XCTAssertEqual(app.state, .runningForeground, "\(what): the app stopped", file: file, line: line)
     }
@@ -107,13 +109,12 @@ final class StorySnapTourTests: XCTestCase {
             assertSnapped("swipe right \(round)")
         }
         shot("03-after-swipes")
-        // The grid under the strip scrolls as before, and the strip comes back unharmed.
-        let grid = app.collectionViews.firstMatch
-        grid.swipeUp(velocity: .fast)
-        grid.swipeDown(velocity: .fast)
-        grid.swipeDown(velocity: .fast)
+        // The shelves under the stories scroll as before, and the stories come back unharmed.
+        app.swipeUp(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
         pause(2)
-        XCTAssertEqual(app.state, .runningForeground, "The app stopped after scrolling the grid")
+        XCTAssertEqual(app.state, .runningForeground, "The app stopped after scrolling Collections")
         shot("04-back")
     }
 }

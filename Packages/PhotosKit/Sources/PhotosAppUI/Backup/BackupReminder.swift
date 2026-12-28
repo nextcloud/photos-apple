@@ -64,8 +64,10 @@ enum BackupReminder {
 }
 
 /// "Backup is off" with a button to set it up and one to close it for good: one quiet line for the Library, to be placed
-/// at the newest photos. Takes no space when there is nothing to say (backup is on, not available, or it was closed).
-struct BackupReminderNotice: View {
+/// at the newest photos. When there is nothing to say (backup is on, not available, or it was closed), `otherwise` takes
+/// its place, so that the Library never says two things at once.
+struct BackupReminderNotice<Otherwise: View>: View {
+    @ViewBuilder var otherwise: Otherwise
     @Environment(SessionModel.self) private var session
     @Environment(AppModel.self) private var app
     @AppStorage(BackupReminder.dismissedKey) private var isDismissed = false
@@ -101,6 +103,8 @@ struct BackupReminderNotice: View {
             .padding(.vertical, 8)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("backup-reminder")
+        } else {
+            otherwise
         }
     }
 

@@ -34,8 +34,8 @@ struct MediaGridScreen<Accessory: View>: View {
     /// Moment titles on the day headers and what a tap on one opens (the Library, SPEC §16.1).
     var moments = MomentHeaders.none
     var openMoment: ((String) -> Void)? = nil
-    /// Scrolls above the photos, in the grid (the Library's memories on iPhone, iPad and Vision Pro, SPEC §17.2).
-    var gridHeader: AnyView? = nil
+    /// Stands under the newest photos, where the Library opens: a tip, "Backup is off" (iPhone, iPad and Vision Pro).
+    var newestNotice: AnyView? = nil
     /// A cover with the title above the first row (an album, a memory, a person; iPhone and iPad, SPEC §17.4).
     var hero: GridHero? = nil
     /// After Select, a glass button of its own (the Library's account button, SPEC §19.2); not while selecting.
@@ -108,8 +108,6 @@ struct MediaGridScreen<Accessory: View>: View {
     #endif
     /// Years, months and days around this grid (the Library's zoom levels, SPEC §15.5); nil elsewhere.
     @Environment(\.libraryZoom) var libraryZoom
-    /// The iPhone Library's Collections tab button (its floating bottom bar has the Library, zoom levels and Search).
-    @Environment(\.collectionsTab) var collectionsTab
     @Environment(\.floatingBottomInset) var floatingBottomInset
     /// "Show Similar" for this photo (SPEC §15.5).
     @State var similarTo: MediaItem?
@@ -152,6 +150,9 @@ struct MediaGridScreen<Accessory: View>: View {
             #endif
             // Before the selection bar: the notices ("Change undone") stand above it instead of covering its count.
             .overlay(alignment: .bottom) { statusBanner }
+            #if !os(macOS)
+                .safeAreaInset(edge: .bottom, spacing: 0) { noticeUnderNewest }
+            #endif
             #if os(iOS)
                 // In place of the tab bar while selecting (SPEC §17.3).
                 .safeAreaBar(edge: .bottom) { selectionActionBar }
@@ -255,7 +256,6 @@ struct MediaGridScreen<Accessory: View>: View {
                 showsHeaders: showsHeaders,
                 squareTiles: squareTiles,
                 moments: moments,
-                header: gridHeader,
                 services: services,
                 callbacks: GridCallbacks(
                     open: { id in openViewer(at: id) },
@@ -279,7 +279,8 @@ struct MediaGridScreen<Accessory: View>: View {
                     openMoment: momentOpener,
                     motion: motion
                 ),
-                hero: gridHero
+                hero: gridHero,
+                opensAtNewest: opensAtNewest
             )
             #if os(macOS)
                 .ignoresSafeArea(edges: .bottom)
@@ -324,6 +325,9 @@ struct MediaGridScreen<Accessory: View>: View {
                     ProgressView()
                 } else if let emptyAction {
                     Button(emptyAction.title) { emptyAction.handler() }
+                    ForEach(emptyAction.others, id: \.title) { other in
+                        Button(other.title) { other.handler() }
+                    }
                 } else if waitsForFirstSync {
                     Button(String(localized: "Sync now", bundle: .module)) { Task { await session.syncNow(forceReconcile: true) } }
                 }

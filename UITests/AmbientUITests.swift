@@ -171,8 +171,8 @@ final class AmbientUITests: XCTestCase {
         func testMemoryRoom() throws {
             app.terminate()
             app.launchEnvironment["PHOTOS_DEBUG_MEMORY_ROOM_FOCUS"] = "1"
+            app.launchEnvironment["PHOTOS_DEBUG_DESTINATION"] = "memories"
             app.launch()
-            // The memories strip at the top of the library.
             let memory = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'memory'")).firstMatch
             if !memory.waitForExistence(timeout: 90) { print("VISION-1", app.debugDescription) }
             sleep(10)

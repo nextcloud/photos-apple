@@ -51,7 +51,7 @@ struct MediaViewer: View {
     @State var zoomCommand: ViewerZoomCommand?
     @State var zoomScale: CGFloat = ViewerZoom.minimumScale
     /// Where the page is while it is dragged down to close the viewer and while it lands in its tile (iPhone, iPad).
-    @State var dismissPose = ViewerDismissPose.rest
+    @State var dismissDrag = ViewerDismissDrag()
     /// The page fades out instead of flying into its tile (Reduce Motion).
     @State var exitOpacity: Double = 1
     /// The page's frame in global coordinates, to land the photo in its tile.
@@ -108,20 +108,19 @@ struct MediaViewer: View {
         self.fromLibrary = fromLibrary
         self.currentChanged = currentChanged
         // A copy that is not a tile of its own opens on its stack's page.
-        _current = State(initialValue: ids.contains(startId) ? startId : (ViewerStacks.tile(of: startId, in: stacks) ?? startId))
-        if !ids.contains(startId), let tile = ViewerStacks.tile(of: startId, in: stacks) {
-            _chosenCopies = State(initialValue: [tile: startId])
-        }
+        let tile: FileID? = stacks.isEmpty || ids.contains(startId) ? nil : ViewerStacks.tile(of: startId, in: stacks)
+        _current = State(initialValue: tile ?? startId)
+        if let tile { _chosenCopies = State(initialValue: [tile: startId]) }
     }
+
+    @State private var pagesCache = ViewerPagesCache()
 
     /// The row of the current photo, observed so the favourite heart (and the value the next toggle sends) follows
     /// changes made here or elsewhere — whatever screen opened the viewer.
     @State private var observedItem: MediaItem?
 
     /// The pages: the context the viewer was opened with (a stack is one page), without what was deleted or archived here.
-    var shownIds: [FileID] {
-        ViewerStacks.pages(ids, stacks: stacks, removed: removed)
-    }
+    var pages: ViewerPages { pagesCache.pages(ids: ids, stacks: stacks, removed: removed, chosen: chosenCopies) }
 
     /// The photo a page shows: itself, or the copy of its stack chosen in the strip.
     func fileId(ofPage page: FileID) -> FileID {
@@ -149,11 +148,11 @@ struct MediaViewer: View {
         ScrollViewReader { reader in
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
-                    let pages: [FileID] = shownIds
-                    ForEach(pages, id: \.self) { id in
+                    let pages: ViewerPages = pages
+                    ForEach(pages.ids, id: \.self) { id in
                         ViewerPage(
                             fileId: fileId(ofPage: id), isCurrent: id == current, playbackToggle: playbackToggle,
-                            position: pages.firstIndex(of: id).map { AccessibilityText.position(index: $0, count: pages.count) } ?? "",
+                            position: pages.index(of: id).map { AccessibilityText.position(index: $0, count: pages.ids.count) } ?? "",
                             actions: accessibilityActions, zoomCommand: zoomCommand, events: pageEvents
                         )
                         .containerRelativeFrame([.horizontal, .vertical])
@@ -288,13 +287,13 @@ struct MediaViewer: View {
             .modifier(ViewerPageArea())
             // Dragged down to close: the photo follows the finger and shrinks, the backdrop fades to the grid behind,
             // and the photo lands in its tile (`land`).
-            .viewerDismissPose(dismissPose, page: pageSize)
+            .modifier(ViewerPosedPage(drag: dismissDrag, page: pageSize))
             .opacity(exitOpacity)
             .scaleEffect(placement.scale)
             .offset(y: placement.offsetY)
             .background {
-                ViewerBackdrop(tint: tint)
-                    .opacity((1 - Double(dismissPose.progress)) * exitOpacity)
+                ViewerPosedBackdrop(tint: tint, drag: dismissDrag)
+                    .opacity(exitOpacity)
                     .ignoresSafeArea()
                     // Where the page is on screen, measured here: the page itself is moved and scaled.
                     .onGeometryChange(for: CGRect.self) { proxy in
@@ -304,7 +303,7 @@ struct MediaViewer: View {
                     }
             }
             .environment(\.colorScheme, stageScheme)
-            .modifier(ViewerTintTracking(tint: tint, pages: shownIds.map { fileId(ofPage: $0) }, current: currentFileId))
+            .modifier(ViewerTintTracking(tint: tint, pages: pages.files, current: currentFileId))
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.width
             } action: { width in
@@ -354,7 +353,7 @@ struct MediaViewer: View {
             // SPEC §18.2: the photo and its neighbours stay decoded under memory pressure; a second on screen is a view.
             .task(id: currentFileId) { await session.services?.viewerShows(currentFileId, neighbours: neighbourFileIds) }
             // The neighbours' previews are loaded ahead (SPEC §18.1.2).
-            .modifier(ViewerNeighbourPrefetch(pages: shownIds.map { fileId(ofPage: $0) }, current: currentFileId))
+            .modifier(ViewerNeighbourPrefetch(pages: pages.files, current: currentFileId))
             .task(id: currentFileId) {
                 guard let current = currentFileId, let library = session.services?.library else { return }
                 do {

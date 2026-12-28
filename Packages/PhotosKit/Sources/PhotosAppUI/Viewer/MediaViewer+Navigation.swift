@@ -70,7 +70,7 @@ extension MediaViewer {
     }
 
     func canStep(_ delta: Int) -> Bool {
-        ViewerNavigation.canStep(in: shownIds, from: current, delta: delta)
+        pages.page(from: current, delta: delta) != nil
     }
 }
 

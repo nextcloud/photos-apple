@@ -11,6 +11,8 @@ public struct MainActions {
     var available: [AppDestination]
     var go: (AppDestination) -> Void
     var focusSearch: () -> Void
+    /// Go ▸ Newest Photos: the bottom of the timeline shown, or of the Library.
+    var showNewest: (() -> Void)? = nil
     var newAlbum: () -> Void
     var upload: () -> Void
     var openPublicLink: () -> Void
@@ -29,6 +31,9 @@ public struct MainActions {
     var search: (([SearchFilter]) -> Void)? = nil
     /// View ▸ Edit Sidebar… (Mac; SPEC §19.1).
     var editSidebar: (() -> Void)? = nil
+    /// View ▸ My Photos, All Photos (SPEC §23); nil while there is no difference between them.
+    var scope: LibraryScope? = nil
+    var showScope: ((LibraryScope) -> Void)? = nil
 }
 
 /// Actions of the focused photo grid or viewer, used by the menu bar.
@@ -186,6 +191,16 @@ public struct PhotosCommands: Commands {
         }
 
         CommandGroup(before: .sidebar) {
+            ForEach([LibraryScope.mine, .all], id: \.self) { (scope: LibraryScope) in
+                Toggle(
+                    LibraryScopeWording.title(scope),
+                    isOn: Binding(get: { main?.scope == scope }, set: { on in if on { main?.showScope?(scope) } })
+                )
+                // ⌥⌘1 and ⌥⌘2, beside the places of the Go menu (⌘1…⌘9).
+                .keyboardShortcut(scope == .mine ? "1" : "2", modifiers: [.command, .option])
+                .disabled(main?.scope == nil)
+            }
+            Divider()
             Button(String(localized: "Zoom In", bundle: .module)) { grid?.zoomIn?() }
                 .keyboardShortcut("+")
                 .disabled(grid?.zoomIn == nil)
@@ -270,6 +285,12 @@ public struct PhotosCommands: Commands {
                     .disabled(main == nil)
             }
             Divider()
+            // ⌥⌘↓ and not ⌘↓: that one moves to the end of a text field.
+            Button(
+                String(localized: "Newest Photos", bundle: .module, comment: "Go menu: scrolls the library to its newest photos.")
+            ) { main?.showNewest?() }
+            .keyboardShortcut(.downArrow, modifiers: [.command, .option])
+            .disabled(main?.showNewest == nil)
             Button(String(localized: "Search", bundle: .module)) { main?.focusSearch() }
                 .keyboardShortcut("f")
                 .disabled(main == nil)

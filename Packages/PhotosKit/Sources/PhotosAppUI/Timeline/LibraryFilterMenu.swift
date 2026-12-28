@@ -6,13 +6,11 @@ import PhotosModel
 import PhotosStore
 import SwiftUI
 
-/// The Library's filters (SPEC §19.2): what its one filter menu sets and the chips under the title show. Media kind
-/// and rating or flag belong to the screen; partner photos are the account's setting (Settings › Partner sharing).
+/// The Library's filters (SPEC §19.2): what its one filter menu sets and the chips under the title show. Whose
+/// photos the Library has is not a filter but the view, "My Photos" or "All Photos" (SPEC §23).
 struct LibraryFilters: Equatable {
     var kind: MediaFilter = .all
     var culling: CullingFilter = .all
-    /// The photos in partner folders are left out of the Library.
-    var hidesPartnerPhotos = false
 
     /// The kinds the menu offers, in its order.
     static let kinds: [MediaFilter] = [.all, .photos, .videos, .favorites]
@@ -21,7 +19,6 @@ struct LibraryFilters: Equatable {
     enum Chip: Hashable, Identifiable {
         case kind(MediaFilter)
         case culling(CullingFilter)
-        case partners
 
         var id: Self { self }
     }
@@ -31,7 +28,6 @@ struct LibraryFilters: Equatable {
         var chips: [Chip] = []
         if kind != .all { chips.append(.kind(kind)) }
         if culling != .all { chips.append(.culling(culling)) }
-        if hidesPartnerPhotos { chips.append(.partners) }
         return chips
     }
 
@@ -44,7 +40,6 @@ struct LibraryFilters: Equatable {
         switch chip {
         case .kind: result.kind = .all
         case .culling: result.culling = .all
-        case .partners: result.hidesPartnerPhotos = false
         }
         return result
     }
@@ -61,7 +56,7 @@ enum LibraryFilterWording {
         String(
             localized: "Filter", bundle: .module,
             comment:
-                "Kind of a search filter chip for VoiceOver (Favorites, Videos, Photos); also the Library's filter menu button (media kind, rating or flag, partner photos)."
+                "Kind of a search filter chip for VoiceOver (Favorites, Videos, Photos); also the Library's filter menu button (media kind, rating or flag)."
         )
     }
 
@@ -94,22 +89,6 @@ enum LibraryFilterWording {
         String(localized: "Ratings and Flags", bundle: .module, comment: "Toolbar menu: filter the library by rating or flag.")
     }
 
-    static var hidePartnersTitle: String {
-        PlatformWording.title(
-            mac: LocalizedStringResource(
-                "Hide Partner Photos", bundle: .module,
-                comment: "Library filter menu (Mac, title case): leave out the photos of partner folders."),
-            other: LocalizedStringResource(
-                "Hide partner photos", bundle: .module,
-                comment: "Library filter menu (iPhone, iPad): leave out the photos of partner folders."))
-    }
-
-    static var partnersChipTitle: String {
-        String(
-            localized: "Without partner photos", bundle: .module,
-            comment: "Chip under the Library's title while partner photos are left out; tapping it shows them again.")
-    }
-
     static var clearAllTitle: String {
         PlatformWording.title(
             mac: LocalizedStringResource(
@@ -121,7 +100,6 @@ enum LibraryFilterWording {
         switch chip {
         case .kind(let kind): kindTitle(kind)
         case .culling(let culling): CullingWording.filterTitle(culling)
-        case .partners: partnersChipTitle
         }
     }
 
@@ -129,7 +107,6 @@ enum LibraryFilterWording {
         switch chip {
         case .kind(let kind): kindSymbol(kind)
         case .culling: "star"
-        case .partners: "person.2.slash"
         }
     }
 
@@ -143,7 +120,7 @@ enum LibraryFilterWording {
     }
 }
 
-/// The Library's one filter menu (SPEC §19.2): media kind, rating or flag, partner photos. While a filter is on, its
+/// The Library's one filter menu (SPEC §19.2): media kind, rating or flag. While a filter is on, its
 /// symbol is filled and the number of active filters is shown on it.
 struct LibraryFilterMenu: View {
     @Binding var kind: MediaFilter
@@ -151,7 +128,6 @@ struct LibraryFilterMenu: View {
     /// Ratings and flags are system tags; without them on the server there is nothing to filter by.
     var offersCulling: Bool
     var deleteRejected: () -> Void
-    @Environment(SessionModel.self) private var session
     @AppStorage(CullingSettings.autoAdvanceKey) private var autoAdvance = true
 
     static let cullingChoices: [[CullingFilter]] = [
@@ -161,12 +137,7 @@ struct LibraryFilterMenu: View {
     ]
 
     var filters: LibraryFilters {
-        LibraryFilters(kind: kind, culling: culling, hidesPartnerPhotos: LibraryFilterMenu.hidesPartners(session.partners))
-    }
-
-    static func hidesPartners(_ partners: PartnerTimelineModel?) -> Bool {
-        guard let partners, partners.hasPartners else { return false }
-        return !partners.settings.showInTimeline
+        LibraryFilters(kind: kind, culling: culling)
     }
 
     var body: some View {
@@ -183,13 +154,6 @@ struct LibraryFilterMenu: View {
             .pickerStyle(.inline)
             // An advanced feature (SPEC §20.4); kept while a ratings filter is on, so it can be turned off.
             if offersCulling, AdvancedFeatures.shows(.culling) || culling != .all { cullingMenu }
-            if let partners = session.partners, partners.hasPartners {
-                Toggle(
-                    LibraryFilterWording.hidePartnersTitle,
-                    isOn: Binding<Bool>(
-                        get: { () -> Bool in !partners.settings.showInTimeline },
-                        set: { (hide: Bool) in partners.setShownInTimeline(!hide) }))
-            }
             if filters.isActive {
                 Divider()
                 Button {
@@ -238,16 +202,13 @@ struct LibraryFilterMenu: View {
     }
 
     func apply(_ new: LibraryFilters) {
-        LibraryFilterMenu.apply(new, kind: $kind, culling: $culling, partners: session.partners)
+        LibraryFilterMenu.apply(new, kind: $kind, culling: $culling)
     }
 
-    /// Writes `new` to the screen's filters and the partner setting.
-    static func apply(_ new: LibraryFilters, kind: Binding<MediaFilter>, culling: Binding<CullingFilter>, partners: PartnerTimelineModel?) {
+    /// Writes `new` to the screen's filters.
+    static func apply(_ new: LibraryFilters, kind: Binding<MediaFilter>, culling: Binding<CullingFilter>) {
         if kind.wrappedValue != new.kind { kind.wrappedValue = new.kind }
         if culling.wrappedValue != new.culling { culling.wrappedValue = new.culling }
-        if let partners, partners.hasPartners, hidesPartners(partners) != new.hidesPartnerPhotos {
-            partners.setShownInTimeline(!new.hidesPartnerPhotos)
-        }
     }
 }
 
@@ -255,17 +216,16 @@ struct LibraryFilterMenu: View {
 struct LibraryFilterChips: View {
     @Binding var kind: MediaFilter
     @Binding var culling: CullingFilter
-    @Environment(SessionModel.self) private var session
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var filters: LibraryFilters {
-        LibraryFilters(kind: kind, culling: culling, hidesPartnerPhotos: LibraryFilterMenu.hidesPartners(session.partners))
+        LibraryFilters(kind: kind, culling: culling)
     }
 
     var body: some View {
         let chips: [LibraryFilters.Chip] = filters.chips
         if !chips.isEmpty {
-            // At most three chips: a row that fits, not a scroll view (one over the grid crashed SwiftUI's scroll
+            // At most two chips: a row that fits, not a scroll view (one over the grid crashed SwiftUI's scroll
             // target handling on iOS 27.2).
             HStack(spacing: 8) {
                 ForEach(chips) { (chip: LibraryFilters.Chip) in
@@ -282,7 +242,7 @@ struct LibraryFilterChips: View {
     func chipButton(_ chip: LibraryFilters.Chip) -> some View {
         Button {
             withAnimation(reduceMotion ? nil : .snappy) {
-                LibraryFilterMenu.apply(filters.clearing(chip), kind: $kind, culling: $culling, partners: session.partners)
+                LibraryFilterMenu.apply(filters.clearing(chip), kind: $kind, culling: $culling)
             }
         } label: {
             HStack(spacing: 6) {

@@ -77,6 +77,31 @@ import XCTest
             try audit("library")
         }
 
+        /// The Library away from its newest photos, with the floating bar of the zoom levels over the photos (SPEC §17.5).
+        /// Run it in every appearance, the bar is a plain capsule in the last one:
+        /// `xcrun simctl ui <udid> appearance dark`, `xcrun simctl ui <udid> increase_contrast enabled`.
+        func testLibraryScrolled() throws {
+            try XCTSkipIf(isPad, "The iPad has the zoom levels at the top")
+            launch()
+            // The level of the last time is kept.
+            let all = app.otherElements["unified-library-bar"].buttons["All"].firstMatch
+            if all.waitForExistence(timeout: 5) { all.tap() }
+            waitForTiles()
+            // Over photos of any brightness: three places of the grid, and the cards of the months.
+            for place in 1...3 {
+                app.collectionViews.firstMatch.swipeDown(velocity: .slow)
+                pause(2)
+                checkFloatingBar("library-scrolled-\(place)")
+            }
+            try audit("library-scrolled")
+            app.buttons["Months"].firstMatch.tap()
+            pause(3)
+            checkFloatingBar("library-months")
+            try audit("library-months")
+            app.buttons["All"].firstMatch.tap()
+            pause(1)
+        }
+
         func testViewer() throws {
             launch()
             waitForTiles()
@@ -246,6 +271,30 @@ import XCTest
             }
         }
 
+        /// Each label and icon of the floating bar against its own glass, in the pixels of the screenshot (WCAG AA: 4.5:1 for
+        /// the labels, 3:1 for the icons). The audit itself measures text on glass against what is behind the glass.
+        private func checkFloatingBar(_ screen: String, file: StaticString = #filePath, line: UInt = #line) {
+            let bar = app.otherElements["unified-library-bar"].firstMatch
+            XCTAssertTrue(bar.waitForExistence(timeout: 5), "\(screen): no floating bar", file: file, line: line)
+            let shot = XCUIScreen.main.screenshot()
+            if let shots { try? shot.pngRepresentation.write(to: shots.appending(path: "\(prefix)\(screen).png")) }
+            guard let sampler = ScreenshotSampler(shot.image) else { return XCTFail("No screenshot", file: file, line: line) }
+            var lines: [String] = []
+            for button in bar.buttons.allElementsBoundByIndex {
+                let isLevel = ["Years", "Months", "Days", "All Photos"].contains(button.label)
+                // The middle of the button: its label without the edge of the glass.
+                let frame = button.frame
+                let middle = CGRect(x: frame.midX - 12, y: frame.midY - 9, width: 24, height: 18)
+                let contrast = sampler.contrastToBackground(in: middle)
+                lines.append("\(button.label): \(String(format: "%.1f", contrast)):1")
+                XCTAssertGreaterThanOrEqual(
+                    contrast, isLevel ? 4.5 : 3, "\(screen): \(button.label) cannot be read on the bar", file: file, line: line)
+            }
+            if let shots {
+                try? Data((lines.joined(separator: "\n") + "\n").utf8).write(to: shots.appending(path: "\(prefix)\(screen)-bar.txt"))
+            }
+        }
+
         /// Runs the audit, writes screenshot, tree and findings, and fails on findings the policy does not accept.
         private func audit(_ screen: String, file: StaticString = #filePath, line: UInt = #line) throws {
             let name = prefix + screen
@@ -260,8 +309,10 @@ import XCTest
             }
             // The system's bars: what is behind their glass, and their own items, are the system's.
             // (The iPad has several navigation bars: the sidebar's and the detail's.)
+            let datePill = app.staticTexts["grid-date-pill"].firstMatch
             let bars = AccessibilityAuditPolicy.Bars(
                 tabBar: app.bottomBar.exists ? app.bottomBar.frame : nil,
+                datePill: datePill.exists ? datePill.frame : nil,
                 navigationBars: app.navigationBars.allElementsBoundByIndex.map(\.frame),
                 sidebarEdge: screen.hasSuffix("sidebar") && app.cells["Library"].exists ? app.cells["Library"].frame.maxX : nil,
                 scrollAreas: (app.collectionViews.allElementsBoundByIndex + app.scrollViews.allElementsBoundByIndex
@@ -358,6 +409,8 @@ import XCTest
         /// Where the system's bars are.
         struct Bars {
             var tabBar: CGRect?
+            /// The date pill floating over the top of a timeline.
+            var datePill: CGRect?
             var navigationBars: [CGRect]
             /// The trailing edge of the iPad's sidebar while it overlays the dimmed Library (portrait).
             var sidebarEdge: CGFloat?
@@ -389,6 +442,10 @@ import XCTest
                 // Content scrolled under the tab bar's glass is measured against the glass.
                 if finding.type == .contrast, let tabBar = bars.tabBar, frame.intersects(tabBar), !tabBar.contains(frame) {
                     return "under the tab bar's glass"
+                }
+                // A day's header scrolled partly under the date pill's glass, the same.
+                if finding.type == .contrast, let pill = bars.datePill, frame.intersects(pill), !pill.contains(frame) {
+                    return "under the date pill's glass"
                 }
                 // A row at the edge of a scroll area (a sheet's last row at the largest size) is cut off until it is
                 // scrolled into view: the audit measures its hidden part against what is outside the scroll area.
@@ -512,6 +569,26 @@ import XCTest
                 return v <= 0.040_45 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
             }
             return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+        }
+
+        /// The contrast between the most common luminance in `rect` (points), the background, and the ink on it: the 3 % of
+        /// the pixels farthest from it. Low when the ink has the background's own colour, whatever that is.
+        func contrastToBackground(in rect: CGRect) -> Double {
+            let xs = max(0, Int(rect.minX * scale))..<min(width, Int(rect.maxX * scale))
+            let ys = max(0, Int(rect.minY * scale))..<min(height, Int(rect.maxY * scale))
+            var values: [Double] = []
+            for y in ys {
+                for x in xs {
+                    let i = (y * width + x) * 4
+                    values.append(Self.luminance(pixels[i], pixels[i + 1], pixels[i + 2]))
+                }
+            }
+            guard !values.isEmpty else { return 0 }
+            values.sort()
+            let median = values[values.count / 2]
+            func contrast(_ value: Double) -> Double { (max(value, median) + 0.05) / (min(value, median) + 0.05) }
+            let ranked = values.map(contrast).sorted(by: >)
+            return ranked[ranked.count * 3 / 100]
         }
 
         /// The contrast of the darkest and lightest pixels in `rect` (points), or nil when the background is not even:

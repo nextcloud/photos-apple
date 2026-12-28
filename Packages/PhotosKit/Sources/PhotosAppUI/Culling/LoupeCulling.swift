@@ -21,16 +21,18 @@ public struct LoupeRequest: Identifiable, Hashable, Sendable {
         self.startId = startId
     }
 
-    /// What a grid hands over: several selected photos are culled on their own; one selected photo (or none) starts the
-    /// whole grid there.
-    static func from(gridIds: [FileID], selected: Set<FileID>) -> LoupeRequest? {
+    /// What a grid hands over: several selected photos are culled on their own; one selected photo starts the whole grid
+    /// there. Without a selection it starts where the grid opens: a grid with its newest photos at the bottom
+    /// (`newestLast`) is gone through from the newest back, culling is about the photos that have just come in.
+    static func from(gridIds: [FileID], selected: Set<FileID>, newestLast: Bool = false) -> LoupeRequest? {
         guard !gridIds.isEmpty else { return nil }
         if selected.count > 1 {
             let ordered = gridIds.filter { selected.contains($0) }
             if let first = ordered.first { return LoupeRequest(ids: ordered, startId: first) }
         }
-        let start = selected.first.flatMap { id in gridIds.contains(id) ? id : nil } ?? gridIds[0]
-        return LoupeRequest(ids: gridIds, startId: start)
+        if let start = selected.first, gridIds.contains(start) { return LoupeRequest(ids: gridIds, startId: start) }
+        let ids: [FileID] = newestLast ? gridIds.reversed() : gridIds
+        return LoupeRequest(ids: ids, startId: ids[0])
     }
 
     #if DEBUG

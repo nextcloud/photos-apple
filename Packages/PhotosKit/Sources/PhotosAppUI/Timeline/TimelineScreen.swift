@@ -38,11 +38,14 @@ struct TimelineScreen: View {
     @AppStorage(TimelineDisplay.showsMomentsKey) private var showsMoments = true
     @State private var moments = LibraryMomentsModel()
     @State private var openedMoment: Memory?
+    /// Choosing the folders of "My Photos" (SPEC §23).
+    @State private var choosesFolders = false
+    @State private var position = LibraryScopePosition()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     /// The photo at the top of the Library, for Handoff (SPEC §22.2).
     @State private var handoffTop: FileID?
-    /// The tip that is due, above the memories (SPEC §22.2).
+    /// The tip that is due, under the newest photos (above the memories on the Mac; SPEC §22.2).
     @State private var tips = LibraryTips.makeGroup()
 
     /// A tip is due and the Library is shown as a whole (not filtered, not while selecting).
@@ -50,9 +53,20 @@ struct TimelineScreen: View {
         filter == .all && !gridSelection.isSelecting && tips.currentTip != nil
     }
 
-    /// The memories strip is at the top of the whole library, not of a filtered one (SPEC TL-3), and not while selecting.
+    /// Mac: the memories strip is above the whole library, not above a filtered one (SPEC TL-3), and not while selecting.
+    /// Elsewhere the memories lead the Collections tab (or are a row of the sidebar): the Library opens at its newest
+    /// photos, and what stands above the oldest ones is not seen.
     var showsMemoriesStrip: Bool {
-        filter == .all && mediaKind == .all && cullingFilter == .all && showsMemories && !gridSelection.isSelecting
+        Self.hasMemoriesStrip && filter == .all && mediaKind == .all && cullingFilter == .all && showsMemories
+            && !gridSelection.isSelecting
+    }
+
+    static var hasMemoriesStrip: Bool {
+        #if os(macOS)
+            true
+        #else
+            false
+        #endif
     }
 
     /// Moment titles are on the day headers of the whole library, not of a filtered one.
@@ -63,15 +77,15 @@ struct TimelineScreen: View {
     var momentsKey: LibraryMomentsModel.LoadKey {
         LibraryMomentsModel.LoadKey(
             memories: MemoriesStrip.loadKey(revision: session.libraryRevision, isShown: true),
-            excluded: session.excludedFolders + (session.partners?.hiddenFolders ?? []), isOn: filter == .all && showsMoments)
+            excluded: session.excludedFolders, scope: session.libraryFilter, isOn: filter == .all && showsMoments)
     }
 
-    /// What the grid observes: the media kind, whether copies of a photo are stacked and which partner folders are
-    /// hidden (Settings › Partner sharing, or the toolbar button).
+    /// What the grid observes: the media kind, whether copies of a photo are stacked and which view is
+    /// shown, "My Photos" or "All Photos" (SPEC §23).
     struct Query: Hashable {
         var kind: MediaFilter
         var stacksCopies: Bool
-        var hiddenPartnerFolders: [String] = []
+        var scope: LibraryScopeFilter = .all
         var culling: CullingFilter = .all
         /// The device's photos that are not backed up stand in it (SPEC §21.1).
         var showsDevice = false
@@ -79,7 +93,7 @@ struct TimelineScreen: View {
 
     var query: Query {
         Query(
-            kind: mediaKind, stacksCopies: stackCopies, hiddenPartnerFolders: session.partners?.hiddenFolders ?? [], culling: cullingFilter,
+            kind: mediaKind, stacksCopies: stackCopies, scope: session.libraryFilter, culling: cullingFilter,
             showsDevice: cullingFilter == .all && session.backup.deviceLayer.showsInLibrary(of: session.account.id))
     }
 
@@ -124,7 +138,13 @@ struct TimelineScreen: View {
         case .photos: String(localized: "Photos", bundle: .module)
         case .videos: String(localized: "Videos", bundle: .module)
         case .favorites: String(localized: "Favorites", bundle: .module)
-        default: String(localized: "Library", bundle: .module)
+        // Which of the two views it is, where they can differ (SPEC §23).
+        default:
+            if let scope = session.libraryScope, scope.offersSwitch {
+                LibraryScopeWording.title(scope.scope)
+            } else {
+                String(localized: "Library", bundle: .module)
+            }
         }
     }
 
@@ -132,7 +152,7 @@ struct TimelineScreen: View {
         VStack(spacing: 0) {
             #if os(macOS)
                 filterChips
-                if showsTip { LibraryTips(group: tips) }
+                if filter == .all && !gridSelection.isSelecting { LibraryNotices(tips: showsTip ? tips : nil) }
                 if showsMemoriesStrip && !memories.isEmpty {
                     MemoriesStrip(memories: memories)
                 }
@@ -151,17 +171,27 @@ struct TimelineScreen: View {
             if filter == .all { mediaKind = kind }
         }
         .readsUndoManager(into: undoBox)
-        .task(id: MemoriesStrip.loadKey(revision: session.libraryRevision, isShown: filter == .all && showsMemories)) {
-            guard filter == .all, showsMemories, let services = session.services else { return }
-            if let loaded = await MemoriesStrip.load(services) { memories = loaded }
+        .task(
+            id: MemoriesStrip.loadKey(
+                revision: session.libraryRevision, isShown: Self.hasMemoriesStrip && filter == .all && showsMemories,
+                scope: session.libraryFilter)
+        ) {
+            guard Self.hasMemoriesStrip, filter == .all, showsMemories, let services = session.services,
+                let library = session.scopedLibrary
+            else { return }
+            if let loaded = await MemoriesStrip.load(services, library: library) { memories = loaded }
+        }
+        // What the tips' rules read: also while none is due yet.
+        .task(id: session.account.id) {
+            if filter == .all { await LibraryTips.updateFacts(session) }
         }
         .task(id: momentsKey) {
-            guard momentsKey.isOn, let services = session.services else {
+            guard momentsKey.isOn, let services = session.services, let library = session.scopedLibrary else {
                 moments.clear()
                 return
             }
             let hidden = session.hiddenPeopleFile.map { HiddenPeople.load(from: $0).names } ?? []
-            await moments.load(services, excludedFolders: momentsKey.excluded, hiddenPeople: hidden)
+            await moments.load(services, library: library, excludedFolders: momentsKey.excluded, hiddenPeople: hidden)
         }
         .onChange(of: showsMomentHeaders ? moments.headers : .none, initial: true) { _, headers in
             zoom.moments = headers
@@ -181,6 +211,15 @@ struct TimelineScreen: View {
             gridSelection = state
         }
         .task(id: query) { observe() }
+        // The two views of the Library (SPEC §23): the choice at the title; the place in time stays when it is switched.
+        .libraryScopeTitleMenu(isShown: filter == .all && !gridSelection.isSelecting, choosesFolders: $choosesFolders)
+        .libraryScopeSubtitle(session, isShown: filter != .all)
+        .onChange(of: session.libraryFilter) { _, _ in
+            position.leave(top: zoom.gridTopItem(), isAtNewest: zoom.gridAtBottom(), model: feed.model)
+        }
+        .onChange(of: feed.update.revision) { _, _ in
+            if let photo = position.arrive(in: feed.model) { zoom.gridPlacement = GridPlacement(fileId: photo, fraction: 0) }
+        }
         .onAppear {
             seedFromLaunchPrefetch()
             zoom.setGridStep = { [columns = $columns] step in columns.wrappedValue = step }
@@ -251,12 +290,13 @@ struct TimelineScreen: View {
             emptyMessage: emptyMessage,
             columns: $columns,
             waitsForFirstSync: true,
+            emptyAction: emptyAction,
             reveal: filter == .all ? reveal : nil,
             isLibrary: filter == .all,
             deleteRejected: session.features.has(.systemtags) ? { requestDeleteRejected() } : nil,
             moments: showsMomentHeaders ? moments.headers : .none,
             openMoment: { id in openedMoment = moments.memory(id) },
-            gridHeader: memoriesHeader,
+            newestNotice: newestNotice,
             trailingItem: accountButton
         ) {
             // While something runs: uploads, a card import, photos open in other apps (SPEC §19.2).
@@ -291,8 +331,7 @@ struct TimelineScreen: View {
 
     /// What the chips' animation follows.
     var filtersShown: LibraryFilters {
-        LibraryFilters(
-            kind: mediaKind, culling: cullingFilter, hidesPartnerPhotos: LibraryFilterMenu.hidesPartners(session.partners))
+        LibraryFilters(kind: mediaKind, culling: cullingFilter)
     }
 
     /// The account button (avatar) with Settings, account switching and Upload, after Select; the Library's own, not a
@@ -305,18 +344,14 @@ struct TimelineScreen: View {
         #endif
     }
 
-    /// The memories scroll with the photos (edge to edge, SPEC §17.2); the Mac keeps them above its grid.
-    var memoriesHeader: AnyView? {
+    /// Under the newest photos, where the Library opens: what stood above its oldest photo was never seen. The Mac has
+    /// them above its grid.
+    var newestNotice: AnyView? {
         #if os(macOS)
             return nil
         #else
-            let strip = showsMemoriesStrip && !memories.isEmpty
-            guard strip || showsTip else { return nil }
-            return AnyView(
-                VStack(spacing: 0) {
-                    if showsTip { LibraryTips(group: tips) }
-                    if strip { MemoriesStrip(memories: memories) }
-                })
+            guard filter == .all, mediaKind == .all, cullingFilter == .all else { return nil }
+            return AnyView(LibraryNotices(tips: showsTip ? tips : nil))
         #endif
     }
 
@@ -330,11 +365,6 @@ struct TimelineScreen: View {
         }
     }
 
-    /// The folders the Library leaves out: `.nomedia` folders and, while partner photos are hidden, the partners' folders.
-    static func excludedFolders(_ session: SessionModel) -> [String] {
-        session.excludedFolders + (session.partners?.hiddenFolders ?? [])
-    }
-
     /// At launch: the Library's first items and its memories, read while the window was built
     /// (`LibraryLaunchPrefetch`), so that the first frame shows them instead of waiting for `observe()` and the strip's
     /// `.task`, which run only after it.
@@ -343,10 +373,13 @@ struct TimelineScreen: View {
         let prefetch = LibraryLaunchPrefetch.shared
         if mediaKind == .all, cullingFilter == .all, skeleton == nil, !feed.loaded {
             let key = LibraryLaunchPrefetch.Key(
-                account: session.account.id.rawValue, excludedFolders: Self.excludedFolders(session), stacksCopies: stackCopies)
+                account: session.account.id.rawValue, excludedFolders: session.excludedFolders, stacksCopies: stackCopies,
+                scope: session.libraryFilter)
             if let model = prefetch.take(key) { feed.seed(model) }
         }
-        if showsMemories, memories.isEmpty, let cards = prefetch.takeMemories(account: session.account.id.rawValue) {
+        if Self.hasMemoriesStrip, showsMemories, memories.isEmpty,
+            let cards = prefetch.takeMemories(account: session.account.id.rawValue, scope: session.libraryFilter)
+        {
             memories = cards
         }
     }
@@ -355,9 +388,8 @@ struct TimelineScreen: View {
     var showsZoomPicker: Bool { !gridSelection.isSelecting && feed.model.hasTiles }
 
     func observe() {
-        guard let services = session.services else { return }
-        let library = services.library
-        let excluded = Self.excludedFolders(session)
+        guard let services = session.services, let library = session.scopedLibrary else { return }
+        let excluded = session.excludedFolders
         let kind = mediaKind
         let culling = cullingFilter
         // Coalesced: a running sync commits page after page; a single change (a favourite) still arrives at once.
@@ -383,6 +415,7 @@ struct TimelineScreen: View {
         if cullingFilter != .all {
             return String(localized: "No matching photos", bundle: .module, comment: "Library filtered by rating or flag: nothing matches.")
         }
+        if let emptyMine { return emptyMine.title }
         switch mediaKind {
         case .favorites: return String(localized: "No favorites yet", bundle: .module)
         case .videos: return String(localized: "No videos", bundle: .module)
@@ -402,7 +435,33 @@ struct TimelineScreen: View {
                 localized: "No photos match “\(CullingWording.filterTitle(cullingFilter))”.", bundle: .module,
                 comment: "Library filtered by rating or flag: nothing matches. The placeholder is the filter, e.g. Picks.")
         }
+        if let emptyMine { return emptyMine.message }
         let folders = session.features.userConfig.photosSourceFolders.joined(separator: ", ")
         return String(localized: "Photos and videos in \(folders) on your Nextcloud appear here.", bundle: .module)
+    }
+
+    /// "My Photos" is empty: which folders it is made of, and whether they are gone (SPEC §23).
+    var emptyMine: EmptyMyPhotos? {
+        guard mediaKind == .all, cullingFilter == .all, let model = session.libraryScope, model.offersSwitch, model.scope == .mine
+        else { return nil }
+        return EmptyMyPhotos(folders: model.personalFolders, missing: model.missingFolders)
+    }
+
+    /// Nothing in "My Photos": the other view, and the folders it is made of.
+    var emptyAction: GridEmptyAction? {
+        switch session.syncStatus {
+        // The library itself is not there yet: only the sync helps.
+        case .offline(lastSync: nil), .failed(_, lastSync: nil): return nil
+        default: break
+        }
+        guard let model = session.libraryScope, model.offersSwitch, model.scope == .mine else { return nil }
+        let chooses = GridEmptyAction(title: Self.chooseFolderTitle) { choosesFolders = true }
+        return GridEmptyAction(title: LibraryScopeWording.showAllTitle, others: filter == .all ? [chooses] : []) { model.scope = .all }
+    }
+
+    static var chooseFolderTitle: String {
+        PlatformWording.title(
+            mac: LocalizedStringResource("Choose Folder…", bundle: .module),
+            other: LocalizedStringResource("Choose folder…", bundle: .module))
     }
 }

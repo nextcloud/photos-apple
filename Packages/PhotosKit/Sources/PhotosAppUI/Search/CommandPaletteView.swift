@@ -149,7 +149,7 @@ struct CommandPaletteView: View {
             }
             recents = PaletteRecents.load(account: session.account.id, layout: services.layout)
             update()
-            catalog = await CommandPaletteCatalog.load(services)
+            catalog = await CommandPaletteCatalog.load(services, library: session.scopedLibrary ?? services.library)
             update()
         }
         .onChange(of: query) { _, _ in update() }
@@ -362,6 +362,8 @@ struct CommandPaletteView: View {
         case .importCard: actions.importCard?()
         case .openPublicLink: actions.openPublicLink()
         case .syncNow: actions.syncNow()
+        case .showMyPhotos: actions.showScope?(.mine)
+        case .showAllPhotos: actions.showScope?(.all)
         case .toggleFavorite: grid?.toggleFavorite()
         case .addToAlbum: grid?.addToAlbum()
         case .addToNewAlbum: grid?.addToNewAlbum?()

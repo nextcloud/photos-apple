@@ -33,6 +33,8 @@ struct DeleteConfirmation {
 /// The action button of a grid's empty state.
 struct GridEmptyAction {
     var title: String
+    /// Other ways on, below the first.
+    var others: [GridEmptyAction] = []
     var handler: @MainActor () -> Void
 }
 
@@ -44,4 +46,10 @@ struct ViewerStart: Identifiable, Hashable {
     var stacks: [FileID: [FileID]] = [:]
     /// Opened from the Library: the viewer does not offer "Show in library".
     var fromLibrary = false
+
+    /// A push hashes its item with every update: not a whole library's ids.
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(startId)
+        hasher.combine(ids.count)
+    }
 }

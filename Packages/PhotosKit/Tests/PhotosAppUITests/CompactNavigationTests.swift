@@ -43,7 +43,7 @@ import Testing
 
     @Test func shelvesComeFirstThenTheUtilitiesWithBackup() {
         let all: (AppDestination) -> Bool = { _ in true }
-        #expect(CompactNavigation.shelves(visible: all) == [.albums, .memories, .people, .places, .shared])
+        #expect(CompactNavigation.shelves(visible: all) == [.memories, .albums, .people, .places, .shared])
         #expect(CompactNavigation.destination(of: .albums, visible: all) == .albums)
         #expect(CompactNavigation.destination(of: .shared, visible: all) == .sharedAlbums)
         #expect(CompactNavigation.utilities(listed: all) == SidebarLayout.utilities + [.backup])

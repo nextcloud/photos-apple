@@ -21,6 +21,20 @@ struct SlideshowRequest: Identifiable, Hashable {
     /// The photo to start with (the one the viewer shows, the one a context menu was opened on).
     var startId: FileID?
 
+    /// What a grid hands over. Several selected photos play on their own, one selected photo starts the whole grid there,
+    /// both in the grid's order. Without a selection the grid plays from where it opens: a grid with its newest photos at
+    /// the bottom (`newestLast`) goes back in time from there (in its own order the oldest photo came after the newest).
+    static func from(title: String, gridIds: [FileID], selected: [FileID], newestLast: Bool) -> SlideshowRequest? {
+        guard !gridIds.isEmpty else { return nil }
+        if selected.count > 1 {
+            let chosen = Set(selected)
+            return SlideshowRequest(title: title, ids: gridIds.filter { chosen.contains($0) })
+        }
+        if let start = selected.first { return SlideshowRequest(title: title, ids: gridIds, startId: start) }
+        let ids: [FileID] = newestLast ? gridIds.reversed() : gridIds
+        return SlideshowRequest(title: title, ids: ids, startId: ids.first)
+    }
+
     /// "Play Slideshow" on the Mac, "Slideshow" elsewhere (as in Apple Photos).
     static var menuTitle: String {
         PlatformWording.title(

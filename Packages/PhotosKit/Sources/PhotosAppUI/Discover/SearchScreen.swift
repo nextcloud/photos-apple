@@ -70,8 +70,8 @@ enum SearchEvaluator {
 
     /// Search results as grid rows.
     @MainActor static func gridItems(for filters: [SearchFilter], session: SessionModel) async throws -> [GridMedia] {
-        guard let services = session.services, let search = try await search(for: filters, session: session) else { return [] }
-        return try await services.library.search(search)
+        guard let library = session.scopedLibrary, let search = try await search(for: filters, session: session) else { return [] }
+        return try await library.search(search)
     }
 
     /// Search results as full items (smart albums).
@@ -317,7 +317,7 @@ struct SearchScreen: View {
             }
         }
         .navigationTitle(String(localized: "Search", bundle: .module))
-        .task { await loadVocabulary() }
+        .task(id: session.libraryFilter) { await loadVocabulary() }
         .task {
             guard let services = session.services else { return }
             labels = await Self.knownLabels(services.database)
@@ -326,7 +326,7 @@ struct SearchScreen: View {
             if let layout = session.services?.layout { recents = RecentSearches.load(account: session.account.id, layout: layout) }
         }
         .task(id: SuggestionInput(query: query, vocabularyRevision: vocabularyRevision)) { await updateSuggestions() }
-        .task(id: SearchRun(filters: filters, attempt: searchAttempt)) { await runSearch() }
+        .task(id: SearchRun(filters: filters, attempt: searchAttempt, scope: session.libraryFilter)) { await runSearch() }
         .onChange(of: submissions) { _, _ in commit() }
         // A tick when a chip is added, changed or removed (iPhone, iPad).
         .photosHaptic(.selection, trigger: filters)
@@ -343,6 +343,8 @@ struct SearchScreen: View {
     struct SearchRun: Hashable {
         var filters: [SearchFilter]
         var attempt: Int
+        /// "My Photos" or "All Photos" (SPEC §23).
+        var scope: LibraryScopeFilter
     }
 
     /// Evaluates the filters. A failure is shown with "Try again"; a search that worked is remembered.
@@ -591,11 +593,11 @@ struct SearchScreen: View {
     }
 
     func loadVocabulary() async {
-        guard let services = session.services else { return }
+        guard let services = session.services, let library = session.scopedLibrary else { return }
         let known = await Self.knownAlbums(services.collections)
-        var places = Set((try? await services.library.placeNames()) ?? [])
+        var places = Set((try? await library.placeNames()) ?? [])
         places.formUnion(known.own.map(\.location).filter { !$0.isEmpty })
-        topPlaces = (try? await services.library.mostPhotographedPlaces(limit: SearchLanding.limit)) ?? []
+        topPlaces = (try? await library.mostPhotographedPlaces(limit: SearchLanding.limit)) ?? []
         hiddenPeople = session.hiddenPeopleFile.map { HiddenPeople.load(from: $0).names } ?? []
         let albums = (known.own + known.shared).map { ($0.id, $0.title) }
         albumCards = SearchLanding.albums(known.own + known.shared, used: RecentAlbumsStore.used(session.account.id))

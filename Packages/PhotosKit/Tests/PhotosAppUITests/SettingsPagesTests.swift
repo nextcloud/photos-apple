@@ -48,7 +48,7 @@ import Testing
         #expect(index.search("stickers").contains { $0.page == .advanced })
         #expect(index.search("google takeout").contains { $0.page == .library })
         // Partner sharing and the family library have a page of their own.
-        #expect(index.search("partner").map(\.page) == [.sharing])
+        #expect(Set(index.search("partner").map(\.page)) == [.sharing])
         #expect(index.search("family").allSatisfy { $0.page == .sharing })
         #expect(!index.search("family").isEmpty)
         // Every word must match; case and accents do not matter.

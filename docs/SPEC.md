@@ -365,7 +365,7 @@ A still whose `nc:metadata-files-live-photo` holds a file id is a Live Photo; th
 The structure mirrors the web app's navigation (including the extended "Advanced" grouping) and adapts per platform.
 
 **iPhone** — tab bar (`TabView`, Liquid Glass):
-1. **Library** — the timeline (All / Photos / Videos / Favorites in its filter menu, §19.2), memories strip at the top; top bar: filter menu, Select and the account button (Settings, Upload, accounts).
+1. **Library** — the timeline (All / Photos / Videos / Favorites in its filter menu, §19.2); opens at the newest photos (bottom); top bar: filter menu, Select and the account button (Settings, Upload, accounts).
 2. **Collections** — the sidebar's rows (§19.1): Favorites, Memories, People, Places (map and places); Albums (with the smart albums), Shared (shared albums and "Shared with you"); at the bottom "Utilities": Folders, Tags, Archive, Recently deleted, Clean up, Insights, Stickers, Backup status. Its top bar has "+" (New album…, Upload) and the account button.
 3. **Search** (search tab role) — unified search (§7.7).
 
@@ -412,7 +412,7 @@ Requires: core.
 
 - **TL-1** Views: All media, Photos only, Videos only, Favorites. Same scope as the web timeline (`photosSourceFolders`, allowed MIME types, hidden live-photo MOVs and `.nomedia` excluded).
 - **TL-2** Order by capture time (`original_date_time`, falling back to mtime) descending in the index and queries; the grid shows them oldest first, newest at the bottom (§6.4); group by month and local calendar day (§6.4). Show capture time in the photo's own time zone when the EXIF offset is known (`OffsetTimeOriginal`, parsing rules in `photos-extended-api.md` capture-local-time), else device local time.
-- **TL-3** Memories strip at the top of "All media" when no filter is active: "N years ago" cards from the On-this-day query (§7.12), cover = first favourite or middle photo.
+- **TL-3** Memories strip above the timeline on the Mac when no filter is active; elsewhere the Library opens at its newest photos, and memories are the first shelf of Collections (iPhone, §20.4.1) or Memories in the sidebar (iPad, Vision Pro): "N years ago" cards from the On-this-day query (§7.12), cover = first favourite or middle photo.
 - **TL-4** Filter bar / search entry (§7.7) applies to the timeline; "Save as smart album" and "Create album from filters" from an active filter.
 - **TL-5** Pull to refresh = incremental sync; sync status in the toolbar (spinner, "Updated just now", offline).
 - **TL-6** **Stacks** (setting "Stack similar photos", default on): (a) bursts — consecutive photos ≤ 3 s apart (min. 2) *(decided, round 4: only bursts the camera marked in the file names (`BURST` + number, `COVER` frame shown) are stacked; iPhone bursts need Apple's BurstUUID, which stock servers do not report, and the time rule also stacks quick single shots, which Apple Photos never does)* *(revised, round 11, §21.4: also PhotoKit bursts by `burstIdentifier`, and quick runs of alike photos — ≥ 3 frames, ≥ 2 a second, sketches alike — once this device compared them; a burst shows its best shot)*; (b) shot variants — same folder + same normalised shot name (`IMG_E1234` ↔ `IMG_1234`, `(edited)`, `-edited`, `~2`, RAW+JPEG…; rules and leader ranking in `photos-extended-api.md` stack-same-shot-variants). A stack shows its leader with a count badge; opening it shows all members; actions on a stack apply to all members after confirmation *(decided, round 4: delete, favourite, archive, add to album, tags and date/location apply to all members, the delete confirmation counts them; open, info, edit, share and export use the shown copy, as Apple Photos does with RAW + JPEG)*.
@@ -1185,21 +1185,17 @@ another frame, and it goes back. A spatial photo (HEIC with a stereo pair) broug
   on the days goes to All Photos at the step the user had before (the default step when that was the densest one).
 - *Taps.* A year opens its months, a month its days, a day's photo All Photos at that photo, a day's date All Photos
   at the day.
+- *Back to the newest.* Tapping Library while the Library is shown, or All while All Photos is shown, scrolls to the
+  newest photos (from Years, Months or Days, Library goes to them in All Photos); Mac and iPad keyboards: Go › Newest
+  Photos ⌥⌘↓.
 - *Order.* Like the grid, the summary levels show their cards oldest first with the newest at the bottom and open at
   the newest ones; choosing a level from the grid while it is at its bottom opens that level at its newest cards too.
 - *Picker.* iPhone: at the newest photos (the bottom of the Library, where the grid opens) the native tab bar shows
-  Library, Collections and Search in the system's Liquid Glass. Scrolling away from the bottom (and on the Years,
-  Months and Days levels) the native tab bar steps back for a floating bottom bar (`UnifiedLibraryBar`) of three
-  separate Liquid Glass elements over the photos (`GlassEffectContainer`, `glassEffect(.regular.interactive())`): a
-  circle with the blue Library icon at the leading edge, a wide pill with the zoom levels between (white labels, the
-  chosen one in a darker translucent capsule that slides with a smooth spring, equal segments), and a circle with
-  Search at the trailing edge. The pill offers Years · Months · All; the days look like All Photos and have no
-  segment of their own (the bar shows All for them, and they stay reachable by pinching out of the grid and through
-  the months). The floating bar keeps the photos visible through the glass; it sits above the home indicator and
-  falls back to solid surfaces with Reduce Transparency or Increase Contrast. While scrolled, Collections is the
-  `square.stack` button in the Library's top bar (selected while a Collections place is shown). The floating bar
-  keeps the tab bar's accessibility role for VoiceOver and the UI tours; hidden while selecting; uploads, the backup
-  and imports bring the native tab bar and its accessory back while they run. iPad with a sidebar and Vision Pro: a compact capsule floating at the bottom
+  Library, Collections and Search in the system's Liquid Glass. Away from them (and on the Years, Months and Days
+  levels) it steps back for a floating bottom bar (`UnifiedLibraryBar`): Collections, the zoom levels and Search. How
+  the two take turns, what they show and how they stay readable: §17.5. Hidden while selecting; uploads, the backup and
+  imports bring the native tab bar and its accessory back while they run.
+  iPad with a sidebar and Vision Pro: a compact capsule floating at the bottom
   (hidden while selecting), like the view picker of Apple Photos (issue #46): short labels keep it narrow over the
   photos; the chosen level sits in a soft pill, VoiceOver and the UI tours still call the last level "All Photos". Mac: the
   Years · Months · Days · All Photos picker in the toolbar, as in Photos for Mac; the zoom slider is for All Photos
@@ -1537,7 +1533,7 @@ two-finger drag starts the selection mode and selects as in Photos (UIKit's mult
 selects the range, ⌘-click single tiles, dragging on the background draws a selection rectangle (NSCollectionView, as
 before).
 
-**Story cards.** The memories at the top of the Library (On this day, the year in review, recent trips; at most 12) are
+**Story cards.** The memories (the first shelf of Collections; on the Mac above the Library's grid: On this day, the year in review, recent trips; at most 12) are
 story cards by default: one large card at a time on iPhone (the next one peeks in), several side by side where there
 is room; a fixed band of 184 pt on iPhone, 220 pt on iPad, 210 pt on the Mac (no empty band, as the strip since round
 4). The card in front plays: up to 6 photos (the cover, then photos spread over the memory) follow one another every
@@ -2241,14 +2237,19 @@ effect has its Reduce Motion / Reduce Transparency form.
 - **Edge to edge** (iPhone, iPad, Vision Pro). Every grid screen (`MediaGridScreen`) lays its collection view under the
   top and bottom bars (`ignoresSafeArea`); the collection view's own insets keep the first and last rows clear of them,
   and the top edge uses the system's soft scroll-edge effect (`topEdgeEffect.style = .soft`) instead of a band. The
-  pinned section headers and their material band are gone (see the date pill). The Library's memories strip scrolls with
-  the photos: it is hosted inside the collection view as a header above the first section (a `UIHostingController` child
-  with the grid's SwiftUI environment, so its links and buttons work as before), its height counted in the scrubber's and
-  the pill's offsets; it comes and goes (selection mode, settings) with the grid kept at the top or on the photo that was
-  at the top. Albums and memories with a cover colour (§16.8.1): the solid tinted bar is replaced by a wash of that
+  pinned section headers and their material band are gone (see the date pill). Nothing stands above
+  the oldest photo any more: the Library opens at the newest, so memories are the first shelf of Collections (§20.4.1; Memories in the sidebar),
+  and what the Library has to say (a tip, "Backup is off") is a compact notice under the newest photos
+  (`LibraryNotices`). Albums and memories with a cover colour (§16.8.1): the solid tinted bar is replaced by a wash of that
   colour that runs from the top of the screen to 36 pt below the bar and fades out, over the photos scrolling under it;
   with Reduce Transparency the solid bar stays. The Mac keeps its own toolbar idiom (memories above the grid, the tinted
   window toolbar, pinned headers in the window's header material).
+- **Where a grid opens.** Grids that show the newest photos last (the Library, its filters) open at the bottom and stay
+  there while photos arrive (`GridBottomPin`); every other grid (an album set to "Newest first", Similar Photos, a
+  screen with a cover) opens at its top. Photos that a sync adds above the screen leave what is on screen in place
+  (`targetContentOffset`), wait while a finger scrolls, and never bring back a user who has scrolled away.
+- **Context menu.** The everyday actions of a photo (open, info, favourite, edit, share, save, album, archive, delete)
+  are in the menu itself, the rare ones under **More** (`GridMenuAction.folded`).
 - **Floating date pill** (iPhone, iPad, Vision Pro; timeline grids only). A glass capsule (`UIGlassEffect`, the thin
   material on Vision Pro) under the bar at the leading edge says what the photos at the top are: "November 2026", or
   with the round-6 moment they belong to "November 2026 · Lisbon" (the moment's place, else its title; a moment covers
@@ -2408,13 +2409,17 @@ cross-fade: the photos shown on both levels travel and scale from where they wer
   even under a hidden parent; on the Mac the grid is `accessibilityHidden`. The toolbar stays reachable.
 - *Writing on photos* (a card's title and count, "+12" on a day) is hidden while its photo travels and fades in
   (0.2 s) when it lands, instead of popping back after the copy that flew over it.
-- *Picker.* On iPhone the native tab bar shows Library, Collections and Search at the newest photos (the bottom);
-  scrolling away from the bottom hides it for `UnifiedLibraryBar`: a wide Liquid Glass pill with Years · Months · All
-  between two separate glass circles, the Library icon at the leading edge and Search at the trailing edge. The chosen
-  segment sits in a darker translucent capsule that slides between the white labels with a spring; the days have no
-  segment (they show as All, SPEC §15.5). Collections is the `square.stack` button in the Library's top bar while
-  scrolled. An activity (upload, backup, import) brings the native tab bar and its accessory back while it runs. With
-  Reduce Transparency or Increase Contrast each glass element becomes a solid surface with a hairline edge. Where
+- *Picker.* The iPhone's Library has two bottom bars, and exactly one is on screen at any time (`LibraryBottomBar`
+  decides, `LibraryBarHandover` lets one leave before the other comes). The **native tab bar** (Library, Collections,
+  Search): at the newest photos, during the first sync, for an empty library or one shorter than the screen, while an
+  upload, the backup or an import shows in its accessory, and on every other screen. The **floating bar**
+  (`UnifiedLibraryBar`): away from the newest photos and on Years, Months and Days, three separate Liquid Glass elements:
+  a circle with Collections at the leading edge (in a timeline of the Collections tab, such as Favorites, it is
+  Library), the pill Years · Months · All, and a circle with Search. While the days are shown the pill has a fourth
+  segment, Days: the chosen segment always names the level on screen. Labels and icons are in the text colour on glass
+  with a light tint of the background, so they stay readable over photos of any brightness; the bar grows with the text
+  size (50 to 64 pt, then the Large Content Viewer). With Reduce Transparency or Increase Contrast each element is a
+  solid surface with a hairline edge. The Library's top bar has no Collections button. Where
   there is no bottom tab bar (iPad with a sidebar, Vision Pro) the floating capsule stays through `chromeGlass`; the
   Mac keeps its segmented picker in the toolbar.
 
@@ -3181,12 +3186,13 @@ Three screens had grown into lists after nine rounds. Nothing is removed; what i
 The Collections tab was a text list that looked like Settings. It is now an overview of **shelves**, like a photo app
 (`CollectionsList`, `CollectionsShelfView`, `CompactNavigation.shelves`):
 
-1. **Albums** — Favorites as the first card, then the albums used last in this app and the most recently changed
+1. **Memories** — the story cards or the strip of §16.1 (`MemoriesStrip`; On this day, year recap, trips), first because
+   the iPhone's Library no longer shows them; a card opens the memory, "Memories ›" all of them. Follows Settings ›
+   Memories, as the Mac's Library does.
+2. **Albums** — Favorites as the first card, then the albums used last in this app and the most recently changed
    (`RecentAlbums.pick`, at most 12), as the usual album cards (cover, title and count below it, zoom transition into the
    album). The title "Albums ›" opens all albums (smart albums are there, §19.1). Without the server's albums the shelf is
    Favorites alone.
-2. **Memories** — the Library strip's cards (On this day, year recap, trips; `MemoriesStrip.load`), a card opens the
-   memory, "Memories ›" all of them.
 3. **People** — circular faces, named people first, then by number of photos (`CollectionsOverview.shelfPeople`), only
    where the server has Recognize. A face opens the person.
 4. **Places** — a small map of where the photos were taken: one `MKMapSnapshotter` image of the photos' area (padded,
@@ -3354,7 +3360,7 @@ cores, so the launch numbers say little):
 **Launch (phase 2).** Profiled with Time Profiler and `sample` (PERFORMANCE.md, "Launch, round 10 phase 2"):
 `LaunchMetrics` logs the steps "app code", "app model", "main view" and "library data" besides the first picture. The
 Library's first items and its memories strip are read off the main thread as soon as the root view is built
-(`LibraryLaunchPrefetch`) and taken by the Library when it appears, so the window's first commit already has the grid
+(`LibraryLaunchPrefetch`; the strip only on the Mac since round 13) and taken by the Library when it appears, so the window's first commit already has the grid
 and the strip instead of two more full updates after it; the diagnostics log is first copied 60 s after launch, not
 during it (its `OSLogStore` read held a pool thread for a second). What is left: in the simulator 1.8–2.2 s before
 `main` (dyld loading ~1 600 images, Debug and Release alike; 0.12 s on the Mac) and the window's first SwiftUI update.
@@ -3396,7 +3402,7 @@ whole types into files of their own. Old → new, with lines (paths under `Packa
 
 | Was | Now |
 |---|---|
-| `PhotosAppUI/Grid/PhotoGrid+UIKit.swift` (1808) | `PhotoGrid+UIKit` 393 (the representable, `PhotoGridController`'s state, set-up, layout, pull to refresh, geometry, keyboard, ⌘C) · `PhotoGridUpdates+UIKit` 243 (moments, updates, selection, tile frames) · `PhotoGridHeader+UIKit` 85 (the hosted header above the first section) · `PhotoGridScrolling+UIKit` 235 (scroll position, date scrubber, date pill, year ticks) · `PhotoGridPinch+UIKit` 139 (pinch, `GridPinch`) · `PhotoGridDataSource+UIKit` 95 (data source, drag out, prefetching) · `PhotoGridDelegate+UIKit` 209 (selection, context menu, `GridMenuPreviewController`) · `GridTile+UIKit` 380 (`PhotoCell`) · `GridSectionHeader+UIKit` 142 (`GridHeaderSlot`, `SectionHeader`) |
+| `PhotosAppUI/Grid/PhotoGrid+UIKit.swift` (1808) | `PhotoGrid+UIKit` 393 (the representable, `PhotoGridController`'s state, set-up, layout, pull to refresh, geometry, keyboard, ⌘C) · `PhotoGridUpdates+UIKit` 243 (moments, updates, selection, tile frames) · `PhotoGridScrolling+UIKit` 235 (scroll position, date scrubber, date pill, year ticks) · `PhotoGridPinch+UIKit` 139 (pinch, `GridPinch`) · `PhotoGridDataSource+UIKit` 95 (data source, drag out, prefetching) · `PhotoGridDelegate+UIKit` 209 (selection, context menu, `GridMenuPreviewController`) · `GridTile+UIKit` 380 (`PhotoCell`) · `GridSectionHeader+UIKit` 142 (`SectionHeader`) |
 | `PhotosAppUI/Grid/PhotoGrid+AppKit.swift` (1504) | `PhotoGrid+AppKit` 240 (`PhotoGrid`, `PhotoGridHost`, `PhotoGridScrollView`'s state, set-up, geometry, layout) · `PhotoGridUpdates+AppKit` 177 (updates, selection, moments) · `PhotoGridScrolling+AppKit` 173 (scroll position, date scrubber) · `PhotoGridEvents+AppKit` 227 (clicks, pinch, keys, menus, copy) · `PhotoGridDataSource+AppKit` 138 (data source, drag out, delegate, prefetching, `FilePromiseDelegate`) · `GridCollectionView+AppKit` 159 (`GridCollectionView`, debug keys and pinch, `MenuActionItem`) · `GridTile+AppKit` 364 (`PhotoTileView`, `TileShadeView`, `PhotoItem`) · `GridSectionHeader+AppKit` 128 (`SectionHeaderView`) |
 | `PhotosBackup/BackupEngine.swift` (1666) | `BackupEngine` 401 (state, set-up, status, conditions, run) · `BackupEngine+Scan` 159 · `BackupEngine+Rounds` 126 (rounds, reconciliation) · `BackupEngine+Upload` 205 · `BackupEngine+BackgroundUploads` 146 (uploads handed to the system) · `BackupEngine+ChunkedUploads` 247 (chunked ones, waiting for the system) · `BackupEngine+Ledger` 245 (ledger, details list, reset) · `BackupEngine+Exports` 98 (kept exports) · `BackupStatus` 101 · `BackupLedgerEntry` 51 |
 | `PhotosAppUI/Timeline/MediaGridScreen.swift` (1323) | `MediaGridScreen` 329 (state, body, content) · `MediaGridScreen+State` 172 (hero, viewer, reveal, empty state, delete confirmation) · `MediaGridScreen+Toolbar` 182 · `MediaGridScreen+Actions` 301 (selection info, grid actions, culling, albums) · `MediaGridScreen+Menus` 221 (context menu) · `MediaGridModels` 47 (`GridSelectionInfo`, `DeleteConfirmation`, `GridEmptyAction`, `ViewerStart`…) · `MediaGridViews` 128 (`GridSkeleton`, `LinkShareSheet`, `SignedOutView`) |
@@ -3991,13 +3997,13 @@ Start backup, Allow for notifications); with "Not now" 1 where there were 2. Mea
 
 #### 22.2.4 Contextual tips
 
-Apple's TipKit (`AppTips`), one tip at a time at the top of the Library (above the memories; on the Mac above its memories
-band), at most one new tip a day (`displayFrequency(.daily)`), none on the first launch, each shown until it is closed or
+Apple's TipKit (`AppTips`), one tip at a time in the Library: under the newest photos, where it opens (on the Mac above its
+memories band), at most one new tip a day (`displayFrequency(.daily)`), none on the first launch, each shown until it is closed or
 its button is used, then never again. Settings › Library (Mac: Settings › General) › **Show Tips** turns them off. In order (`TipPlan`):
 
 | Tip | When | Button | Where |
 |---|---|---|---|
-| Back up this device's / this Mac's photos | backup offered but not on, from the 2nd launch | Set Up Backup | iPhone, iPad, Mac |
+| Backup is off (`BackupReminderNotice`, not a TipKit tip; §7.18.1) | backup offered but not on, from the 2nd launch; while it shows, no other tip does | Set Up… | iPhone, iPad, Mac |
 | Know when there's something new | notification permission not asked yet, from the 2nd launch | Turn On Notifications | all |
 | Keep Photos in the menu bar | menu bar extra off, from the 3rd launch | Show in Menu Bar | Mac |
 | Bring your photos home (Import Library) | from the 3rd launch | Import Library… | all |

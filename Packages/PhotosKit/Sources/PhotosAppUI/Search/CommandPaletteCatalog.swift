@@ -18,15 +18,16 @@ struct CommandPaletteCatalog: Sendable {
     /// Words photos are known to show (for reading searches).
     var labels: [String] = []
 
-    static func load(_ services: AccountServices) async -> CommandPaletteCatalog {
+    /// - Parameter library: the view shown ("My Photos" or "All Photos", SPEC §23): its years and places are offered.
+    static func load(_ services: AccountServices, library: LibraryStore) async -> CommandPaletteCatalog {
         var catalog = CommandPaletteCatalog()
         let collections = services.collections
         catalog.albums = ((try? collections.albums(.own)) ?? []) + ((try? collections.albums(.shared)) ?? [])
         let labels = LabelStore(database: services.database)
         catalog.people = ((try? labels.personNames()) ?? []).filter { $0.contains(where: \.isLetter) }
         catalog.tags = ((try? labels.tags()) ?? []).filter { $0.itemCount != 0 && CullingTags.meaning(of: $0.name) == nil }.map(\.name)
-        catalog.places = (try? await services.library.placeNames()) ?? []
-        catalog.years = (try? await services.library.years()) ?? []
+        catalog.places = (try? await library.placeNames()) ?? []
+        catalog.years = (try? await library.years()) ?? []
         catalog.labels = (try? PhotoDescriptionStore(database: services.database).knownLabels(limit: 500)) ?? []
         return catalog
     }
@@ -220,6 +221,15 @@ enum PaletteCommands {
             add(.upload, PaletteWording.platform("Upload Photos…", "Upload photos…"), "square.and.arrow.up", ["add files"])
             add(.openPublicLink, PaletteWording.platform("Open Public Album Link…", "Open public album link…"), "link")
             add(.syncNow, PaletteWording.platform("Sync Now", "Sync now"), "arrow.triangle.2.circlepath", ["refresh", "reload"])
+            // The view that is not shown (SPEC §23).
+            if let scope = main?.scope {
+                let isMine = scope == .mine
+                add(
+                    isMine ? .showAllPhotos : .showMyPhotos,
+                    isMine ? LibraryScopeWording.showAllTitle : LibraryScopeWording.showMineTitle,
+                    LibraryScopeWording.symbol(isMine ? .all : .mine),
+                    isMine ? ["shared folders", "partner"] : ["own", "personal", "without shared"])
+            }
             if main?.importLibrary != nil {
                 add(
                     .importLibrary, PaletteWording.platform("Import Library…", "Import library…"), "tray.and.arrow.down",

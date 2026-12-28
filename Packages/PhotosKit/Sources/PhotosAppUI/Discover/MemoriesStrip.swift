@@ -7,7 +7,7 @@ import PhotosModel
 import PhotosStore
 import SwiftUI
 
-/// The memories at the top of the library (SPEC TL-3): On this day first, then the year in review and recent trips,
+/// The memories (SPEC TL-3), at the top of the Mac's library and first on the Collections tab elsewhere: On this day first, then the year in review and recent trips,
 /// as a row of small cards. A card opens the memory; its context menu plays it as a slideshow. "All memories" at the
 /// end leads to the Memories screen (also in Collections and the sidebar).
 struct MemoriesStrip: View {
@@ -30,11 +30,22 @@ struct MemoriesStrip: View {
         var day: Date
         /// The strip is switched on (Settings); nothing is loaded while it is off.
         var isShown: Bool
+        /// "My Photos" or "All Photos" (SPEC §23).
+        var scope: LibraryScopeFilter
     }
 
-    static func loadKey(revision: Int, isShown: Bool) -> LoadKey {
-        LoadKey(revision: revision, day: Calendar.current.startOfDay(for: Date()), isShown: isShown)
+    static func loadKey(revision: Int, isShown: Bool, scope: LibraryScopeFilter = .all) -> LoadKey {
+        LoadKey(revision: revision, day: Calendar.current.startOfDay(for: Date()), isShown: isShown, scope: scope)
     }
+
+    /// Before the first card: the Mac's grid begins there, elsewhere the title of the Collections shelf does.
+    static let inset: CGFloat = {
+        #if os(macOS)
+            12
+        #else
+            16
+        #endif
+    }()
 
     /// Room above and below the cards.
     static let verticalPadding: CGFloat = 8
@@ -66,18 +77,18 @@ struct MemoriesStrip: View {
     var body: some View {
         content
             .memorySlideshow($slideshow)
-            .task(id: Calendar.current.startOfDay(for: Date())) {
-                guard let year = YearInReview.seasonalYear(), let services = session.services else {
+            .task(id: MemoriesStrip.loadKey(revision: 0, isShown: true, scope: session.libraryFilter)) {
+                guard let year = YearInReview.seasonalYear(), let library = session.scopedLibrary else {
                     seasonalYear = nil
                     return
                 }
-                let years = (try? await services.library.reviewYears()) ?? []
+                let years = (try? await library.reviewYears()) ?? []
                 seasonalYear = years.contains(year) ? year : nil
             }
     }
 
     /// The Mac keeps the memories above its grid (they do not scroll away): a compact band under a title line that
-    /// folds it away, remembered (SPEC §20.1). Elsewhere the cards alone; they scroll with the photos.
+    /// folds it away, remembered (SPEC §20.1). Elsewhere the cards alone: the shelf has the title.
     @ViewBuilder var content: some View {
         #if os(macOS)
             if !memories.isEmpty {
@@ -166,7 +177,7 @@ struct MemoriesStrip: View {
                         ForEach(shown) { memory in card(memory) }
                         allMemoriesLink
                     }
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, Self.inset)
                     .padding(.vertical, Self.verticalPadding)
                 }
                 .scrollIndicators(.hidden)
@@ -247,9 +258,9 @@ struct MemoriesStrip: View {
         .buttonStyle(.plain)
     }
 
-    /// The memories of the strip, computed on a database queue over the whole index.
-    static func load(_ services: AccountServices) async -> [Memory]? {
-        let snapshot: MemoriesSnapshot = (try? await services.library.memories()) ?? MemoriesSnapshot()
+    /// The memories of the strip, computed on a database queue over the view of the library (`SessionModel.scopedLibrary`).
+    static func load(_ services: AccountServices, library: LibraryStore) async -> [Memory]? {
+        let snapshot: MemoriesSnapshot = (try? await library.memories()) ?? MemoriesSnapshot()
         guard !Task.isCancelled else { return nil }
         let cards = cards(snapshot)
         // SPEC §18.2: memory covers rank higher for the caches.

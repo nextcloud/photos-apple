@@ -52,14 +52,14 @@ final class LibraryTourTests: XCTestCase {
         XCTAssertTrue(app.collectionViews.cells.firstMatch.waitForExistence(timeout: 60), "No photos in the timeline")
     }
 
-    /// Opens the days through Years › year › month: the bar has no Days segment (SPEC §17.5).
+    /// Opens the days through Years › year › month: the bar has a Days segment only while they are shown (SPEC §17.5).
     func openDays() {
         app.buttons["Years"].firstMatch.tap()
         let summary = app.scrollViews["librarySummary"]
-        let yearCard = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{4}, .*")).firstMatch
+        let yearCard = app.onScreen(app.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{4}, .*")))
         XCTAssertTrue(yearCard.waitForExistence(timeout: 10), "No year cards")
         yearCard.tap()
-        let monthCard = summary.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[A-Z][a-z]+ [0-9]{4}, .*")).firstMatch
+        let monthCard = app.onScreen(summary.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[A-Z][a-z]+ [0-9]{4}, .*")))
         XCTAssertTrue(monthCard.waitForExistence(timeout: 10), "No month cards")
         monthCard.tap()
         XCTAssertTrue(summary.waitForExistence(timeout: 10), "No days")
@@ -88,6 +88,7 @@ final class LibraryTourTests: XCTestCase {
 
     func testStoryCardsAndMoments() {
         waitForTiles()
+        app.openCollections()
         sleep(3)
         shot("10-story-cards")
         // A tap on the right of the card in front goes on to its next photo.
@@ -115,6 +116,11 @@ final class LibraryTourTests: XCTestCase {
             sleep(1)
             shot("11c-strip")
         }
+        app.tabButton("Library").tap()
+        sleep(1)
+        // Away from the newest photos, where the zoom levels are.
+        app.collectionViews.firstMatch.swipeDown(velocity: .slow)
+        sleep(2)
 
         // The days show the moments' titles above their newest day.
         openDays()
@@ -130,7 +136,7 @@ final class LibraryTourTests: XCTestCase {
         sleep(1)
 
         // All Photos: the title is on the moment's newest day header and opens the moment.
-        app.buttons["All Photos"].firstMatch.tap()
+        app.buttons["All"].firstMatch.tap()
         sleep(2)
         let grid = app.collectionViews.firstMatch
         let header = grid.buttons.matching(momentTitle).firstMatch
