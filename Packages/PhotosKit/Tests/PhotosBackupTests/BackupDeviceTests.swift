@@ -117,9 +117,9 @@ import Testing
 
     @Test func onlyAssetsWithEveryFileOnTheServerWithTheSameSizeAreVerified() {
         let server: [String: ServerFileInfo] = [
-            "/Photos/2024/05/IMG_1.HEIC": ServerFileInfo(fileId: 1, size: 100),
-            "/Photos/2024/05/IMG_1.MOV": ServerFileInfo(fileId: 2, size: 300),
-            "/Photos/2024/05/IMG_2.jpg": ServerFileInfo(fileId: 3, size: 80),
+            "/Photos/2024/05/IMG_1.HEIC": ServerFileInfo(fileId: 1, size: 100, isOwnStorage: true),
+            "/Photos/2024/05/IMG_1.MOV": ServerFileInfo(fileId: 2, size: 300, isOwnStorage: true),
+            "/Photos/2024/05/IMG_2.jpg": ServerFileInfo(fileId: 3, size: 80, isOwnStorage: true),
         ]
         let livePhoto = [
             entry("a", .photo, state: .uploaded, path: "/Photos/2024/05/IMG_1.HEIC", fileId: 1),
@@ -194,10 +194,10 @@ import Testing
         ]
         let listing = FakeListing([
             "/Photos/2024/05": [
-                "/Photos/2024/05/a.jpg": ServerFileInfo(fileId: nil, size: 10),
-                "/Photos/2024/05/b.jpg": ServerFileInfo(fileId: nil, size: 11),
+                "/Photos/2024/05/a.jpg": ServerFileInfo(fileId: nil, size: 10, isOwnStorage: true),
+                "/Photos/2024/05/b.jpg": ServerFileInfo(fileId: nil, size: 11, isOwnStorage: true),
             ],
-            "/Photos/2023/01": ["/Photos/2023/01/c.jpg": ServerFileInfo(fileId: nil, size: 30)],
+            "/Photos/2023/01": ["/Photos/2023/01/c.jpg": ServerFileInfo(fileId: nil, size: 30, isOwnStorage: true)],
         ])
         let progress = Mutex<[FreeUpProgress]>([])
         let result = try await DeviceCleanup.plan(

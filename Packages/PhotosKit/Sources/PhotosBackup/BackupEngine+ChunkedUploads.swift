@@ -89,7 +89,6 @@ extension BackupEngine {
         chunkedGate.leave()
         finishing -= 1
         if let progress { await chunkedEnded(id, progress) }
-        try? refreshCounts()
         publishProgress()
         wakeWaiters()
     }

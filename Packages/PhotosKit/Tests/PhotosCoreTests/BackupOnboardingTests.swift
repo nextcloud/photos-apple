@@ -70,21 +70,30 @@ import Testing
             account: makeAccount("alice", server: server.url.absoluteString), appPassword: "password", http: server.http(),
             features: ServerFeatures(serverVersion: ServerVersion(major: 33)), userAgent: "tests", layout: sandbox.layout,
             onUnauthorized: {})
-        func file(_ name: String, size: String, id: Int) -> String {
-            "<d:response><d:href>/remote.php/dav/files/alice/Photos/2024/\(name)</d:href><d:propstat><d:prop><oc:fileid>\(id)</oc:fileid>\(size)<d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
+        func file(_ name: String, size: String, id: Int, mount: String = "<nc:mount-type/><oc:permissions>RGDNVW</oc:permissions>")
+            -> String
+        {
+            "<d:response><d:href>/remote.php/dav/files/alice/Photos/2024/\(name)</d:href><d:propstat><d:prop><oc:fileid>\(id)</oc:fileid>\(size)\(mount)<d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
         }
         let body = multistatus(
             "<d:response><d:href>/remote.php/dav/files/alice/Photos/2024/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
                 + "<d:response><d:href>/remote.php/dav/files/alice/Photos/2024/05/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
                 + file("IMG_1.HEIC", size: "<d:getcontentlength>1234</d:getcontentlength>", id: 7)
-                + file("IMG%202.jpg", size: "<oc:size>99</oc:size>", id: 8))
+                + file("IMG%202.jpg", size: "<oc:size>99</oc:size>", id: 8)
+                // Not the user's own, or the server does not say so (round 13).
+                + file("shared.jpg", size: "<oc:size>5</oc:size>", id: 9, mount: "<nc:mount-type>shared</nc:mount-type>")
+                + file("perms.jpg", size: "<oc:size>5</oc:size>", id: 10, mount: "<nc:mount-type/><oc:permissions>SRG</oc:permissions>")
+                + file("silent.jpg", size: "<oc:size>5</oc:size>", id: 11, mount: ""))
         server.set { $0.responses["PROPFIND /remote.php/dav/files/alice/Photos/2024/"] = StubServer.Stub(status: 207, body: body) }
         let listing = DAVServerFileListing(api: services.api)
         let files = try await listing.files(in: "/Photos/2024")
         #expect(
             files == [
-                "/Photos/2024/IMG_1.HEIC": ServerFileInfo(fileId: 7, size: 1234),
-                "/Photos/2024/IMG 2.jpg": ServerFileInfo(fileId: 8, size: 99),
+                "/Photos/2024/IMG_1.HEIC": ServerFileInfo(fileId: 7, size: 1234, isOwnStorage: true),
+                "/Photos/2024/IMG 2.jpg": ServerFileInfo(fileId: 8, size: 99, isOwnStorage: true),
+                "/Photos/2024/shared.jpg": ServerFileInfo(fileId: 9, size: 5, isOwnStorage: false),
+                "/Photos/2024/perms.jpg": ServerFileInfo(fileId: 10, size: 5, isOwnStorage: false),
+                "/Photos/2024/silent.jpg": ServerFileInfo(fileId: 11, size: 5, isOwnStorage: false),
             ])
         // A folder that is gone has no files.
         #expect(try await listing.files(in: "/Photos/1999").isEmpty)

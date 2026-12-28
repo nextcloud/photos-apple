@@ -394,6 +394,7 @@ public actor LibraryImporter {
                 item.metadata.takenAt = embedded
                 item.metadata.timeSource = .capture
                 let candidates = try await remote.candidates(from: embedded.addingTimeInterval(-2), to: embedded.addingTimeInterval(2))
+                    .filter(\.isOwnStorage)
                 var index = BackupMatcher.Index(candidates: candidates, locals: [ImportMatcher.resource(for: item)])
                 if let (match, rule) = ImportMatcher.match(item, index: &index, candidates: candidates) {
                     try await recordDuplicate(item, path: match.path, fileId: match.fileId, rule: rule.rawValue)
@@ -491,6 +492,7 @@ public actor LibraryImporter {
         guard let first = timed.compactMap(\.takenAt).min(), let last = timed.compactMap(\.takenAt).max() else { return [] }
         let margin = timed.map { ImportMatcher.margin(for: $0.metadata) }.max() ?? 2
         return try await remote.candidates(from: first.addingTimeInterval(-margin), to: last.addingTimeInterval(margin))
+            .filter(\.isOwnStorage)
     }
 
     /// Items in groups whose capture times lie within a day, so one server search covers a group (at most 200 items).

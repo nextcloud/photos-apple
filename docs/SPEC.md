@@ -582,6 +582,8 @@ On iPhone and iPad this flow is offered once, as a full-screen step right after 
 
 Deleting a photo on the device never deletes it on the server (backup is additive).
 
+*Bursts (round 13):* of a burst PhotoKit lists the key photo and the frames the user picked; only those are backed up. The others are counted (`BackupStatus.burstFramesLeftOut`) and named wherever the app would say that everything is backed up: "Backed up, except 9 burst photos" in the account menu, a row with the reason on the Backup screen, and the result of a run. Free up keeps such a burst (§22.1).
+
 #### 7.18.3 Ledger
 
 `backupAsset(localIdentifier, resourceKind (photo/video/pairedVideo/edited/raw), fingerprint, state, serverPath, serverFileId, serverEtag, matchedBy, attempts, lastError, assetModificationDate)`. States: `pending → reconciling → matched | queued → uploading → uploaded | failed | skipped`. `matchedBy` ∈ `ownUpload | filesLedger | serverHash | serverTimeSize | serverTimeName | user`. A PhotoKit change observer (`PHPhotoLibraryChangeObserver` + persistent change tokens `PHPersistentChangeToken`) finds new and modified assets incrementally.
@@ -591,6 +593,10 @@ Incremental passes (a library of 150 000 photos with 40 000 to upload must not s
 - Of the assets looked at, only those the ledger does not know completely are read (`PHAssetResource` is the expensive part).
 - A resource that is not on the server keeps its description in the ledger (`resource`, JSON) and when the server was last asked about it (`checkedAt`). Later passes upload it from the ledger without reading the library, and without asking the server again for 7 days (layer 5 still checks the destination before each upload); the asset changing, or the user's "Back up now", asks again.
 - The server is asked a batch (≤ 200 resources) at a time, and what that batch did not find is uploaded before the next batch is asked, so uploads start after one request and an interrupted pass goes on where it stopped. Files larger than the system's background uploads take stay at the end of the pass.
+
+Failures and counts (round 13):
+- A file the server answers with a 5xx is recorded as failed (reason, back-off) and the pass goes on. The pass ends when nothing else could succeed either: offline, timed out, 429, 503 or maintenance, a full account, or 5 different files in a row that got a 5xx. What the connection's end is blamed on goes last in the next pass; after three such stops it is a failure of that file (`syncState` key `backup.passStops`).
+- `byteSize` and `mountType` are columns of the ledger. The counts of the status are kept from the recorded results; the ledger is counted from its index on state and size at the start and the end of a pass only. Server file id and path have an index each.
 
 #### 7.18.4 Duplicate protection (the core requirement)
 
@@ -610,6 +616,8 @@ An asset is uploaded only if **none** of these layers finds it already on the se
 | Otherwise | — | upload |
 
 5. **Destination check** — before each PUT, `PROPFIND` the destination; if a file with that name exists: same size → mark matched; different → upload as `name (2).ext` (never overwrite in backup). For a resource that may be converted ("Most compatible") a file of that name whose modification time is the capture time (± 1 s, the upload sets `X-OC-MTime`) is also this file: a conversion does not give the same bytes each time.
+
+*Whose storage (decision, round 13):* only a file in the user's own storage (`nc:mount-type` empty) counts as already backed up. A copy in a received share, a team/group folder or an external storage can go without the user doing anything (the share ends, somebody deletes it), so the photo is uploaded to the user's own backup folder as well: a second copy is the smaller harm. Exception: when the user put the backup folder itself into such a storage, the files below that folder count, or everything would be uploaded again and again; free up still never removes those. Entries matched before this rule are checked once (storage from the local index, else from the server); those in another storage are opened again. An entry whose file the server no longer has stays as it is, because the app cannot tell a share that ended from a file the user deleted; free up never removes it.
 
 *Converted files (decision, round 4):* the ledger (layer 1) records the upload per asset and resource whatever format was uploaded. On the server a converted copy has the original's name with another extension and the capture time, but not the original's size, so layer 4 finds it by capture second and name number ("Probable") or pixel size ("Probable (converted)"), and layer 5 by name and capture time. "Free up space" (§7.18.8) never counts a converted copy.
 
@@ -641,11 +649,15 @@ If the identifiers from §4.2 change or Apple rejects the extra App Groups, drop
 
 Backup status row (sidebar/Collections) and screen: state (Up to date / Uploading 12 of 340 / Paused: waiting for Wi-Fi / Paused: Low Power / Error), progress, current item thumbnail, per-asset status in the device-library view ("Backed up", "Already on server (matched)", "Waiting", "Failed: reason"), pause/resume, "Back up now". The Backup screen lists the photos that are not backed up ("Not backed up yet", local thumbnails, with failed / only-in-iCloud marks).
 
+_Round 13:_ the row "N items could not be uploaded" opens a list (`BackupFailedView`): thumbnail, name and reason, "Try again" for each and "Try all again". "Turn off backup" asks first. While backup is off (and Files is not kept for it) the account menu says "Backup is off", and `BackupReminderNotice` is a small notice for the Library from the second launch on; dismissed once, it stays away.
+
 _Changed in round 11 (§21.1):_ this section first said a grid badge for device photos was "not needed" because the timeline shows server content. The owner now wants them in the Library, like Google Photos: without them a photo taken today is missing from the Library until its upload is through, and nothing in the Library says what is not safe yet. So device photos that are not backed up stand in the timeline with a badge, and the Library and the account menu carry a backup summary; see §21.1.
 
 #### 7.18.8 Free up device space (M5)
 
 "Remove backed-up photos from this device": only assets whose every resource is `uploaded` or `matched` with a verified server file (re-check existence and size right before: the server lists the file with exactly the device's size, and the same file id when known; converted or name-only matches never qualify; RAW, edited version and Live Photo motion are required), deletion via `PHAssetChangeRequest.deleteAssets` (system confirmation), never for assets newer than 30 days unless the user chooses.
+
+_Round 13:_ and only when each file is in the user's own storage, the asset has no other picture, video or sound, and its burst is completely backed up (§22.1).
 
 _Extended in round 12 (§22.1):_ keep options (recent period, favourites, hidden), edited photos stay unless their edit is backed up, shared-album items always stay, checksums right before the removal, a review, the Mac, and offers in the account menu, on the Backup screen and in Clean up.
 
@@ -938,8 +950,10 @@ after a confirmation. Presented like the viewer (pushed on the Mac, full-screen 
   combination of them, and `{camera}`), date parts from the shot's capture time in this device's time zone; a pair goes
   into one folder (by the earlier time). Suggestions in a menu; the preview line shows the folder and "N new of M".
 - Upload with the backup's uploader (chunked, resumable, `X-OC-MTime` = capture time, `OC-Checksum` SHA-256), an existing
-  file of the same name and size counts as done. **Verified** = the server has the file with the same size and, where it
-  keeps one, the SHA-256 the app computed from the card's bytes.
+  file of the same name and size counts as done ("N files were already on your Nextcloud"). **Verified** = the server has
+  the SHA-256 the app computed from the card's bytes, or, where it keeps no checksum, the size of a file **this run
+  uploaded**. A file that was there before and is known by name and size only is not verified (round 13: cameras count
+  from IMG_0001 again, and uncompressed RAW files all have the same size).
 - **Delete from card after verified upload** (off by default; only when the source can delete): asks once with the count;
   only verified files are deleted, the others are listed as kept. **Eject after import** (when the device can eject).
 - The import runs in the background: the sheet can be closed; progress (bytes) as a ring in the Library toolbar with a
@@ -3423,7 +3437,8 @@ change.
   pipeline (`setDevicePictureProvider`), kept in memory only, never in the preview cache.
 - **Speed**: PhotoKit is read off the main thread (`DeviceLibraryReader`), only when the photo library or the backup
   options change; the ledger is read per asset in one SQL `GROUP BY` when the backup's status changes; at most one
-  rebuild per 0.8 s. The snapshot and the merge run detached; the grid gets the merged list like any other query result
+  rebuild per 0.8 s, and per 5 s while a pass runs (round 13; the end of a pass and what the user changes do not wait).
+  On iPhone and iPad nothing is built in the background. A snapshot that is the same as before is not published. The snapshot and the merge run detached; the grid gets the merged list like any other query result
   (its model is built off the main actor, `GridFeed`). Measured in the unit test (debug build, M-series Mac): snapshot of
   100 000 device photos 0.14 s, merge of 100 000 + 100 000 rows 0.24 s, both off the main thread.
 - **Actions**: a device photo opens in the viewer among the server's photos (`DeviceViewerPage`: PhotoKit's picture,
@@ -3442,7 +3457,8 @@ change.
   is off. Honest: only what the server confirmed counts (ledger `uploaded` — the server answered the upload with the
   file — or `matched`); a file handed to the system or half uploaded is "not backed up".
 - iPhone, iPad, Vision Pro: in the account menu (the Library's top bar), first section; it opens the Backup screen. While
-  something is not backed up, a small orange cloud badge sits on the account button. Mac: a toolbar button in the
+  something is not backed up, a small badge sits on the account button: red with an exclamation mark when photos could
+  not be uploaded, a quiet grey arrow while photos only wait or are on their way (round 13). Mac: a toolbar button in the
   Library while something is not backed up; it opens Settings › Backup.
 - Per photo: the viewer's controls for a device photo (above); for a server photo the info panel has a **Backup** row
   "Backed up from this iPhone/iPad/Mac" (this device uploaded it) or "Backup of a photo on this device" (the backup
@@ -3827,11 +3843,17 @@ counts would mislead and the system would refuse the others). Entry points:
    matched, recorded at or after `adjustmentTimestamp` — an edit made after the backup, an edit not rendered by
    PhotoKit, or a backup set to "originals only" keeps the photo ("Edit not backed up");
 4. every file the backup keeps of it (original, edited version, RAW, Live Photo motion — whatever the backup options
-   say) is in the ledger as `uploaded`/`matched` with a server path, and it has nothing the backup never uploads (a Live
-   Photo's edited motion) — otherwise "Not completely backed up";
+   say) is in the ledger as `uploaded`/`matched` with a server path, and it has no other picture, video or sound (a Live
+   Photo's edited motion, a second picture that is not a RAW file, the base of another app's edit, a kind of resource the
+   app does not know) — otherwise "Not completely backed up". *Decided (round 13):* only the recipe of an edit
+   (`adjustmentData`) may go: original and edited version are both on the server, what is lost is changing or undoing
+   that edit in place. A photo of a burst stays until every frame of the burst is backed up ("Bursts not completely
+   backed up");
 5. the server lists each of those files right now (one `PROPFIND` depth 1 per folder, only for the folders still needed)
    with exactly the device's size and the recorded file id — otherwise "Not verified on your Nextcloud" (a JPEG
-   conversion, a match by name only, a file replaced or removed on the server);
+   conversion, a match by name only, a file replaced or removed on the server) — and says that it is in the user's own
+   storage (`nc:mount-type` present and empty, permissions without "S") — otherwise "Only in shared storage"; a server
+   that does not say it counts as "not";
 6. right before the removal everything is checked again (options, ledger, listing), and where the server keeps a
    checksum of a file (`oc:checksums`: SHA-256 from the backup's own `OC-Checksum`, or SHA-1/MD5 from other clients) the
    device's data is hashed (`PHAssetResourceManager`, no iCloud download) and must match. A file whose data is only in

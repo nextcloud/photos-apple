@@ -35,6 +35,17 @@ public struct BackupLedgerEntry: Codable, FetchableRecord, PersistableRecord, Se
     public var resource: String? = nil
     /// When the server was last asked about the resource and did not have it (SPEC §7.18.4 layer 4).
     public var checkedAt: Double? = nil
+    /// The size of the resource's data as the library told it, for the counts of what waits.
+    public var byteSize: Int64? = nil
+    /// `nc:mount-type` of the server's file: empty for the user's own storage, "shared", "group", "external"… Nil when it
+    /// is not known (uploaded a moment ago, or recorded by an earlier version). What is not in the user's own storage is
+    /// never removed from the device (SPEC §7.18.8).
+    public var mountType: String? = nil
+
+    /// The name of the photo or video on this device, while it is not on the server yet; then the server's name.
+    public var name: String? {
+        storedResource(JSONDecoder())?.originalName ?? serverPath.map { ($0 as NSString).lastPathComponent }
+    }
 
     /// The stored resource, when there is one and it can be read.
     func storedResource(_ decoder: JSONDecoder) -> BackupResource? {

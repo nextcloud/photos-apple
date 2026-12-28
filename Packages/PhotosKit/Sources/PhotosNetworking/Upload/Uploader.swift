@@ -10,8 +10,12 @@ public struct UploadedFile: Sendable, Hashable {
     public var fileId: FileID
     public var path: String
     public var etag: String?
+    /// Nothing was sent: a file that was at the destination already was taken for this one, by its size (or, for a
+    /// converted file, its time).
+    public var wasThere: Bool
 
-    public init(fileId: FileID, path: String, etag: String?) {
+    public init(fileId: FileID, path: String, etag: String?, wasThere: Bool = false) {
+        self.wasThere = wasThere
         self.fileId = fileId
         self.path = path
         self.etag = etag
@@ -133,7 +137,7 @@ public struct Uploader: Sendable {
                 connection.filesURL(path), depth: 0, properties: [DAVProp.fileId, DAVProp.size, DAVProp.etag]
             ).first
             guard let existing, existing.int64(DAVProp.size) == size, let fileId = existing.int64(DAVProp.fileId) else { return nil }
-            return UploadedFile(fileId: fileId, path: path, etag: existing.string(DAVProp.etag))
+            return UploadedFile(fileId: fileId, path: path, etag: existing.string(DAVProp.etag), wasThere: true)
         } catch NetworkError.notFound {
             return nil
         }
@@ -379,7 +383,7 @@ public struct Uploader: Sendable {
                         size: size, existingSize: existing.int64(DAVProp.size), existingModified: existing.httpDate(DAVProp.lastModified)),
                     let fileId = existing.int64(DAVProp.fileId)
                 {
-                    return .existing(UploadedFile(fileId: fileId, path: path, etag: existing.string(DAVProp.etag)))
+                    return .existing(UploadedFile(fileId: fileId, path: path, etag: existing.string(DAVProp.etag), wasThere: true))
                 }
             }
             candidate = ext.isEmpty ? "\(base) (\(counter))" : "\(base) (\(counter)).\(ext)"

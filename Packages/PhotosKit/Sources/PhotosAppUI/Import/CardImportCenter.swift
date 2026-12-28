@@ -287,6 +287,12 @@ enum CardImportWording {
     static func resultDetails(_ job: CardImportCenter.Job) -> [String] {
         var lines: [String] = []
         let progress = job.progress
+        if progress.skipped > 0 {
+            lines.append(
+                String(
+                    localized: "\(progress.skipped) files were already on your Nextcloud.", bundle: .module,
+                    comment: "Card import summary line. Plural variations."))
+        }
         if progress.verified > 0 {
             lines.append(
                 String(
