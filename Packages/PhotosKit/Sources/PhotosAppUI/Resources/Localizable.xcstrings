@@ -7506,8 +7506,17 @@
     "Share…" : {
       "comment" : "Menu command on the Mac that shares the selected photos."
     },
+    "Sharing" : {
+      "comment" : "Settings tab (Mac): partner sharing and the family library."
+    },
     "Sharing…" : {
       "comment" : "Progress label while shares of several photos are being created on the server."
+    },
+    "Sharing & family" : {
+      "comment" : "Settings page: partner sharing and the family library."
+    },
+    "Sharing Settings" : {
+      "comment" : "Command palette (Mac): opens Settings › Sharing."
     },
     "Sharpness" : {
       "comment" : "A label displayed in the photo editor.",

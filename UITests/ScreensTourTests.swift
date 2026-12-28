@@ -166,7 +166,7 @@ import XCTest
             app.openSettings()
             pause(1)
             shot("screens-10-settings")
-            for page in ["accounts", "library", "notifications", "backup", "storage", "privacy", "advanced", "about"] {
+            for page in ["accounts", "library", "sharing", "notifications", "backup", "storage", "privacy", "advanced", "about"] {
                 let row = app.buttons["settings-page-\(page)"].firstMatch
                 reveal(row)
                 XCTAssertTrue(row.exists, "No \(page) page")

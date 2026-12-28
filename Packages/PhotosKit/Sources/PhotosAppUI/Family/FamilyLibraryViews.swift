@@ -488,7 +488,7 @@ struct FamilyLibrarySettingsSection: View {
 }
 
 /// A link to a page of its own from Settings: pushed where Settings has a navigation stack, a sheet in the Mac's Settings
-/// window (whose General tab has none).
+/// window.
 struct SettingsPageLink<Destination: View, Label: View>: View {
     @ViewBuilder let destination: () -> Destination
     @ViewBuilder let label: () -> Label

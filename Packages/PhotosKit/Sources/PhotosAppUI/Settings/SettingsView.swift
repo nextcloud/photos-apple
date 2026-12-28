@@ -63,6 +63,7 @@ public struct SettingsView: View {
             }
         case .accounts: accountsSections
         case .library: librarySections
+        case .sharing: sharingSections
         case .notifications: notificationsSections
         case .general:
             librarySections
@@ -175,7 +176,7 @@ public struct SettingsView: View {
         }
     }
 
-    /// What the library shows and how, and with whom it is shared.
+    /// What the library shows and how.
     @ViewBuilder var librarySections: some View {
         Section {
             ForEach(session.features.userConfig.photosSourceFolders, id: \.self) { folder in
@@ -227,12 +228,15 @@ public struct SettingsView: View {
         TimelineDisplaySection()
         // Colour from photos, moving covers (SPEC §16.8).
         LookSettingsSection()
-        // Sharing and family (SPEC §16.7).
-        PartnerSharingSection()
-        FamilyLibrarySettingsSection()
         LockScreenAlbumSettingsSection()
         // Settings › Show Tips (SPEC §22.2).
         TipsSettingsSection()
+    }
+
+    /// Whose photos come into the library, and the folder a family shares (SPEC §16.7).
+    @ViewBuilder var sharingSections: some View {
+        PartnerSharingSection()
+        FamilyLibrarySettingsSection()
     }
 
     @ViewBuilder var notificationsSections: some View {
