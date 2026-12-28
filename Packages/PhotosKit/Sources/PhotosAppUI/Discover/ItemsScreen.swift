@@ -130,12 +130,14 @@ struct FaceCroppedPreview: View {
     var box: FaceBox?
     @Environment(SessionModel.self) private var session
     @State private var image: CGImage?
+    /// The photo `image` is of: with a new face in the same place, the box must not be cut out of the previous photo.
+    @State private var imageFileId: FileID?
 
     private var cropsToFace: Bool { box.map { $0.width > 0 && $0.height > 0 } ?? false }
 
     var body: some View {
         GeometryReader { proxy in
-            if cropsToFace, let box, let image,
+            if cropsToFace, let box, let image, imageFileId == fileId,
                 let placement = FaceCropLayout.placement(
                     box: box, imageAspect: Double(image.width) / Double(image.height), in: proxy.size)
             {
@@ -158,6 +160,8 @@ struct FaceCroppedPreview: View {
 
     private func load() async {
         guard cropsToFace else { return }
-        image = await loadPreviewImage(session: session, fileId: fileId, etag: "", bucket: 1024)
+        let loaded = await loadPreviewImage(session: session, fileId: fileId, etag: "", bucket: 1024)
+        guard !Task.isCancelled else { return }
+        (image, imageFileId) = (loaded, fileId)
     }
 }
