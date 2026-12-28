@@ -109,6 +109,9 @@ struct MediaGridScreen<Accessory: View>: View {
     /// Years, months and days around this grid (the Library's zoom levels, SPEC §15.5); nil elsewhere.
     @Environment(\.libraryZoom) var libraryZoom
     @Environment(\.floatingBottomInset) var floatingBottomInset
+    /// What stands in front of the bottom of the grid (`gridBottomClearance`).
+    @State private var noticeHeight: CGFloat = 0
+    @State private var selectionBarHeight: CGFloat = 0
     /// "Show Similar" for this photo (SPEC §15.5).
     @State var similarTo: MediaItem?
     /// Select ⇄ Done morphs the toolbars; a fade with Reduce Motion (SPEC §17.3).
@@ -151,11 +154,25 @@ struct MediaGridScreen<Accessory: View>: View {
             // Before the selection bar: the notices ("Change undone") stand above it instead of covering its count.
             .overlay(alignment: .bottom) { statusBanner }
             #if !os(macOS)
-                .safeAreaInset(edge: .bottom, spacing: 0) { noticeUnderNewest }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    noticeUnderNewest
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        noticeHeight = $0
+                    }
+                }
             #endif
             #if os(iOS)
                 // In place of the tab bar while selecting (SPEC §17.3).
-                .safeAreaBar(edge: .bottom) { selectionActionBar }
+                .safeAreaBar(edge: .bottom) {
+                    selectionActionBar
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        selectionBarHeight = $0
+                    }
+                }
             #endif
             .confirmationDialog(
                 deleteTitle, isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }),
@@ -289,6 +306,7 @@ struct MediaGridScreen<Accessory: View>: View {
                 // Edge to edge (SPEC §17.2): the photos scroll under the bars, which blur them softly; a hero's cover
                 // (SPEC §17.4) begins at the top of the screen.
                 .ignoresSafeArea(edges: [.top, .bottom])
+                .environment(\.gridBottomClearance, isSelecting ? selectionBarHeight : showsNotice ? noticeHeight : 0)
             #endif
             // The Library's zoom levels morph into the grid's tiles (SPEC §17.5).
             .libraryZoomGridFrame(libraryZoom, locator: tileLocator)
