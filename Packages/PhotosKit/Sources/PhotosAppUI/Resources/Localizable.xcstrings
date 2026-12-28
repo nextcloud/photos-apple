@@ -1631,7 +1631,7 @@
         }
       }
     },
-    "%lld sets of identical copies · %@ can be freed" : {
+    "%lld sets of copies · %@ can be freed" : {
       "comment" : "Clean up: duplicates found. Placeholders: number of sets, size. Plural variations in the catalog.",
       "localizations" : {
         "en" : {
@@ -1648,13 +1648,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg set of identical copies"
+                      "value" : "%arg set of copies"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg sets of identical copies"
+                      "value" : "%arg sets of copies"
                     }
                   }
                 }
@@ -3174,6 +3174,9 @@
     "Copies of the album's photos are stored in an album \"Nextcloud: …\" in your iPhone's Photos library, so the Lock Screen's Photo Shuffle can use them. They follow the album in Nextcloud; videos, archived photos and photos of people you hid are left out. Turning it off deletes the copies." : {
       "comment" : "Settings: footer of the Lock Screen album."
     },
+    "Copies of the same photo or video in your Nextcloud appear here." : {
+      "comment" : "Description of the empty Duplicates screen."
+    },
     "Copies of this photo" : {
       "comment" : "VoiceOver label of the strip of a stacked photo's copies (RAW, HEIC, JPEG) above the photo in the viewer."
     },
@@ -4520,9 +4523,6 @@
     },
     "ISO" : {
       "comment" : "Insights card title: sensor sensitivity."
-    },
-    "Identical copies of a photo or video in your Nextcloud appear here." : {
-      "comment" : "Description of the empty Duplicates screen."
     },
     "If the camera's clock was off or set to another time zone, correct it here; the suggestion is the correction that places the most photos on the track." : {
       "comment" : "Batch fixes, GPS track tab: footer of the matching section."
@@ -6504,6 +6504,9 @@
     "Privacy Settings" : {
       "comment" : "Command palette: opens Settings › Privacy (Mac)."
     },
+    "Probably %lld copies · %@ can be freed" : {
+      "comment" : "Duplicates: files of the same size, time and name whose content could not be compared. Number of files (two or more), then a size."
+    },
     "Problems" : {
       "comment" : "Import window (Import Library): header of the list of files that failed."
     },
@@ -8281,7 +8284,10 @@
         }
       }
     },
-    "These files are identical copies stored in different folders of your Nextcloud. Choose the copy to keep in each set; the others can be deleted from the server." : {
+    "These files are copies in your Nextcloud. Where it says “probably”, there was no checksum to compare: look at the photos before you delete one. Choose the copy to keep in each set; the others can be deleted from the server." : {
+      "comment" : "Explanation at the top of the Duplicates screen when some files could not be compared by content."
+    },
+    "These files are identical copies in your Nextcloud. Choose the copy to keep in each set; the others can be deleted from the server." : {
       "comment" : "Explanation at the top of the Duplicates screen."
     },
     "These settings are shared with the Photos app on the web." : {

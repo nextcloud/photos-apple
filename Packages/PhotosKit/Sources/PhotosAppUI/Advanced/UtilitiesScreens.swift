@@ -311,20 +311,23 @@ struct FileNameLabel: View {
 
 // MARK: - Duplicates and Free up space (SPEC §7.15; reached from Clean up, §19.3)
 
-/// One set of identical files, with the copy suggested to keep.
+/// One set of files that are copies of each other, with the one suggested to keep.
 struct DuplicateSet: Identifiable, Sendable {
     var id: String
+    /// Identical by the server's checksums. Otherwise they are only probably the same, and the texts say so.
+    var isVerified: Bool
     var copies: [MediaItem]
     var suggested: Duplicates.Keeper
 
     /// Reads the possible duplicates (a store query, not the whole index) and groups them, off the main actor.
-    nonisolated static func load(_ library: LibraryStore) async -> [DuplicateSet] {
-        let all = (try? await library.duplicateCandidates()) ?? []
+    nonisolated static func load(_ services: AccountServices) async -> [DuplicateSet] {
+        let all = (try? await services.library.duplicateCandidates()) ?? []
+        let checksums = await services.duplicateChecksums.checksums(of: all)
         let byId = Dictionary(all.map { ($0.fileId, $0) }, uniquingKeysWith: { first, _ in first })
-        return Duplicates.groups(all).compactMap { group in
+        return Duplicates.groups(all, checksums: checksums).compactMap { group in
             let copies = group.items.compactMap { byId[$0] }
             guard copies.count >= 2, let keeper = Duplicates.keeper(of: copies) else { return nil }
-            return DuplicateSet(id: group.id, copies: copies, suggested: keeper)
+            return DuplicateSet(id: group.id, isVerified: group.isVerified, copies: copies, suggested: keeper)
         }
     }
 }
@@ -337,15 +340,24 @@ struct DuplicatesScreen: View {
     @State private var loaded = false
     @State private var pending: PendingServerDeletion?
 
+    var explanation: String {
+        if sets.allSatisfy(\.isVerified) {
+            return String(
+                localized:
+                    "These files are identical copies in your Nextcloud. Choose the copy to keep in each set; the others can be deleted from the server.",
+                bundle: .module, comment: "Explanation at the top of the Duplicates screen.")
+        }
+        return String(
+            localized:
+                "These files are copies in your Nextcloud. Where it says “probably”, there was no checksum to compare: look at the photos before you delete one. Choose the copy to keep in each set; the others can be deleted from the server.",
+            bundle: .module, comment: "Explanation at the top of the Duplicates screen when some files could not be compared by content.")
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 28) {
                 if !sets.isEmpty {
-                    Text(
-                        "These files are identical copies stored in different folders of your Nextcloud. Choose the copy to keep in each set; the others can be deleted from the server.",
-                        bundle: .module
-                    )
-                    .font(.callout).foregroundStyle(.secondary)
+                    Text(explanation).font(.callout).foregroundStyle(.secondary)
                 }
                 ForEach(sets) { group in
                     DuplicateSetView(
@@ -370,14 +382,14 @@ struct DuplicatesScreen: View {
             } else if sets.isEmpty {
                 ContentUnavailableView(
                     String(localized: "No duplicates", bundle: .module), systemImage: "checkmark.seal",
-                    description: Text("Identical copies of a photo or video in your Nextcloud appear here.", bundle: .module))
+                    description: Text("Copies of the same photo or video in your Nextcloud appear here.", bundle: .module))
             }
         }
         .navigationTitle(String(localized: "Duplicates", bundle: .module))
         .serverDeleteConfirmation($pending, session: session)
         .task {
             guard let services = session.services else { return }
-            sets = await DuplicateSet.load(services.library)
+            sets = await DuplicateSet.load(services)
             loaded = true
         }
     }
@@ -403,6 +415,15 @@ struct DuplicateSetView: View {
         }
     }
 
+    func title(freed: Int64) -> String {
+        if group.isVerified {
+            return String(localized: "\(group.copies.count) identical copies · \(Formatters.bytes(freed)) can be freed", bundle: .module)
+        }
+        return String(
+            localized: "Probably \(group.copies.count) copies · \(Formatters.bytes(freed)) can be freed", bundle: .module,
+            comment: "Duplicates: files of the same size, time and name whose content could not be compared. Number of files, then a size.")
+    }
+
     var hint: String {
         #if os(macOS)
             String(localized: "Click another copy to keep that one instead.", bundle: .module)
@@ -414,7 +435,7 @@ struct DuplicateSetView: View {
     var body: some View {
         let freed: Int64 = deletable.reduce(0) { $0 + $1.size }
         VStack(alignment: .leading, spacing: 10) {
-            Text("\(group.copies.count) identical copies · \(Formatters.bytes(freed)) can be freed", bundle: .module).font(.headline)
+            Text(title(freed: freed)).font(.headline)
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(group.copies) { item in
