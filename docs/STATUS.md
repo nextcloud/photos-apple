@@ -2251,6 +2251,17 @@ simulators (see "Round 13 — looks"). The checks named here are those of the fi
   `xcstrings-comments.py --check` clean; generic iOS Simulator build and simulator launch in the report.
 - 🟡 Visual result in the simulator and the Mac app not yet checked in this pass (see the report).
 
+## Round 13 — crashes in the background (2026-12-28)
+
+- ✅ **Background tasks crashed the app on devices.** The launch handlers of all eight tasks (backup, photo recognition, similar
+  photos, descriptions, people, smart offline, and continuing a backup or an import) were written in main actor code but
+  registered with `using: nil`, so iOS called them on a background queue and Swift stopped the app. They run on the main queue
+  now. The simulator has no background tasks, so it never showed. Checked by calling the registered handlers with the
+  debugger: the old build crashes, the new one does not. 🟡 Not yet seen on a real device.
+- ✅ **Import from a camera**: the answers to a download and a delete arrive on a queue of ImageCaptureCore and had the same
+  fault. 🟡 Not tried with a real camera.
+- `CallbackThreadTests` reads the source for this mistake; the compiler does not report it.
+
 ## Round 13 — security (2026-12-28)
 
 SPEC §8 has the rules these follow. Every point has a test unless it says otherwise.
