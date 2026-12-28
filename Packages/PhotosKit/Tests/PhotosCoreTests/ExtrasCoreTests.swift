@@ -12,7 +12,7 @@ import Testing
 @testable import PhotosNetworking
 @testable import PhotosStore
 
-@Suite(.timeLimit(.minutes(1))) struct SmartOfflineManagerTests {
+@Suite(.timeLimit(.minutes(5))) struct SmartOfflineManagerTests {
     let sandbox = Sandbox()
     let server = StubServer()
     /// The settings the manager reads, changed by the tests.

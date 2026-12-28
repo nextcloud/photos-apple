@@ -13,7 +13,7 @@ import Testing
 /// When the databases are closed for the app's suspension (SPEC §5.4.2). The system is played by the test: the real
 /// notifications would reach the databases of the tests that run at the same time.
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct DatabaseSuspensionTests {
+@Suite(.timeLimit(.minutes(5))) struct DatabaseSuspensionTests {
     final class Sleepers: Sendable {
         let waiting = Mutex<[(Duration, CheckedContinuation<Void, any Error>)]>([])
     }

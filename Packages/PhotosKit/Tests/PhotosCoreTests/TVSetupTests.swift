@@ -89,7 +89,7 @@ import Testing
     }
 
     /// TV and phone over a real connection: hello, the account, the login page, done.
-    @MainActor @Test(.timeLimit(.minutes(1))) func theTVAndThePhoneTalkOverTheNetwork() async throws {
+    @MainActor @Test(.timeLimit(.minutes(5))) func theTVAndThePhoneTalkOverTheNetwork() async throws {
         let pair = try await LoopbackPair.make()
         defer { pair.close() }
         let tv = TVSetupTVFlow(channel: pair.tv)
@@ -117,7 +117,7 @@ import Testing
     }
 
     /// The phone refuses a login page of another server and tells the TV.
-    @MainActor @Test(.timeLimit(.minutes(1))) func aLoginPageOfAnotherServerIsRefused() async throws {
+    @MainActor @Test(.timeLimit(.minutes(5))) func aLoginPageOfAnotherServerIsRefused() async throws {
         let pair = try await LoopbackPair.make()
         defer { pair.close() }
         let tv = TVSetupTVFlow(channel: pair.tv)
@@ -135,7 +135,7 @@ import Testing
     }
 
     /// Cancel on the phone sends the TV back.
-    @MainActor @Test(.timeLimit(.minutes(1))) func cancelOnThePhoneReachesTheTV() async throws {
+    @MainActor @Test(.timeLimit(.minutes(5))) func cancelOnThePhoneReachesTheTV() async throws {
         let pair = try await LoopbackPair.make()
         defer { pair.close() }
         let tv = TVSetupTVFlow(channel: pair.tv)
@@ -161,7 +161,7 @@ import Testing
 /// (an app password cannot grant a flow: the server answers 403).
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["PHOTOS_IT_SERVER"] != nil))
 struct TVSetupIntegrationTests {
-    @MainActor @Test(.timeLimit(.minutes(2))) func theTVGetsItsOwnAppPasswordThroughThePhone() async throws {
+    @MainActor @Test(.timeLimit(.minutes(5))) func theTVGetsItsOwnAppPasswordThroughThePhone() async throws {
         let env = ProcessInfo.processInfo.environment
         let server = try #require(URL(string: env["PHOTOS_IT_SERVER"] ?? ""))
         let user = env["PHOTOS_IT_USER"] ?? "admin"

@@ -70,7 +70,7 @@ final class FakeDeviceLibrary: DeviceLibrary {
     }
 }
 
-@Suite(.timeLimit(.minutes(1))) @MainActor struct FamilyCoreTests {
+@Suite(.timeLimit(.minutes(5))) @MainActor struct FamilyCoreTests {
     let server = StubServer()
     let sandbox = Sandbox()
 

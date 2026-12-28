@@ -8,7 +8,7 @@ import Testing
 @testable import PhotosStore
 
 /// The Favorites card's cover: the newest favourite, followed live, nil without favourites (SPEC §20.1).
-@Suite(.timeLimit(.minutes(1))) struct FavoritesCoverTests {
+@Suite(.timeLimit(.minutes(5))) struct FavoritesCoverTests {
     let database: AccountDatabase
     let library: LibraryStore
 

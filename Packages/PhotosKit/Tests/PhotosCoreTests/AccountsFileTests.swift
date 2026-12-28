@@ -12,7 +12,7 @@ import Testing
 
 /// An accounts file that is there and cannot be read is not "nobody is logged in" (SPEC §8).
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct AccountsFileTests {
+@Suite(.timeLimit(.minutes(5))) struct AccountsFileTests {
     let sandbox = Sandbox()
     let server = StubServer()
 

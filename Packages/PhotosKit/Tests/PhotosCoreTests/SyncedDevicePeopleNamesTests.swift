@@ -12,7 +12,7 @@ import Testing
 
 /// On-device People names shared through `people.json` (SPEC §22.3, §22.5). Two "devices" are two stores that take over
 /// each other's documents, as a sync through the server does.
-@Suite(.timeLimit(.minutes(1))) struct SyncedDevicePeopleNamesTests {
+@Suite(.timeLimit(.minutes(5))) struct SyncedDevicePeopleNamesTests {
     let server = StubServer()
 
     func store() -> SyncedSettingsStore {

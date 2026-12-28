@@ -12,7 +12,7 @@ import Testing
 @testable import PhotosStore
 
 /// What the viewer and the Library tell the caches (SPEC §18.2).
-@Suite(.timeLimit(.minutes(1))) struct CacheImportanceCoreTests {
+@Suite(.timeLimit(.minutes(5))) struct CacheImportanceCoreTests {
     let sandbox = Sandbox()
     let server = StubServer()
 

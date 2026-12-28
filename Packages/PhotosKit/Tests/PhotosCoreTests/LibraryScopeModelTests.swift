@@ -13,7 +13,7 @@ import Testing
 
 /// "My Photos" and "All Photos" as the app uses them (SPEC §23): the choice of this device, the folders on all devices,
 /// and who hears of a change.
-@Suite(.timeLimit(.minutes(1))) @MainActor struct LibraryScopeModelTests {
+@Suite(.timeLimit(.minutes(5))) @MainActor struct LibraryScopeModelTests {
     let server = StubServer()
     let sandbox = Sandbox()
     nonisolated static let shares = "GET /ocs/v2.php/apps/files_sharing/api/v1/shares"

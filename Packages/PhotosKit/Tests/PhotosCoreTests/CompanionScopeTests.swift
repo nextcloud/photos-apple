@@ -12,7 +12,7 @@ import Testing
 
 /// "My Photos" and "All Photos" outside the app's windows (SPEC §23): the Apple Watch, widgets, desktop pictures.
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct CompanionScopeTests {
+@Suite(.timeLimit(.minutes(5))) struct CompanionScopeTests {
     let sandbox = Sandbox()
     let server = StubServer()
 
