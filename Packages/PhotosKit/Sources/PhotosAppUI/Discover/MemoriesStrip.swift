@@ -22,18 +22,18 @@ struct MemoriesStrip: View {
     /// At most this many cards: the strip is a way in, the Memories screen has them all.
     nonisolated static let limit = 12
 
-    /// Loaded again when a sync has finished and when the day changes.
+    /// Loaded again when a sync has changed the library and when the day changes. Not for every sync: most find nothing
+    /// new, and the memories are worked out from the whole library.
     struct LoadKey: Hashable {
-        var lastSync: Date?
+        /// `SessionModel.libraryRevision`.
+        var revision: Int
         var day: Date
         /// The strip is switched on (Settings); nothing is loaded while it is off.
         var isShown: Bool
     }
 
-    static func loadKey(_ status: SyncStatus, isShown: Bool) -> LoadKey {
-        var lastSync: Date?
-        if case .idle(let date) = status { lastSync = date }
-        return LoadKey(lastSync: lastSync, day: Calendar.current.startOfDay(for: Date()), isShown: isShown)
+    static func loadKey(revision: Int, isShown: Bool) -> LoadKey {
+        LoadKey(revision: revision, day: Calendar.current.startOfDay(for: Date()), isShown: isShown)
     }
 
     /// Room above and below the cards.

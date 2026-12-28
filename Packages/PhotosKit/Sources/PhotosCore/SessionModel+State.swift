@@ -59,6 +59,7 @@ extension SessionModel {
         // answers, which ends the refusal (`HTTPClient` clears it on every response, also on a connection that was open).
         if !status.isWorking {
             refreshCertificateProblem()
+            noteLibraryRevision()
         }
         // The index was read anew (first sync, other timeline folders): what was worked out for its photos went with it, and
         // their previews may be on the device already.
@@ -67,6 +68,13 @@ extension SessionModel {
         if case .idle(.some) = status, previous?.isWorking == true, let outbox = services?.outbox {
             Task { await outbox.accessRestored() }
         }
+    }
+
+    /// Takes over the store's count of library changes. Not while a sync runs: it stores page after page, and what hangs
+    /// on this reads the whole library.
+    func noteLibraryRevision() {
+        guard let current = services?.database.libraryRevision, current != libraryRevision else { return }
+        libraryRevision = current
     }
 
     /// Asks the transport whether it refuses the certificate of this account's server.

@@ -89,4 +89,21 @@ import Testing
         #expect(app.session?.rebuiltDatabase?.setAside != nil)
         await app.session?.shutdown(closeDatabase: true)
     }
+
+    @Test func theRevisionFollowsTheLibraryAfterASync() async throws {
+        defer { sandbox.remove() }
+        let app = try start()
+        let session = try #require(app.session)
+        await session.syncNow()
+        let before = session.libraryRevision
+        try session.services?.library.upsert([MediaItem(fileId: 1, path: "/a.jpg", mimeType: "image/jpeg", etag: "e")])
+        #expect(session.libraryRevision == before)
+        await session.syncNow()
+        #expect(await eventually { session.libraryRevision > before })
+        let after = session.libraryRevision
+        await session.syncNow()
+        #expect(await eventually { !session.syncStatus.isWorking })
+        #expect(session.libraryRevision == after)
+        await session.shutdown(closeDatabase: true)
+    }
 }

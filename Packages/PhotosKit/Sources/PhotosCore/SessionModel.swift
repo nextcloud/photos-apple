@@ -23,6 +23,9 @@ public final class SessionModel {
     public private(set) var databaseProblem: DatabaseProblem?
     /// The database was damaged and has just been replaced: what was kept, until the user has read it.
     public var rebuiltDatabase: DatabaseRecovery.Outcome?
+    /// Counted up when a sync ended (or the app came back) and the photos are not the ones of the time before: what is
+    /// worked out from the whole library (memories, moments) is keyed on it (`AccountDatabase.libraryRevision`).
+    public internal(set) var libraryRevision = 0
     /// How many items the first sync will find, when the server can tell (`loadInitialSyncTotal()`).
     public internal(set) var initialSyncTotal: Int?
     /// The month counts behind `initialSyncTotal`: the timeline's shape while the first sync loads it (`TimelineSkeleton`).
@@ -346,7 +349,9 @@ public final class SessionModel {
     public func didBecomeActive() {
         // Room was made on the device, or the file can be reached now.
         if databaseProblem == .diskFull || databaseProblem == .unavailable { app?.retryDatabase() }
-        guard services != nil, !isStopped else { return }
+        guard let services, !isStopped else { return }
+        // An extension may have written to the database meanwhile; that is not seen here.
+        services.database.noteExternalChanges()
         // One foreground refresh at a time: coming to the foreground again while it runs adds nothing.
         resumeNotifyPushIfDropped()
         if let foregroundRefresh, tasks[foregroundRefresh] != nil { return }
