@@ -529,15 +529,24 @@ struct LibraryZoomSegments: View {
     /// The darker, translucent glass capsule of the chosen level: a rim of light along its rounded edge and a soft
     /// shadow, so it sits in the glass of the pill instead of on it.
     var selectedCapsule: some View {
-        Color.clear
-            .glassEffect(.regular.interactive(), in: Capsule())
-            .glassEffectTransition(.matchedGeometry)
+        capsuleGlass
             .overlay {
                 Capsule().strokeBorder(
                     LinearGradient(
                         colors: [.white.opacity(0.55), .white.opacity(0.08), .white.opacity(0.25)],
                         startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
             }
+    }
+
+    /// Liquid Glass is not available on visionOS, which never shows the bar form: a plain fill keeps it compiling there.
+    @ViewBuilder var capsuleGlass: some View {
+        #if os(visionOS)
+            Capsule().fill(.primary.opacity(0.18))
+        #else
+            Color.clear
+                .glassEffect(.regular.interactive(), in: Capsule())
+                .glassEffectTransition(.matchedGeometry)
+        #endif
     }
 }
 

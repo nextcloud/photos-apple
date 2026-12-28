@@ -90,7 +90,10 @@
                         }
                     },
                     completionHandler: { [weak self] in
-                        if wasAtBottom { self?.scrollToBottom() }
+                        // AppKit calls this on the main thread; its type does not say so.
+                        MainActor.assumeIsolated {
+                            if wasAtBottom { self?.scrollToBottom() }
+                        }
                     })
                 if !items.headerChanges.isEmpty { reconfigureVisibleHeaders() }
                 if !changes.content.isEmpty { refreshVisibleTiles(only: changes.content) }
