@@ -2255,6 +2255,24 @@ the checks are unit tests, the package-level UI suites, lint and the macOS, gene
   `xcstrings-comments.py --check` clean; generic iOS Simulator build and simulator launch in the report.
 - 🟡 Visual result in the simulator and the Mac app not yet checked in this pass (see the report).
 
+## Round 13 — backup (2026-12-28)
+- ✅ **One broken file does not stop the backup** (SPEC §7.18.3): a 5xx is recorded with back-off and the pass goes on;
+  it ends for the connection, maintenance, 429, a full account, or 5 different files in a row. Files that ended a pass go
+  last. The same in the background-upload extension (`BackupServerErrorTests`, `UploadJobsTests`).
+- ✅ **Only the user's own storage counts** (§7.18.4): copies in shares, team folders and external storages are no
+  backup; entries matched there earlier are checked again. New ledger columns `byteSize` and `mountType`, migration
+  `v_r13_backup_ledger`.
+- ✅ **Free up** (§22.1): every picture, video and sound must be on the server, in the user's own storage, and a burst
+  completely; only the recipe of an edit may go.
+- ✅ **Card import** (§15.2): a file that was on the server before leaves the card only when its checksum matches.
+- ✅ **Bursts** (§7.18.2): photos of bursts that are not backed up are counted and named, instead of "all backed up".
+- ✅ **Speed**: counts are kept while a pass runs, server files are found by index, the Library's device layer is built
+  every 5 s at most during a pass and not in the background (§21.1.1).
+- ✅ **Screens** (§7.18.7): list of failed uploads with reason and retry, calmer account badge, a question before backup
+  is turned off, "Backup is off" in the account menu, `BackupReminderNotice` for the Library.
+- 🟡 Not checked on a device: bursts and unusual PhotoKit resources, the upload extension, the new screens with a real
+  photo library.
+
 ## Prerequisites from SPEC §14 still open
 App Group / keychain group provisioning and the Push Notifications capability (table in the README), Apple's notification
 filtering entitlement, push proxy topic, notification routing in the notifications app, app icon artwork,
