@@ -86,7 +86,7 @@
                 }
                 return (id, hypot(frame.midX - location.x, frame.midY - location.y))
             }
-            return visible.min { $0.1 < $1.1 }?.0 ?? anchorItem()
+            return visible.min { $0.1 < $1.1 }?.0 ?? topVisibleItem()
         }
 
         /// A light tap when a pinch snaps to another zoom step or level (iPhone, iPad; the system's haptics setting applies).

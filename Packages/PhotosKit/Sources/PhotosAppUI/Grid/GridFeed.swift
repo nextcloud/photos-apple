@@ -38,19 +38,21 @@ final class GridFeed {
 
     @ObservationIgnored private var observation: Task<Void, Never>?
     @ObservationIgnored private var worker: Task<Void, Never>?
-    @ObservationIgnored private var pending: (items: [GridMedia], flat: Bool)?
+    @ObservationIgnored private var pending: (items: [GridMedia], flat: Bool, order: GridOrder)?
     @ObservationIgnored private var granularity = TimelineGranularity.day
     /// Month counts that complete the timeline during the first sync (`TimelineSkeleton`); nil otherwise.
     @ObservationIgnored private var skeleton: TimelineSkeleton?
     @ObservationIgnored private var generation = 0
 
-    func observe(_ observation: @escaping @Sendable () -> GridStream, flat: Bool) {
+    /// - Parameter order: how `observation` hands its items over. The default is newest first (timeline, search,
+    /// archive, map, picker); albums and Similar Photos pass `.asGiven` for their own display order.
+    func observe(_ observation: @escaping @Sendable () -> GridStream, flat: Bool, order: GridOrder = .newestFirst) {
         self.observation?.cancel()
         self.observation = Task { [weak self] in
             do {
                 for try await items in observation() {
                     guard let self, !Task.isCancelled else { return }
-                    self.apply(items, flat: flat)
+                    self.apply(items, flat: flat, order: order)
                 }
             } catch {}
         }
@@ -67,13 +69,13 @@ final class GridFeed {
         publish(sectioned, change: sectioned.change(from: update.model))
     }
 
-    func apply(_ items: [GridMedia], flat: Bool) {
+    func apply(_ items: [GridMedia], flat: Bool, order: GridOrder = .newestFirst) {
         if worker == nil, items.count <= Self.inlineLimit {
-            let model = GridModel(items: items, sectioning: sectioning(flat: flat), skeleton: skeleton)
+            let model = GridModel(items: items, sectioning: sectioning(flat: flat), skeleton: skeleton, order: order)
             publish(model, change: model.change(from: update.model))
             return
         }
-        pending = (items, flat)
+        pending = (items, flat, order)
         guard worker == nil else { return }
         generation += 1
         let generation = generation
@@ -85,7 +87,7 @@ final class GridFeed {
                 let skeleton = self.skeleton
                 let base = self.update
                 let built = await Task.detached(priority: .userInitiated) { () -> (GridModel, GridModel.Change) in
-                    let model = GridModel(items: next.items, sectioning: sectioning, skeleton: skeleton)
+                    let model = GridModel(items: next.items, sectioning: sectioning, skeleton: skeleton, order: next.order)
                     return (model, model.change(from: base.model))
                 }.value
                 guard !Task.isCancelled else { break }

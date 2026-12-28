@@ -49,7 +49,7 @@ final class EditTourTests: XCTestCase {
     #if os(iOS)
         func testEditUndoHistoryTour() {
             app.launch()
-            let library = app.tabBars.buttons["Library"].firstMatch
+            let library = app.tabButton("Library")
             _ = library.waitForExistence(timeout: 20)
             pause(2)
             if library.exists { library.tap() }

@@ -78,7 +78,7 @@ final class WelcomeTourTests: XCTestCase {
         app.launch()
         shot("welcome-10-welcome")
         // Hidden from VoiceOver, and it takes no taps: the tab bar under it works.
-        XCTAssertTrue(app.tabBars.buttons["Collections"].firstMatch.isHittable, "The welcome blocks the Library")
+        XCTAssertTrue(app.tabButton("Collections").isHittable, "The welcome blocks the Library")
         pause(6)
         shot("welcome-13-library")
     }

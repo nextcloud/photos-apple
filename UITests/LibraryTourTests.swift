@@ -52,6 +52,19 @@ final class LibraryTourTests: XCTestCase {
         XCTAssertTrue(app.collectionViews.cells.firstMatch.waitForExistence(timeout: 60), "No photos in the timeline")
     }
 
+    /// Opens the days through Years › year › month: the bar has no Days segment (SPEC §17.5).
+    func openDays() {
+        app.buttons["Years"].firstMatch.tap()
+        let summary = app.scrollViews["librarySummary"]
+        let yearCard = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{4}, .*")).firstMatch
+        XCTAssertTrue(yearCard.waitForExistence(timeout: 10), "No year cards")
+        yearCard.tap()
+        let monthCard = summary.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[A-Z][a-z]+ [0-9]{4}, .*")).firstMatch
+        XCTAssertTrue(monthCard.waitForExistence(timeout: 10), "No month cards")
+        monthCard.tap()
+        XCTAssertTrue(summary.waitForExistence(timeout: 10), "No days")
+    }
+
     /// Swipes the grid (or the days) up until `element` is on screen.
     @discardableResult
     func scroll(to element: XCUIElement, in scrollable: XCUIElement, swipes: Int = 12) -> Bool {
@@ -104,7 +117,7 @@ final class LibraryTourTests: XCTestCase {
         }
 
         // The days show the moments' titles above their newest day.
-        app.buttons["Days"].firstMatch.tap()
+        openDays()
         let summary = app.scrollViews["librarySummary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 10))
         let dayMoment = summary.buttons.matching(momentTitle).firstMatch
@@ -133,7 +146,7 @@ final class LibraryTourTests: XCTestCase {
     /// Screenshots of the days and the grid while scrolling through the library (looking, no assertions).
     func testScrollShots() {
         waitForTiles()
-        app.buttons["Days"].firstMatch.tap()
+        openDays()
         sleep(2)
         for step in 0..<8 {
             app.swipeUp(velocity: .fast)

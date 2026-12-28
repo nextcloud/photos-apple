@@ -60,6 +60,7 @@
                 let layout = collectionView.collectionViewLayout as? UICollectionViewCompositionalLayout
             else { return }
             let wasAtTop = collectionView.contentOffset.y <= -topInset + 1
+            let wasAtBottom = isAtBottom
             let anchor = anchorItem()
             gridHeaderHeight = height
             let configuration = UICollectionViewCompositionalLayoutConfiguration()
@@ -76,8 +77,10 @@
                 // keep the first tile where it was instead).
                 collectionView.layoutIfNeeded()
                 collectionView.setContentOffset(CGPoint(x: collectionView.contentOffset.x, y: -topInset), animated: false)
-            } else {
+            } else if let anchor {
                 restore(anchor)
+            } else if wasAtBottom {
+                scrollToBottom()
             }
             reloadScrubber()
         }

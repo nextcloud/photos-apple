@@ -26,8 +26,8 @@ struct GridDatePill: Equatable {
     /// VoiceOver: the same words without the middle dot.
     var accessibilityLabel: String { detail.map { "\(title), \($0)" } ?? title }
 
-    /// Sections above the one at the top that are searched for the moment it belongs to (a moment's title is on its
-    /// newest day; a trip of a few weeks is the longest moment there is).
+    /// Sections after the one at the top that are searched for the moment it belongs to (sections go oldest to newest,
+    /// and a moment's title is on its newest day; a trip of a few weeks is the longest moment there is).
     static let momentLookBack = 62
 
     /// Offset below the top of the content (points) from which on the pill is shown: at the very top the first header
@@ -48,33 +48,33 @@ struct GridDatePill: Equatable {
         }
     }
 
-    /// The moment a day section belongs to: the nearest titled day at or above it (moments do not overlap) when its
-    /// days reach down to this one.
+    /// The moment a day section belongs to: the nearest titled day at or after it in display order (a moment's title
+    /// sits on its newest day; moments do not overlap) when its days reach back to this one.
     static func moment(of index: Int, in sections: [GridSection], moments: MomentHeaders) -> MomentHeaders.Entry? {
         guard !moments.entries.isEmpty, let day = sections[safe: index]?.id else { return nil }
         var position = index
-        while position >= 0, index - position <= momentLookBack {
+        while position < sections.count, position - index <= momentLookBack {
             let section = sections[position]
             if section.kind == .day, let entry = moments[section.id] {
                 return (entry.oldestDay ?? section.id) <= day ? entry : nil
             }
-            position -= 1
+            position += 1
         }
         return nil
     }
 
-    /// Which way the text hands over to the next section's: older photos come up from below as the grid scrolls down.
+    /// Which way the text hands over to the next section's: down the grid goes to newer photos, up to older ones.
     enum Handover: Equatable {
         case none
-        /// Scrolled down to older photos: the new text pushes in from below.
-        case older
-        /// Scrolled up to newer photos: from above.
-        case newer
+        /// Scrolled down to newer photos: the new text comes in from below.
+        case down
+        /// Scrolled up to older photos: from above.
+        case up
     }
 
     static func handover(from oldIndex: Int?, to newIndex: Int) -> Handover {
         guard let oldIndex, oldIndex != newIndex else { return .none }
-        return newIndex > oldIndex ? .older : .newer
+        return newIndex > oldIndex ? .down : .up
     }
 }
 
@@ -200,6 +200,9 @@ struct GridActionExpectations {
 /// Item-level updates for a batch that animates single tiles: which tiles leave and which come, by index path, for a
 /// change between two models whose sections otherwise stay. Nil when the change is more than that (tiles reordered,
 /// placeholders, too many tiles) — the grid then applies the section change without animation.
+///
+/// Sections are in display order (oldest first) with leading placeholders for older photos not loaded yet; a section
+/// with placeholders is never animated tile by tile.
 struct GridItemChanges: Equatable {
     /// Sections of the old model that are gone (their tiles leave with them).
     var deletedSections = IndexSet()

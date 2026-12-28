@@ -36,7 +36,7 @@ public final class PreviewCache: @unchecked Sendable {
     /// Disk hits whose files' modification dates (the "last used" of `trim`) are not written yet.
     private let touches = Mutex(Touches())
     /// What a trim needs to know about the photos (SPEC §18.2): set by the account's services, read on the cache's queue.
-    private let evictionContextProvider = Mutex<(@Sendable () -> EvictionContext)?>(nil)
+    private let evictionContextProvider = Mutex(LockedClosure<@Sendable () -> EvictionContext>())
 
     struct Touches {
         /// Keys already noted in this process: a file is touched at most once per run.
@@ -256,7 +256,7 @@ public final class PreviewCache: @unchecked Sendable {
     /// Where trims get the importance of photos and the whole-library setting from (the account's database). Called on the
     /// cache's queue, once per trim.
     public func setEvictionContextProvider(_ provider: @escaping @Sendable () -> EvictionContext) {
-        evictionContextProvider.withLock { $0 = provider }
+        evictionContextProvider.withLock { $0.closure = provider }
     }
 
     /// Brings the cache below `limit` bytes, in the background.
@@ -281,7 +281,7 @@ public final class PreviewCache: @unchecked Sendable {
     func trimNow(toBytes limit: Int64, protecting: Set<FileID> = [], context: EvictionContext? = nil) -> Int64 {
         // What was used since the last batch counts as used.
         flushTouches()
-        let context = context ?? evictionContextProvider.withLock({ $0 })?() ?? EvictionContext()
+        let context = context ?? evictionContextProvider.withLock({ $0.closure })?() ?? EvictionContext()
         if !context.prominent.isEmpty { memory.setProtected(context.prominent) }
         let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey, .isRegularFileKey]
         guard let enumerator = fileManager.enumerator(at: directory, includingPropertiesForKeys: keys) else { return 0 }

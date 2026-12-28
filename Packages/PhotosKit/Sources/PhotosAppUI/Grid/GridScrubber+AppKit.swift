@@ -11,7 +11,7 @@
     /// appear while the pointer is in the strip or the grid scrolls, and fade out afterwards.
     final class GridScrubberView: NSView {
         struct Tick: Equatable {
-            /// Position along the track, 0 (newest) … 1 (oldest).
+            /// Position along the track, 0 (oldest, top) … 1 (newest, bottom).
             var fraction: Double
             var label: String
         }

@@ -126,7 +126,7 @@ import XCTest
             waitForTimeline()
             pause(10)
             shot("library")
-            for level in ["Days", "Months", "Years"] where tapButton(level, timeout: 3) {
+            for level in ["Months", "Years"] where tapButton(level, timeout: 3) {
                 pause(6)
                 shot("library-\(level.lowercased())")
             }

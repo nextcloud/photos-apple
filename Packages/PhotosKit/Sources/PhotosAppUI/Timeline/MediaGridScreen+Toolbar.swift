@@ -14,6 +14,27 @@ extension MediaGridScreen {
         ToolbarItemGroup(placement: .primaryAction) {
             accessory()
             #if os(iOS)
+                // The floating bottom bar holds the Library, the zoom levels and Search (SPEC §17.5): Collections sits
+                // here where there is no sidebar. At the newest photos the native tab bar shows Library and
+                // Collections; while scrolled it steps back for the zoom levels, so Collections comes here. Only
+                // timelines have the bar.
+                if let collectionsTab, let libraryZoom, !isSelecting,
+                    !(libraryZoom.level == .all && libraryZoom.gridIsAtBottom)
+                {
+                    Toggle(
+                        isOn: Binding(
+                            get: { collectionsTab.isSelected },
+                            set: { on in if on { collectionsTab.open() } })
+                    ) {
+                        Label(String(localized: AppDestination.collections.title), systemImage: AppDestination.collections.systemImage)
+                            .labelStyle(.iconOnly)
+                    }
+                    .toggleStyle(.button)
+                    .accessibilityLabel(Text(String(localized: AppDestination.collections.title)))
+                    .accessibilityIdentifier("app-tab-\(AppDestination.collections.rawValue)")
+                }
+            #endif
+            #if os(iOS)
                 // The grid has no Info button of its own (the context menu's "Info" opens the panel): without this, an iPad
                 // without a keyboard (⌘I) could not close the panel again.
                 if showingInfo {

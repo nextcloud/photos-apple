@@ -41,6 +41,7 @@
             if plan.relayouts {
                 let pinched = plan.layoutChanged ? pinchAnchor : nil
                 pinchAnchor = nil
+                let wasAtBottom = isAtBottom
                 let anchor = pinched?.id ?? anchorItem()
                 // The tile a peek is over may be somewhere else now.
                 peek?.end()
@@ -57,7 +58,7 @@
                     if let pinched {
                         place(pinched.id, viewY: pinched.y)
                     } else {
-                        restore(anchor)
+                        restore(anchor, wasAtBottom: wasAtBottom)
                     }
                 }
                 if plan.layoutChanged, view.window != nil, !UIAccessibility.isReduceMotionEnabled {
@@ -82,6 +83,7 @@
             }
             syncSelection(selection, modelChanged: plan.relayouts || plan.sectionChanges != nil)
             if plan.relayouts || plan.sectionChanges != nil { reloadScrubber() }
+            placeAtBottomIfNeeded()
         }
 
         /// Some sections came, went or changed (an upload, a sync page): only those are updated, in one batch, instead
@@ -101,6 +103,7 @@
                 applyAnimated(items, style: style, content: changes.content, model: model)
                 return
             }
+            let wasAtBottom = isAtBottom
             let anchor = anchorItem()
             // The collection view must know the old sections before the batch (after a reload it may not have asked yet).
             _ = collectionView.numberOfSections
@@ -110,9 +113,12 @@
                     collectionView.deleteSections(changes.deleted)
                     collectionView.insertSections(changes.inserted)
                     collectionView.reloadSections(changes.reloaded)
+                } completion: { _ in
+                    // New photos at the bottom while the grid was pinned there: stay on them.
+                    if anchor == nil, wasAtBottom { self.scrollToBottom() }
                 }
             }
-            restore(anchor)
+            restore(anchor, wasAtBottom: wasAtBottom)
             if !changes.content.isEmpty { refreshVisibleTiles(only: changes.content) }
         }
 
@@ -120,6 +126,7 @@
         private func applyAnimated(_ items: GridItemChanges, style: GridLeaveStyle, content: Set<FileID>, model: GridModel) {
             _ = collectionView.numberOfSections
             peek?.end()
+            let wasAtBottom = isAtBottom
             core.show(model, relayout: true)
             let layout = collectionView.collectionViewLayout as? GridCollectionLayout
             layout?.leaveStyle = style
@@ -131,6 +138,7 @@
                     self.collectionView.insertItems(at: items.insertedItems)
                 } completion: { _ in
                     layout?.leaveStyle = nil
+                    if wasAtBottom { self.scrollToBottom() }
                 }
             }
             // A day that now starts its month says so.

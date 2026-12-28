@@ -3,61 +3,14 @@
 
 import Foundation
 import SwiftUI
+import Synchronization
 import Testing
 
 @testable import PhotosAppUI
 
-/// The photo wall behind the login and the welcome into the Library (SPEC §17.6.2, §17.6.3).
+/// The welcome into the Library (SPEC §17.6.3).
 
-@Suite struct WelcomeWallTests {
-    @Test func tilesVaryAndNeighboursNeverRepeatAScene() {
-        for column in 0..<12 {
-            let tiles = WelcomeWall.tiles(column: column)
-            #expect(tiles.count == WelcomeWall.tilesPerColumn)
-            for (above, below) in zip(tiles, tiles.dropFirst()) {
-                #expect(above.scene != below.scene)
-            }
-            // The column wraps: the last tile is followed by the first.
-            #expect(tiles.last?.scene != tiles.first?.scene)
-            #expect(Set(tiles.map(\.aspect)).count > 1)
-            #expect(tiles.allSatisfy { WelcomeWall.scenes.indices.contains($0.scene) })
-        }
-        // Side by side, columns don't start alike.
-        #expect(WelcomeWall.tiles(column: 0).first != WelcomeWall.tiles(column: 1).first)
-        // The same on every launch.
-        #expect(WelcomeWall.tiles(column: 3) == WelcomeWall.tiles(column: 3))
-    }
-
-    @Test func columnsCoverTheWallAtEveryShift() {
-        let wall = 1300.0
-        let count = WelcomeWall.columns(width: wall)
-        #expect(count >= 4)
-        let columnWidth = (wall - WelcomeWall.spacing * Double(count - 1)) / Double(count)
-        for column in 0..<count {
-            let loop = WelcomeWall.loopHeight(column: column, columnWidth: columnWidth)
-            let rounds = WelcomeWall.rounds(loop: loop, wallHeight: wall)
-            for elapsed in stride(from: 0.0, through: 600, by: 7.1) {
-                let shift = WelcomeWall.shift(column: column, elapsed: elapsed, loop: loop)
-                #expect(shift <= 0 && shift >= -loop)
-                // From the shift down, the drawn rounds reach past the bottom of the wall.
-                #expect(shift + loop * Double(rounds) >= wall)
-            }
-        }
-    }
-
-    @Test func neighbouringColumnsDriftOppositeWaysAndWrapSmoothly() {
-        let loop = 1000.0
-        let even0 = WelcomeWall.shift(column: 0, elapsed: 1, loop: loop)
-        let even1 = WelcomeWall.shift(column: 0, elapsed: 2, loop: loop)
-        let odd0 = WelcomeWall.shift(column: 1, elapsed: 1, loop: loop)
-        let odd1 = WelcomeWall.shift(column: 1, elapsed: 2, loop: loop)
-        #expect(even1 < even0)  // up
-        #expect(odd1 > odd0)  // down
-        // Slowly: a few points a second.
-        #expect(abs(even1 - even0) < 12 && abs(odd1 - odd0) < 12)
-        #expect(WelcomeWall.shift(column: 0, elapsed: 5, loop: 0) == 0)
-    }
-
+@Suite struct WelcomeTests {
     @Test func welcomeIsShortAndOnlyFadesWithReduceMotion() {
         let motion = WelcomeTiming(reduceMotion: false)
         let still = WelcomeTiming(reduceMotion: true)
@@ -84,12 +37,41 @@ import Testing
         #expect(WelcomeTiming.calmTime(after: calm, step: 0.05, took: 1) == 0)
     }
 
-    @Test func theHoldEndsAndNeverWaitsLongerThanItsLimit() async {
-        let clock = ContinuousClock()
-        let start = clock.now
-        await WelcomeTiming.holdCalmly(0.2, limit: 1)
-        let took = clock.now - start
-        #expect(took >= .milliseconds(200))
-        #expect(took < timingBudget(.seconds(2)))
+    @Test func theHoldEndsWhenItWasSeenLongEnough() async {
+        let clock = StepClock(sleepTakes: .milliseconds(50))
+        await WelcomeTiming.holdCalmly(0.2, limit: 1, clock: clock)
+        #expect(clock.elapsed >= .milliseconds(200))
+        #expect(clock.elapsed <= .milliseconds(250))
+    }
+
+    /// An app that never calms down: every short wait takes much longer than asked for.
+    @Test func theHoldNeverWaitsLongerThanItsLimit() async {
+        let clock = StepClock(sleepTakes: .milliseconds(300))
+        await WelcomeTiming.holdCalmly(0.2, limit: 1, clock: clock)
+        #expect(clock.elapsed > .seconds(1))
+        #expect(clock.elapsed <= .milliseconds(1300))
+    }
+}
+
+/// A clock that only moves when somebody sleeps, always by the same time: a busy machine cannot change the result.
+private final class StepClock: Clock {
+    struct Instant: InstantProtocol {
+        var offset: Duration
+        func advanced(by duration: Duration) -> Instant { Instant(offset: offset + duration) }
+        func duration(to other: Instant) -> Duration { other.offset - offset }
+        static func < (lhs: Instant, rhs: Instant) -> Bool { lhs.offset < rhs.offset }
+    }
+
+    private let sleepTakes: Duration
+    private let time = Mutex(Duration.zero)
+
+    init(sleepTakes: Duration) { self.sleepTakes = sleepTakes }
+
+    var elapsed: Duration { time.withLock { $0 } }
+    var now: Instant { Instant(offset: elapsed) }
+    var minimumResolution: Duration { .zero }
+
+    func sleep(until deadline: Instant, tolerance: Duration?) async throws {
+        time.withLock { $0 += sleepTakes }
     }
 }

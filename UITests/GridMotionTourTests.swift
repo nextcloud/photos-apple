@@ -58,7 +58,7 @@ final class GridMotionTourTests: XCTestCase {
     var tiles: XCUIElementQuery { app.collectionViews.cells }
 
     func waitForTimeline() {
-        let library = app.tabBars.buttons["Library"].firstMatch
+        let library = app.tabButton("Library")
         _ = library.waitForExistence(timeout: 20)
         pause(2)
         if let link = URL(string: "nextcloudphotos://library") { app.open(link) }

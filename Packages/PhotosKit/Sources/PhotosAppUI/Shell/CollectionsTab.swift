@@ -7,6 +7,18 @@ import PhotosDomain
 import PhotosModel
 import SwiftUI
 
+/// The iPhone Library's way to the Collections tab: the floating bottom bar holds the Library, the zoom levels and
+/// Search (SPEC §17.5), so the Collections tab is a button of the Library's top bar.
+struct CollectionsTabAccess {
+    var isSelected: Bool
+    var open: @MainActor () -> Void
+}
+
+extension EnvironmentValues {
+    /// Set by the main window where there is no sidebar (iPhone, narrow iPad windows); nil elsewhere.
+    @Entry var collectionsTab: CollectionsTabAccess? = nil
+}
+
 /// Navigation where there is only a tab bar (iPhone, narrow iPad windows; SPEC §6.2): Library, Collections and Search
 /// are tabs, every other place is in the Collections tab and pushed in its stack, and Settings is a sheet from the
 /// account button (SPEC §19.2).

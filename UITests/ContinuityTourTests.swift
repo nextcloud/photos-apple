@@ -91,7 +91,7 @@ final class ContinuityTourTests: XCTestCase {
         // Step 3: the welcome says backup is on (hidden from VoiceOver, so only the screenshot shows it), then the Library.
         pause(1.2)
         shot("first-run-03-done")
-        let library = app.tabBars.buttons["Library"].firstMatch
+        let library = app.tabButton("Library")
         XCTAssertTrue(library.waitForExistence(timeout: 30), "No Library after the first run")
         pause(2)
         shot("first-run-04-library")
@@ -104,7 +104,7 @@ final class ContinuityTourTests: XCTestCase {
     func testTipsInTheLibrary() {
         app.launchEnvironment["PHOTOS_DEBUG_TIPS"] = "show"
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Library"].firstMatch.waitForExistence(timeout: 60), "No Library")
+        XCTAssertTrue(app.tabButton("Library").waitForExistence(timeout: 60), "No Library")
         pause(4)
         shot("tips-01-first")
         let close = app.buttons["Close"].firstMatch

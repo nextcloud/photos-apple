@@ -158,7 +158,8 @@ struct SimilarPhotosScreen: View {
             guard let services = session.services else { return }
             await model.run(item: item, services: services)
         }
-        .onChange(of: resultItems, initial: true) { _, items in feed.apply(items, flat: true) }
+        // Most alike first, the photo itself at the front: the relevance order is kept as it is.
+        .onChange(of: resultItems, initial: true) { _, items in feed.apply(items, flat: true, order: .asGiven) }
     }
 
     var resultItems: [GridMedia] {

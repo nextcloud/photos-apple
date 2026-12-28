@@ -28,6 +28,24 @@ public enum Design {
     }
 
     public static let coverCornerRadius: CGFloat = 10
+
+    /// The system's grouped background, adaptive in light and dark mode: behind forms and first-run steps.
+    public static var groupedBackground: Color {
+        #if canImport(UIKit)
+            Color(uiColor: .systemGroupedBackground)
+        #else
+            Color(nsColor: .windowBackgroundColor)
+        #endif
+    }
+
+    /// The system's grouped cell background, adaptive in light and dark mode: for a card on `groupedBackground`.
+    public static var cellBackground: Color {
+        #if canImport(UIKit)
+            Color(uiColor: .secondarySystemGroupedBackground)
+        #else
+            Color(nsColor: .controlBackgroundColor)
+        #endif
+    }
 }
 
 extension PlatformImage {

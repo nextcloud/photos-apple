@@ -161,6 +161,10 @@ final class GridCore {
     var headerMetrics: GridHeaderMetrics
     /// Item to keep in place across a relayout caused by a new width (window resize, rotation, split view).
     var resizeAnchor: FileID?
+    /// The grid was at the bottom (newest photos) when its width changed: it stays there.
+    var resizePinsBottom = false
+    /// The grid took its starting position at the bottom (the newest photos) once.
+    var placedAtBottom = false
     /// Item a restore is still under way for.
     private(set) var pendingAnchor: FileID?
     private var laidOutColumns = 0
@@ -230,14 +234,23 @@ final class GridCore {
 
     // MARK: Scroll position
 
-    /// The first item below the pinned header, unless the grid is scrolled to the top (then it stays there).
+    /// The first item below the pinned header, unless the grid is at the bottom (then it stays at the bottom, showing
+    /// the newest photos, as new ones arrive).
     /// - Parameters:
+    ///   - isAtBottom: the grid is scrolled all the way to its newest photos.
     ///   - top: document offset of the top of the visible area.
     ///   - candidates: the tiles in a strip below `top`, from the layout (not from the views on screen, which lag
     ///     behind right after a relayout).
-    func anchorItem(isAtTop: Bool, top: Double, candidates: () -> [GridAnchor.Candidate]) -> FileID? {
+    func anchorItem(isAtBottom: Bool, top: Double, candidates: () -> [GridAnchor.Candidate]) -> FileID? {
         if let pendingAnchor { return pendingAnchor }
-        guard !isAtTop, !model.isEmpty else { return nil }
+        guard !isAtBottom, !model.isEmpty else { return nil }
+        return firstVisibleItem(top: top, candidates: candidates)
+    }
+
+    /// The first tile below the pinned header at the top of the visible area, also when the grid is at the bottom
+    /// (Handoff, zooming out, the header height): what the user is looking at.
+    func firstVisibleItem(top: Double, candidates: () -> [GridAnchor.Candidate]) -> FileID? {
+        guard !model.isEmpty else { return nil }
         let first = GridAnchor.first(of: candidates(), top: top) { headerHeight(section: $0) }
         return first.flatMap { model.item(section: $0.section, item: $0.item)?.fileId }
     }
@@ -266,6 +279,12 @@ final class GridCore {
     /// The tiles have another size than the previews on screen were requested for.
     func sideChanged(width: Double) -> Bool {
         geometry(width: width).side != laidOutSide
+    }
+
+    /// The tiles were laid out with another width, zoom or header setting: other columns or another tile side. Both
+    /// move the scroll position, also when only the width changes and the column count stays the same.
+    func layoutSizeChanged(width: Double) -> Bool {
+        columnsChanged(width: width) || sideChanged(width: width)
     }
 
     func noteLayout(width: Double) {

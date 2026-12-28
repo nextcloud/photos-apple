@@ -57,7 +57,7 @@ import XCTest
         }
 
         private func openCollections() {
-            let tab = app.tabBars.buttons["Collections"].firstMatch
+            let tab = app.tabButton("Collections")
             XCTAssertTrue(tab.waitForExistence(timeout: 10), "No Collections tab")
             tab.tap()
             XCTAssertTrue(app.buttons["collections-shelf-albums"].firstMatch.waitForExistence(timeout: 10), "No Albums shelf")
@@ -139,7 +139,7 @@ import XCTest
                 app.launch()
                 waitForTimeline()
                 // The tab's title is German in German: the second tab.
-                let tab = app.tabBars.buttons.element(boundBy: 1)
+                let tab = app.tabButton("Collections")
                 XCTAssertTrue(tab.waitForExistence(timeout: 10), "No Collections tab")
                 tab.tap()
                 XCTAssertTrue(app.buttons["collections-shelf-albums"].firstMatch.waitForExistence(timeout: 10), "No Albums shelf")

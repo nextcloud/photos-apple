@@ -127,9 +127,9 @@ import Testing
         #expect(exact.columns == geometry.columns)
         #expect(exact.side == geometry.side)
         #expect(exact.spacing == geometry.spacing)
-        // 22 November starts a month: title and day. 3 November does not: only the day.
+        // 31 October starts its month: title and day. 22 November does not: only the day.
         #expect(exact.headerHeight == 10 + 26 + 2 + 16 + 6)
-        #expect(core.sectionMetrics(1, width: width, wholePoints: false).headerHeight == 10 + 16 + 6)
+        #expect(core.sectionMetrics(2, width: width, wholePoints: false).headerHeight == 10 + 16 + 6)
         // AppKit gets whole points.
         let whole = core.sectionMetrics(0, width: width, wholePoints: true)
         #expect(whole.side == geometry.side.rounded(.down))
@@ -149,6 +149,9 @@ import Testing
         // A few points wider: same columns, larger tiles.
         #expect(!core.columnsChanged(width: 1010))
         #expect(core.sideChanged(width: 1010))
+        // Another width with the same columns still moves the tiles: the scroll position is restored for it too.
+        #expect(core.layoutSizeChanged(width: 1010))
+        #expect(!core.layoutSizeChanged(width: 1000))
         #expect(core.columnsChanged(width: 500))
     }
 
@@ -178,21 +181,23 @@ import Testing
         _ = core.begin(update(model, revision: 1, change: .structure), zoomStep: GridColumns.default, showsHeaders: true)
         core.show(model, relayout: true)
         let candidates = [GridAnchor.Candidate(section: 1, item: 1, maxY: 900)]
-        // At the top there is nothing to keep: new photos may push the old ones down.
-        #expect(core.anchorItem(isAtTop: true, top: 0) { candidates } == nil)
-        #expect(core.anchorItem(isAtTop: false, top: 500) { candidates } == 7)
+        // At the bottom (the newest photos) there is nothing to keep: the grid stays on the newest photos.
+        #expect(core.anchorItem(isAtBottom: true, top: 0) { candidates } == nil)
+        // Away from the bottom the first visible tile is kept; at the bottom the newest one is still known (Handoff).
+        #expect(core.anchorItem(isAtBottom: false, top: 500) { candidates } == 6)
+        #expect(core.firstVisibleItem(top: 500) { candidates } == 6)
 
         var scrolls: [FileID] = []
-        core.restore(7) { scrolls.append($0) }
-        #expect(scrolls == [7])
+        core.restore(6) { scrolls.append($0) }
+        #expect(scrolls == [6])
         // A second relayout before the first restore is through keeps the same item, whatever is on screen now.
-        #expect(core.anchorItem(isAtTop: false, top: 0) { [GridAnchor.Candidate(section: 0, item: 0, maxY: 500)] } == 7)
+        #expect(core.anchorItem(isAtBottom: false, top: 0) { [GridAnchor.Candidate(section: 0, item: 0, maxY: 500)] } == 6)
         await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
         // Restored once more after the layout pass, then the anchor is free again.
-        #expect(scrolls == [7, 7])
+        #expect(scrolls == [6, 6])
         #expect(core.pendingAnchor == nil)
         core.restore(nil) { scrolls.append($0) }
-        #expect(scrolls == [7, 7])
+        #expect(scrolls == [6, 6])
     }
 
     @Test func theRestoredOffsetStaysWithinWhatCanBeScrolled() {
@@ -212,13 +217,16 @@ import Testing
         let core = core()
         _ = core.begin(update(model, revision: 1, change: .structure), zoomStep: GridColumns.default, showsHeaders: true)
         core.show(model, relayout: true)
-        let paths = [IndexPath(item: 4, section: 0), IndexPath(item: 1, section: 1), IndexPath(item: 7, section: 2)]
+        let paths = [
+            IndexPath(item: 0, section: 0), IndexPath(item: 1, section: 1), IndexPath(item: 4, section: 2),
+            IndexPath(item: 9, section: 9),
+        ]
         let requests = core.previewRequests(at: paths, width: 1000, scale: 2)
         // The path outside the model is skipped.
-        #expect(requests.map(\.fileId) == [5, 7])
+        #expect(requests.map(\.fileId) == [8, 6, 1])
         #expect(requests.allSatisfy { $0.maxPixelSize == Int(core.geometry(width: 1000).side * 2) })
-        #expect(core.fileId(at: paths[1]) == 7)
-        #expect(core.indexPath(for: 8) == IndexPath(item: 0, section: 2))
+        #expect(core.fileId(at: paths[1]) == 6)
+        #expect(core.indexPath(for: 8) == IndexPath(item: 0, section: 0))
         #expect(core.indexPath(for: 99) == nil)
     }
 

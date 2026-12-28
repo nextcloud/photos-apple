@@ -48,7 +48,8 @@ import Testing
 
         await prefetch.readsFinished()
         let model = prefetch.take(key)
-        #expect(model?.items.map(\.fileId) == [3, 2, 1])
+        // Display order: oldest first, newest at the bottom.
+        #expect(model?.items.map(\.fileId) == [1, 2, 3])
         #expect(model?.sectioning == GridFeed.librarySectioning)
         #expect(prefetch.take(key) == nil, "handed out once")
     }
@@ -102,16 +103,27 @@ import Testing
         let feed = GridFeed()
         feed.seed(GridModel(items: items, sectioning: GridFeed.librarySectioning))
         #expect(feed.loaded)
-        #expect(feed.items.map(\.fileId) == [3, 2, 1])
+        #expect(feed.items.map(\.fileId) == [1, 2, 3])
         let revision = feed.update.revision
         feed.apply(items, flat: false)
         #expect(feed.update.revision == revision, "an equal first result is not a new update")
         // New items from the observation replace the seed.
         feed.apply([media(4, "d.jpg", at: -60)] + items, flat: false)
-        #expect(feed.items.map(\.fileId) == [4, 3, 2, 1])
+        #expect(feed.items.map(\.fileId) == [1, 2, 3, 4])
         // A feed that has items already ignores a late seed.
         feed.seed(GridModel(items: Array(items.prefix(1)), sectioning: GridFeed.librarySectioning))
         #expect(feed.items.count == 4)
+    }
+
+    @Test func aFeedWithItsOwnOrderKeepsIt() {
+        let feed = GridFeed()
+        let relevance = [media(3, "c.jpg", at: -120), media(1, "a.jpg", at: -60), media(2, "b.jpg", at: -30)]
+        feed.apply(relevance, flat: true, order: .asGiven)
+        #expect(feed.items.map(\.fileId) == [3, 1, 2], "albums and Similar Photos keep their own order")
+        // Newest-first feeds are still shown oldest first.
+        let chronological = GridFeed()
+        chronological.apply(relevance, flat: true)
+        #expect(chronological.items.map(\.fileId) == [2, 1, 3])
     }
 
     @Test func aSeedFollowsTheZoomTheGridAlreadyHas() {

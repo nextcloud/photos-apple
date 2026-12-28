@@ -161,7 +161,7 @@
                     transition.type = .fade
                 } else {
                     transition.type = .push
-                    transition.subtype = handover == .older ? .fromTop : .fromBottom
+                    transition.subtype = handover == .down ? .fromBottom : .fromTop
                 }
                 label.layer.add(transition, forKey: "handover")
             }

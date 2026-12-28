@@ -51,7 +51,7 @@ final class PeopleTourTests: XCTestCase {
         XCTAssertTrue(app.collectionViews.cells.firstMatch.waitForExistence(timeout: 60), "No photos in the timeline")
         // The camera data is read after the first sync, 500 photos a request.
         sleep(20)
-        let tab = app.tabBars.buttons["Search"].firstMatch
+        let tab = app.tabButton("Search")
         if tab.exists { tab.tap() } else { app.buttons["Search"].firstMatch.tap() }
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))

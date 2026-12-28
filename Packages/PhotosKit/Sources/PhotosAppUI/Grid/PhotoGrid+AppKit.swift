@@ -76,7 +76,8 @@
                 // "Show in library" scrolls to a tile (the zoom transition the locator serves elsewhere is not the Mac's).
                 callbacks?.tileLocator?.reveal = { [weak self] id in self?.reveal(id) }
                 callbacks?.tileLocator?.place = { [weak self] id, fraction in self?.place(id, fraction: fraction) }
-                callbacks?.tileLocator?.topItem = { [weak self] in self?.anchorItem() }
+                callbacks?.tileLocator?.topItem = { [weak self] in self?.topVisibleItem() }
+                callbacks?.tileLocator?.isAtBottom = { [weak self] in self?.isAtBottom ?? false }
                 callbacks?.motion?.favorited = { [weak self] ids in self?.playHeartBursts(ids) }
                 // The Library's zoom levels morph into and out of the tiles (SPEC §17.5).
                 callbacks?.tileLocator?.frame = { [weak self] id in self?.tileFrame(id) }
@@ -188,18 +189,29 @@
         // MARK: Layout
 
         override func setFrameSize(_ newSize: NSSize) {
-            if newSize.width != frame.width, core.resizeAnchor == nil { core.resizeAnchor = anchorItem() }
+            if newSize.width != frame.width, core.resizeAnchor == nil {
+                core.resizeAnchor = anchorItem()
+                core.resizePinsBottom = core.resizeAnchor == nil && isAtBottom
+            }
             super.setFrameSize(newSize)
         }
 
         override func layout() {
             super.layout()
-            if core.columnsChanged(width: gridWidth) {
-                restore(core.resizeAnchor)
-                reloadScrubber()
+            // Also when only the tile side changes (same column count): the content height moves as well.
+            let columnsChanged = core.columnsChanged(width: gridWidth)
+            let sideChanged = core.sideChanged(width: gridWidth)
+            if columnsChanged || sideChanged {
+                if let anchor = core.resizeAnchor {
+                    restore(anchor)
+                } else if core.resizePinsBottom {
+                    scrollToBottom()
+                }
             }
+            if columnsChanged { reloadScrubber() }
             core.resizeAnchor = nil
-            if core.sideChanged(width: gridWidth) {
+            core.resizePinsBottom = false
+            if sideChanged {
                 // The tile size follows the width: fetch sharper previews once resizing has settled.
                 refreshWork?.cancel()
                 let work = DispatchWorkItem { [weak self] in self?.refreshVisibleTiles() }
@@ -207,6 +219,7 @@
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
             }
             core.noteLayout(width: gridWidth)
+            placeAtBottomIfNeeded()
         }
 
         override func viewDidChangeBackingProperties() {

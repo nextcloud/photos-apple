@@ -113,7 +113,7 @@ final class SyncedSettingsTourTests: XCTestCase {
         XCTAssertTrue((200..<300).contains(put), "settings.json not written (\(put))")
 
         app.launch()
-        let library = app.tabBars.buttons["Library"].firstMatch
+        let library = app.tabButton("Library")
         XCTAssertTrue(library.waitForExistence(timeout: 30))
         XCTAssertTrue(app.collectionViews.cells.firstMatch.waitForExistence(timeout: 60), "No photo appeared in the timeline")
         // The settings sync after the library's sync.

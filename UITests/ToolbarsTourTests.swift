@@ -67,9 +67,9 @@ import XCTest
             XCTAssertFalse(app.buttons["Upload"].firstMatch.exists, "Upload is still in the toolbar")
             if idiom == "iphone" {
                 for tab in ["Library", "Collections", "Search"] {
-                    XCTAssertTrue(app.tabBars.buttons[tab].firstMatch.exists, "No \(tab) tab")
+                    XCTAssertTrue(app.tabButton(tab).exists, "No \(tab) tab")
                 }
-                XCTAssertFalse(app.tabBars.buttons["Settings"].firstMatch.exists, "Settings is still a tab")
+                XCTAssertFalse(app.tabButton("Settings").exists, "Settings is still a tab")
             }
             app.buttons["library-filter"].firstMatch.tap()
             pause(1.5)
@@ -111,7 +111,7 @@ import XCTest
             try XCTSkipIf(idiom != "iphone", "The Collections tab is the iPhone's.")
             app.launch()
             waitForLibrary()
-            app.tabBars.buttons["Collections"].firstMatch.tap()
+            app.tabButton("Collections").tap()
             pause(2)
             shot("20-collections")
             let add = app.buttons["collections-add"].firstMatch

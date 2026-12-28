@@ -69,7 +69,7 @@ import XCTest
         }
 
         private func tab(_ name: String) {
-            let button = app.tabBars.buttons[name].firstMatch
+            let button = app.tabButton(name)
             if button.waitForExistence(timeout: 10) {
                 button.tap()
             } else {
@@ -114,11 +114,11 @@ import XCTest
             for cell in cells.prefix(8).dropFirst(2).prefix(3) { cell.tap() }
             shot("selection")
             // iPhone: the selection's actions replace the tab bar.
-            XCTAssertFalse(app.tabBars.firstMatch.isHittable, "The tab bar covers the selection's actions")
+            XCTAssertFalse(app.bottomBar.isHittable, "The tab bar covers the selection's actions")
             XCTAssertTrue(app.buttons["Delete"].firstMatch.isHittable)
             app.buttons["Done"].firstMatch.tap()
             pause(1)
-            XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.tabButton("Library").waitForExistence(timeout: 5))
             tiles.element(boundBy: 3).press(forDuration: 1.2)
             pause(1)
             shot("context-menu")
@@ -220,6 +220,18 @@ import XCTest
 
         func testMemory() {
             waitForTimeline()
+            // The memories scroll with the photos, above the oldest (first) section; a large library opens at its newest
+            // photos (the bottom), so the strip is found by jumping to the top with the date scrubber.
+            let grid = app.collectionViews.firstMatch
+            grid.swipeUp(velocity: .slow)
+            let scrubber = app.otherElements["Timeline position"].firstMatch
+            if scrubber.waitForExistence(timeout: 5) {
+                let frame = grid.frame
+                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.maxX - 8, dy: frame.maxY - 220))
+                let end = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.maxX - 8, dy: 30))
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.6)
+                pause(2)
+            }
             let memories = app.scrollViews["Memories"].firstMatch
             let card: XCUIElement =
                 memories.exists

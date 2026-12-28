@@ -16,24 +16,79 @@
 
         var topInset: CGFloat { contentInsets.top }
 
-        private var isAtTop: Bool { contentView.bounds.minY <= -topInset + 1 }
+        /// The document offset at the very bottom (the newest photos), within what can be scrolled. Content shorter
+        /// than the clip view has no bottom of its own: it sits at the top, which is the bottom too.
+        private var bottomOffset: CGFloat {
+            let layoutHeight = collectionView.collectionViewLayout?.collectionViewContentSize.height ?? 0
+            let contentHeight = layoutHeight > 0 ? layoutHeight : collectionView.frame.height
+            let offset = GridAnchor.offset(
+                documentY: Double(contentHeight), topInset: Double(topInset), contentHeight: Double(contentHeight),
+                viewportHeight: Double(contentView.bounds.height))
+            return CGFloat(offset)
+        }
 
-        /// The first item below the pinned header, unless the grid is scrolled to the top (then it stays there).
+        /// Scrolled all the way to the bottom (the newest photos), within a point.
+        var isAtBottom: Bool {
+            abs(contentView.bounds.minY - bottomOffset) <= 1
+        }
+
+        /// Scrolls to the bottom: the newest photos, where the grid opens (as Apple Photos) and stays while new ones
+        /// arrive.
+        func scrollToBottom() {
+            if model.hasTiles { core.placedAtBottom = true }
+            let height = max(collectionView.frame.height, collectionView.collectionViewLayout?.collectionViewContentSize.height ?? 0)
+            if collectionView.frame.height < height {
+                collectionView.setFrameSize(NSSize(width: collectionView.frame.width, height: height))
+            }
+            scroll(toDocumentY: height)
+        }
+
+        /// Opens the grid at the bottom, once: the newest photos are at the bottom of the library.
+        func placeAtBottomIfNeeded() {
+            guard !core.placedAtBottom, model.hasTiles, contentView.bounds.height > 0 else { return }
+            core.placedAtBottom = true
+            collectionView.layoutSubtreeIfNeeded()
+            scrollToBottom()
+        }
+
+        private func anchorCandidates(top: CGFloat) -> [GridAnchor.Candidate] {
+            guard let layout = collectionView.collectionViewLayout else { return [] }
+            let strip = NSRect(x: 0, y: top, width: collectionView.bounds.width, height: CGFloat(geometry.side) + 80)
+            return layout.layoutAttributesForElements(in: strip).compactMap { attributes in
+                guard attributes.representedElementCategory == .item, let indexPath = attributes.indexPath else { return nil }
+                return GridAnchor.Candidate(section: indexPath.section, item: indexPath.item, maxY: Double(attributes.frame.maxY))
+            }
+        }
+
+        /// The first item below the pinned header, unless the grid is at the bottom (then it stays there).
         /// Taken from the layout, not from the views on screen, which lag behind right after a relayout.
         func anchorItem() -> FileID? {
             let top = contentView.bounds.minY + topInset
-            return core.anchorItem(isAtTop: isAtTop, top: Double(top)) { [self] in
-                guard let layout = collectionView.collectionViewLayout else { return [] }
-                let strip = NSRect(x: 0, y: top, width: collectionView.bounds.width, height: CGFloat(geometry.side) + 80)
-                return layout.layoutAttributesForElements(in: strip).compactMap { attributes in
-                    guard attributes.representedElementCategory == .item, let indexPath = attributes.indexPath else { return nil }
-                    return GridAnchor.Candidate(section: indexPath.section, item: indexPath.item, maxY: Double(attributes.frame.maxY))
-                }
-            }
+            return core.anchorItem(isAtBottom: isAtBottom, top: Double(top)) { [self] in anchorCandidates(top: top) }
+        }
+
+        /// The first tile below the pinned header at the top of the visible area, also at the bottom (Handoff, zooming
+        /// out of the densest step).
+        func topVisibleItem() -> FileID? {
+            let top = contentView.bounds.minY + topInset
+            return core.firstVisibleItem(top: Double(top)) { [self] in anchorCandidates(top: top) }
         }
 
         func restore(_ anchor: FileID?) {
             core.restore(anchor) { [weak self] anchor in self?.restoreNow(anchor) }
+        }
+
+        /// Puts the grid back after a relayout: at `anchor`, or at the bottom if it was pinned there.
+        func restore(_ anchor: FileID?, wasAtBottom: Bool) {
+            if let anchor {
+                restore(anchor)
+            } else if wasAtBottom {
+                scrollToBottom()
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.isAtBottom else { return }
+                    self.scrollToBottom()
+                }
+            }
         }
 
         private func restoreNow(_ anchor: FileID) {
@@ -150,13 +205,13 @@
             scroll(toDocumentY: CGFloat(fraction * scrollRange))
         }
 
-        /// Jumps to the start of the next older (+1) or newer (−1) year.
+        /// Jumps to the start of the next older (+1) or newer (−1) year. Years are listed oldest first (top to bottom).
         func scrollToYear(delta: Int) {
             let years = model.yearStarts
             guard !years.isEmpty, let current = section(atFraction: scrollFraction)?.year,
                 let index = years.firstIndex(where: { $0.year == current })
             else { return }
-            let target = years[max(0, min(years.count - 1, index + delta))]
+            let target = years[max(0, min(years.count - 1, index - delta))]
             guard target.section < sectionOffsets.count else { return }
             scroll(toDocumentY: CGFloat(sectionOffsets[target.section]))
         }

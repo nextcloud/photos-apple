@@ -79,7 +79,7 @@ import XCTest
         func launchToLibrary() {
             app.launch()
             unlockIfLocked()
-            let library = app.tabBars.buttons["Library"].firstMatch
+            let library = app.tabButton("Library")
             _ = library.waitForExistence(timeout: 20)
             pause(2)
             open("nextcloudphotos://library")
@@ -298,7 +298,7 @@ import XCTest
             pause(3)
             shot("13-show-in-library")
             XCTAssertFalse(app.buttons["Info"].firstMatch.exists, "The viewer stayed open")
-            XCTAssertTrue(isPad || app.tabBars.buttons["Library"].firstMatch.isSelected, "The Library is not the tab shown")
+            XCTAssertTrue(isPad || app.tabButton("Library").isSelected, "The Library is not the tab shown")
         }
 
         // MARK: Slideshow (VW-5)

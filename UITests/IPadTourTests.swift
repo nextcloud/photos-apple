@@ -153,7 +153,7 @@ import XCTest
             for title in ["Library", "Search"] {
                 XCTAssertTrue(app.buttons[title].firstMatch.exists, "\(title) is not in the tab bar")
             }
-            XCTAssertFalse(app.tabBars.buttons["Settings"].firstMatch.exists, "Settings is a tab again")
+            XCTAssertFalse(app.tabButton("Settings").exists, "Settings is a tab again")
             app.openSettings()
             shot("ipad-03b-settings-sheet")
             for section in ["Browse", "Utilities"] {

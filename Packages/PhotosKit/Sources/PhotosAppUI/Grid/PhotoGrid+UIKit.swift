@@ -66,7 +66,9 @@
                     locator.frame = { [weak self] id in self?.tileFrame(id) }
                     locator.reveal = { [weak self] id in self?.reveal(id) }
                     locator.place = { [weak self] id, fraction in self?.place(id, fraction: fraction) }
-                    locator.topItem = { [weak self] in self?.anchorItem() }
+                    locator.topItem = { [weak self] in self?.topVisibleItem() }
+                    locator.isAtBottom = { [weak self] in self?.isAtBottom ?? false }
+                    locator.resetAtBottomReport = { [weak self] in self?.reportedAtBottom = nil }
                     locator.coveredChanged = { [weak self] covered in self?.setCovered(covered) }
                     if isViewLoaded { setCovered(locator.isCovered) }
                 }
@@ -87,6 +89,11 @@
         var pinchAnchor: (id: FileID, y: CGFloat)?
         /// Haptic ticks at year boundaries while scrolling fast (SPEC §15.5); the date scrubber ticks itself.
         var yearTicker = YearBoundaryTicker()
+        /// The bottom state last reported to the tile locator (the bar switches when it changes).
+        var reportedAtBottom: Bool?
+        /// The bottom inset and content height of that last report: changes while pinned at the bottom keep it there.
+        var reportedBottomInset: CGFloat?
+        var reportedContentHeight: CGFloat?
         private var offsetObservation: NSKeyValueObservation?
         #if os(iOS)
             var tickFeedback: UISelectionFeedbackGenerator?
@@ -283,7 +290,10 @@
         override func viewWillLayoutSubviews() {
             super.viewWillLayoutSubviews()
             // The collection view still has its old width here.
-            if collectionView.bounds.width != view.bounds.width, core.resizeAnchor == nil { core.resizeAnchor = anchorItem() }
+            if collectionView.bounds.width != view.bounds.width, core.resizeAnchor == nil {
+                core.resizeAnchor = anchorItem()
+                core.resizePinsBottom = core.resizeAnchor == nil && isAtBottom
+            }
         }
 
         override func viewDidLayoutSubviews() {
@@ -291,13 +301,24 @@
             #if os(iOS)
                 heroHost.layout(collectionView)
             #endif
-            if core.columnsChanged(width: gridWidth) { restore(core.resizeAnchor) }
+            // Also when only the tile side changes (same column count): the content height moves as well.
+            let sideChanged = core.sideChanged(width: gridWidth)
+            if core.columnsChanged(width: gridWidth) || sideChanged {
+                if let anchor = core.resizeAnchor {
+                    restore(anchor)
+                } else if core.resizePinsBottom {
+                    scrollToBottom()
+                }
+            }
             core.resizeAnchor = nil
-            if core.sideChanged(width: gridWidth) { refreshVisibleTiles() }
+            core.resizePinsBottom = false
+            if sideChanged { refreshVisibleTiles() }
             core.noteLayout(width: gridWidth)
             if headerHost != nil { updateGridHeaderHeight() }
             layoutScrubber()
+            reportAtBottomIfNeeded()
             layoutDatePill()
+            placeAtBottomIfNeeded()
         }
 
         // MARK: Keyboard

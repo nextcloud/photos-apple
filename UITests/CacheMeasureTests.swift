@@ -54,7 +54,7 @@ import XCTest
         }
 
         func tab(_ name: String) {
-            let button = app.tabBars.buttons[name].firstMatch
+            let button = app.tabButton(name)
             if !button.waitForExistence(timeout: 3) || !button.isHittable { expandTabBar() }
             if button.waitForExistence(timeout: 10) {
                 button.tap()

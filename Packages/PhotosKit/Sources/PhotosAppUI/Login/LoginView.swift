@@ -16,7 +16,6 @@ public struct LoginView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
     @State private var address = ""
     @State private var phase: Phase = .idle
     @State private var error: String?
@@ -34,6 +33,8 @@ public struct LoginView: View {
     /// Hosts whose certificate was trusted in this login. Unless the login ends with an account on them, the trust is taken
     /// back when the login is cancelled or left (`AppModel.forgetUnusedTrust`).
     @State private var trustedHosts: Set<String> = []
+    /// Accounts of other Nextcloud apps, read once when the screen appears (not on every body evaluation).
+    @State private var sharedAccounts: [SharedNextcloudAccounts.Entry] = []
     var isAddingAccount = false
 
     public init(isAddingAccount: Bool = false) {
@@ -83,24 +84,13 @@ public struct LoginView: View {
         // Centred in the window; scrolls when the window (or the screen with a keyboard) is smaller than the form.
         GeometryReader { (proxy: GeometryProxy) in
             ScrollView {
-                if isAddingAccount {
-                    form.frame(maxWidth: .infinity).frame(minHeight: proxy.size.height)
-                } else {
-                    // The first login (SPEC §17.6.2): the form on a card over the drifting photo wall and the moving blue.
-                    form
-                        .welcomeCard()
-                        .padding(16)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: proxy.size.height)
-                }
+                form
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: proxy.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background {
-            if !isAddingAccount { WelcomeBackdrop() }
-        }
-        // The backdrop is the same in light and dark mode, and so is the text on it.
-        .environment(\.colorScheme, isAddingAccount ? colorScheme : .dark)
+        .background { LoginBackground() }
         .certificateTrustAlert($untrusted) { untrusted in
             try? app.http.trustStore.trust(certificate: untrusted.certificate, for: untrusted.host)
             trustedHosts.insert(untrusted.host.lowercased())
@@ -110,6 +100,7 @@ public struct LoginView: View {
         .onChange(of: app.managed.serverURL, initial: true) { _, server in
             if let server { address = server.absoluteString }
         }
+        .task { sharedAccounts = SharedNextcloudAccounts.load() }
     }
 
     /// Takes back the trust in certificates accepted during this login for hosts that did not become an account.
@@ -120,41 +111,15 @@ public struct LoginView: View {
     }
 
     var form: some View {
-        VStack(spacing: 28) {
+        VStack(spacing: 24) {
             header
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Server address", bundle: .module)
-                    .font(.headline)
-                    // The text field below carries the same label.
-                    .accessibilityHidden(true)
-                TextField(text: $address, prompt: Text(verbatim: "cloud.example.com")) {
-                    Text("Server address", bundle: .module)
-                }
-                .textFieldStyle(.roundedBorder)
-                .autocorrectionDisabled()
-                #if os(iOS) || os(visionOS)
-                    .textInputAutocapitalization(.never)
-                    .keyboardType(.URL)
-                    .textContentType(.URL)
-                #endif
-                .onSubmit { startLogin() }
-                // The organisation names the server (SPEC §5.1.9): it is filled in and can't be changed.
-                .disabled(phase != .idle || app.managed.serverURL != nil)
-
-                if app.managed.serverURL != nil {
-                    Text(ManagedWording.serverManaged).font(.footnote).foregroundStyle(.secondary)
-                }
-
-                if let error {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
-                        .font(.callout)
-                }
-
+            VStack(alignment: .leading, spacing: 14) {
+                serverField
+                if let error { errorBanner(error) }
                 Button {
                     startLogin()
                 } label: {
-                    HStack {
+                    HStack(spacing: 8) {
                         if phase != .idle { ProgressView().controlSize(.small) }
                         Text(phaseTitle)
                     }
@@ -171,9 +136,11 @@ public struct LoginView: View {
             }
             suggestions
             qrLogin
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(24)
-        .frame(maxWidth: 480)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 28)
+        .frame(maxWidth: 440)
         // A login error appears away from the focus (VoiceOver is still on the button): read it out.
         .onChange(of: error) { _, message in
             if let message { AccessibilityNotification.Announcement(message).post() }
@@ -216,6 +183,50 @@ public struct LoginView: View {
         }
     }
 
+    /// The server address: labelled above, native field, the organisation's address locked when it names one.
+    var serverField: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Server address", bundle: .module)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                // The text field below carries the same label.
+                .accessibilityHidden(true)
+            TextField(text: $address, prompt: Text(verbatim: "cloud.example.com")) {
+                Text("Server address", bundle: .module)
+            }
+            .textFieldStyle(.roundedBorder)
+            .controlSize(.large)
+            .autocorrectionDisabled()
+            #if os(iOS) || os(visionOS)
+                .textInputAutocapitalization(.never)
+                .keyboardType(.URL)
+                .textContentType(.URL)
+            #endif
+            .onSubmit { startLogin() }
+            // The organisation names the server (SPEC §5.1.9): it is filled in and can't be changed.
+            .disabled(phase != .idle || app.managed.serverURL != nil)
+
+            if app.managed.serverURL != nil {
+                Text(ManagedWording.serverManaged).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// A quiet inline notice for the last login error instead of a loud red paragraph.
+    func errorBanner(_ message: String) -> some View {
+        Label {
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(.primary)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.red)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
     var phaseTitle: String {
         switch phase {
         case .idle: String(localized: "Log in", bundle: .module)
@@ -226,36 +237,29 @@ public struct LoginView: View {
     }
 
     var header: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             // The first run's first step of three (SPEC §22.2); not when adding an account.
             if !isAddingAccount {
                 FirstRunProgress(step: 1, count: FirstRun.stepCount(backupAvailable: !app.managed.disablesBackup))
-                    .padding(.bottom, 4)
+                    .padding(.bottom, 6)
             }
             PhotosAppIcon()
-                .frame(width: 96, height: 96)
-                .shadow(color: .black.opacity(0.2), radius: 8, y: 4)
+                .frame(width: 76, height: 76)
+                .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
                 .accessibilityHidden(true)
-            Group {
-                if isAddingAccount {
-                    Text("Nextcloud Photos", bundle: .module)
-                } else {
-                    Text(
-                        "Welcome to Nextcloud Photos", bundle: .module,
-                        comment: "Headline of the login screen at the first launch, above the server address.")
-                }
-            }
-            .font(.largeTitle.bold())
-            .multilineTextAlignment(.center)
-            .accessibilityAddTraits(.isHeader)
+            Text("Welcome to Nextcloud Photos", bundle: .module)
+                .font(.title.bold())
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
             Text("All your photos and videos, on your own Nextcloud.", bundle: .module)
+                .font(.subheadline)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
         }
     }
 
     @ViewBuilder var suggestions: some View {
-        let shared = SharedNextcloudAccounts.load().filter { entry in
+        let shared = sharedAccounts.filter { entry in
             !app.accounts.contains { $0.serverURL.absoluteString == entry.url }
                 && LoginService.normalizeServerAddress(entry.url).map { app.loginRefusal(serverURL: $0) == nil } ?? false
         }
@@ -316,10 +320,15 @@ public struct LoginView: View {
                 Button(String(localized: "Log in with link", bundle: .module)) { loginWithLink() }
                     .disabled(pasteLink.isEmpty || phase != .idle)
             }
-            .padding(.top, 8)
+            .padding(.top, 12)
         } label: {
-            Text(qrLoginTitle)
+            Label(qrLoginTitle, systemImage: "qrcode")
+                .font(.body.weight(.medium))
+                .foregroundStyle(.primary)
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(Design.cellBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         #if os(iOS)
             // The confirmation of the scanned link comes once the scanner is gone: an alert can't be shown while the sheet
             // is still being dismissed.
@@ -475,6 +484,23 @@ public struct LoginView: View {
                 self.error = error.localizedDescription
             }
         }
+    }
+}
+
+/// Calm, adaptive background: the system's grouped background with a faint Nextcloud-blue glow at the top. Static, so the
+/// login costs no frames and looks native in light and dark mode.
+private struct LoginBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        ZStack {
+            Design.groupedBackground
+            RadialGradient(
+                colors: [Design.accent.opacity(colorScheme == .dark ? 0.22 : 0.14), .clear],
+                center: UnitPoint(x: 0.5, y: -0.05), startRadius: 0, endRadius: 520)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
     }
 }
 
