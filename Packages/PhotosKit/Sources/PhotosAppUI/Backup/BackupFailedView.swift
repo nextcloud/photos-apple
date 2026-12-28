@@ -33,14 +33,18 @@ struct BackupFailedView: View {
             if entries?.isEmpty == true {
                 ContentUnavailableView(
                     String(
-                        localized: "No failed uploads", bundle: .module, comment: "Empty state of the list of photos that could not be uploaded."
+                        localized: "No failed uploads", bundle: .module,
+                        comment: "Empty state of the list of photos that could not be uploaded."
                     ), systemImage: "checkmark.icloud")
             }
         }
         .navigationTitle(BackupFailedView.title)
         .toolbar {
             if entries?.isEmpty == false {
-                Button(String(localized: "Try all again", bundle: .module, comment: "Button above the list of photos that could not be uploaded.")) {
+                Button(
+                    String(
+                        localized: "Try all again", bundle: .module, comment: "Button above the list of photos that could not be uploaded.")
+                ) {
                     Task { await backup.startBackup(retryFailed: true) }
                 }
                 .disabled(backup.status.isRunning)

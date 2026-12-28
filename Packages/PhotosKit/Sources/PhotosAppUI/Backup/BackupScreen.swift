@@ -158,7 +158,8 @@ struct BackupStatusView: View {
                     Button(String(localized: "Turn off backup", bundle: .module), role: .destructive) { asksToTurnOff = true }
                         .confirmationDialog(
                             String(
-                                localized: "Turn off backup?", bundle: .module, comment: "Title of the question before backup is turned off."),
+                                localized: "Turn off backup?", bundle: .module,
+                                comment: "Title of the question before backup is turned off."),
                             isPresented: $asksToTurnOff, titleVisibility: .visible
                         ) {
                             Button(String(localized: "Turn off backup", bundle: .module), role: .destructive) { backup.disable() }

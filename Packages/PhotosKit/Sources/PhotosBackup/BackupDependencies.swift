@@ -421,7 +421,9 @@ enum BackupPolicy {
 
     /// `resources` with those that made trouble before at the end, each part in its order: a file the server never
     /// answers must not hold back what is behind it.
-    static func deferring(_ keys: Set<BackupEngine.LedgerKey>, in resources: [BackupResource]) -> (first: [BackupResource], last: [BackupResource]) {
+    static func deferring(_ keys: Set<BackupEngine.LedgerKey>, in resources: [BackupResource]) -> (
+        first: [BackupResource], last: [BackupResource]
+    ) {
         guard !keys.isEmpty else { return (resources, []) }
         return (
             resources.filter { !keys.contains(BackupEngine.LedgerKey($0)) }, resources.filter { keys.contains(BackupEngine.LedgerKey($0)) }

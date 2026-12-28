@@ -535,7 +535,9 @@ public enum DeviceCleanup {
         var open: [LocalAsset] = []
         let isBackedUp = { (id: String) in BackupDeviceState.isBackedUp(ledger[id] ?? []) }
         for asset in assets {
-            if let reason = keepReason(asset, entries: ledger[asset.localIdentifier] ?? [], options: options, now: now, isBackedUp: isBackedUp) {
+            if let reason = keepReason(
+                asset, entries: ledger[asset.localIdentifier] ?? [], options: options, now: now, isBackedUp: isBackedUp)
+            {
                 plan.kept[reason, default: FreeUpTally()].add(asset.totalSize)
             } else {
                 open.append(asset)

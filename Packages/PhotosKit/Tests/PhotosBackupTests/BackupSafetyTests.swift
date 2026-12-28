@@ -246,7 +246,8 @@ extension CardImportTests {
         let source = try FakeSource()
         let importer = CardImporter(
             remote: OccupiedRemote(answer), source: source,
-            options: CardImportOptions(destination: DestinationPattern("/Photos/{yyyy}"), deleteAfterVerifiedUpload: true), ledgerURL: ledger)
+            options: CardImportOptions(destination: DestinationPattern("/Photos/{yyyy}"), deleteAfterVerifiedUpload: true),
+            ledgerURL: ledger)
         let result = await importer.run(CardGroup.groups([Self.item("IMG_0001.CR3")])) { _ in }
         #expect(result.phase == .finished)
         #expect(result.uploaded == 0)

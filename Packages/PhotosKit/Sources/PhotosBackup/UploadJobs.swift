@@ -250,7 +250,7 @@ extension BackupEngine {
             do {
                 prepared = try await remote.prepareJobUpload(
                     size: entry.size, fileName: name, folder: folder, capturedAt: entry.resource.createdAt, reserved: reserved)
-            } catch where BackupPolicy.isServerError(error) {
+            } catch  where BackupPolicy.isServerError(error) {
                 try await uploadJobFailed(job, entry: entry)
                 journal.remove(entry.path)
                 try await service.acknowledge([job.id])
@@ -300,7 +300,7 @@ extension BackupEngine {
         } else if job.state != .cancelled {
             do {
                 uploaded = try await remote.existingFile(at: entry.path, size: entry.size)
-            } catch where BackupPolicy.isServerError(error) {
+            } catch  where BackupPolicy.isServerError(error) {
                 // The server fails on this very file: not arrived as far as anybody knows. The other jobs are settled.
                 return false
             }
@@ -359,7 +359,7 @@ extension BackupEngine {
             do {
                 prepared = try await remote.prepareJobUpload(
                     size: size, fileName: name, folder: folder, capturedAt: resource.createdAt, reserved: reserved)
-            } catch where BackupPolicy.isServerError(error) {
+            } catch  where BackupPolicy.isServerError(error) {
                 // This file only, until several fail in a row: it is recorded and backs off.
                 if let stop = uploadFailed(resource, error: error) { throw stop }
                 continue

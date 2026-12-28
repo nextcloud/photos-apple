@@ -70,7 +70,9 @@ import Testing
             account: makeAccount("alice", server: server.url.absoluteString), appPassword: "password", http: server.http(),
             features: ServerFeatures(serverVersion: ServerVersion(major: 33)), userAgent: "tests", layout: sandbox.layout,
             onUnauthorized: {})
-        func file(_ name: String, size: String, id: Int, mount: String = "<nc:mount-type/><oc:permissions>RGDNVW</oc:permissions>") -> String {
+        func file(_ name: String, size: String, id: Int, mount: String = "<nc:mount-type/><oc:permissions>RGDNVW</oc:permissions>")
+            -> String
+        {
             "<d:response><d:href>/remote.php/dav/files/alice/Photos/2024/\(name)</d:href><d:propstat><d:prop><oc:fileid>\(id)</oc:fileid>\(size)\(mount)<d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
         }
         let body = multistatus(

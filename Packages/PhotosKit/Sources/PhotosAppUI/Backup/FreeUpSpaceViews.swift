@@ -582,7 +582,8 @@ struct FreeUpOfferSection: View {
             String(
                 localized: "Only in shared storage", bundle: .module,
                 comment:
-                    "Free up space: photos that stay because their copy is in a folder somebody shared, a group folder or an external storage.")
+                    "Free up space: photos that stay because their copy is in a folder somebody shared, a group folder or an external storage."
+            )
         case .incomplete:
             String(
                 localized: "Not completely backed up", bundle: .module,
@@ -630,7 +631,8 @@ struct FreeUpOfferSection: View {
 
     static var burstFooter: String {
         String(
-            localized: "Of a burst, only the key photo and the ones you picked are backed up. The burst stays as long as others are missing.",
+            localized:
+                "Of a burst, only the key photo and the ones you picked are backed up. The burst stays as long as others are missing.",
             bundle: .module, comment: "Free up space: footer explaining bursts that stay.")
     }
 

@@ -311,7 +311,8 @@ extension BackupEngine {
         var mounts = try await database.writer.read { db in
             let rows = try Row.fetchAll(
                 db,
-                sql: "SELECT fileId, mountType FROM media WHERE mountType != ? AND fileId IN (\(ids.map(String.init).joined(separator: ",")))",
+                sql:
+                    "SELECT fileId, mountType FROM media WHERE mountType != ? AND fileId IN (\(ids.map(String.init).joined(separator: ",")))",
                 arguments: [MediaItem.collectionChildMountType])
             return Dictionary(uniqueKeysWithValues: rows.map { row in (row["fileId"] as FileID, row["mountType"] as String) })
         }

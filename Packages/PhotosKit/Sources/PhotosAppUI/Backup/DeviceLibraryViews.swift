@@ -475,7 +475,8 @@ struct BackupSummaryMenuSection: View {
         let backup = session.backup
         let summary = backup.summary
         if let text = DeviceBackupWording.summary(summary, burstFramesLeftOut: backup.deviceLayer.burstFramesLeftOut),
-            backup.account?.id == session.account.id {
+            backup.account?.id == session.account.id
+        {
             Section {
                 // Everything is on the server and enough can be freed: "All backed up · Free up 3.2 GB" opens free up
                 // (SPEC §22.1).
