@@ -16,12 +16,30 @@ import Testing
         let with = try capabilities(
             #"{"capabilities":{"notify_push":{"type":["files","activities","notifications"],"endpoints":{"websocket":"wss://cloud.example.com/push/ws","pre_auth":"https://cloud.example.com/apps/notify_push/pre_auth"}}}}"#
         )
-        #expect(NotifyPush.endpoint(capabilities: with) == URL(string: "wss://cloud.example.com/push/ws"))
-        #expect(NotifyPush.endpoint(capabilities: try capabilities(#"{"capabilities":{"files":{}}}"#)) == nil)
+        let server = URL(string: "https://cloud.example.com")!
+        #expect(NotifyPush.endpoint(capabilities: with, serverURL: server) == URL(string: "wss://cloud.example.com/push/ws"))
+        #expect(NotifyPush.endpoint(capabilities: try capabilities(#"{"capabilities":{"files":{}}}"#), serverURL: server) == nil)
         #expect(
             NotifyPush.endpoint(
-                capabilities: try capabilities(#"{"capabilities":{"notify_push":{"endpoints":{"websocket":"https://x/push/ws"}}}}"#))
-                == nil)
+                capabilities: try capabilities(#"{"capabilities":{"notify_push":{"endpoints":{"websocket":"https://x/push/ws"}}}}"#),
+                serverURL: server) == nil)
+    }
+
+    /// The app password goes over the WebSocket: an https account never uses an unencrypted one.
+    @Test(arguments: [
+        ("https://cloud.example.com", "ws://cloud.example.com/push/ws", "wss://cloud.example.com/push/ws"),
+        ("https://cloud.example.com", "ws://cloud.example.com:80/push/ws", "wss://cloud.example.com/push/ws"),
+        ("https://cloud.example.com:8443", "WS://cloud.example.com/push/ws", "wss://cloud.example.com:8443/push/ws"),
+        ("https://cloud.example.com", "ws://push.example.com:7867/ws", "wss://push.example.com:7867/ws"),
+        ("https://cloud.example.com", "wss://push.example.com/ws", "wss://push.example.com/ws"),
+        ("http://localhost:8089", "ws://localhost:7867/ws", "ws://localhost:7867/ws"),
+        ("http://192.168.1.2", "wss://192.168.1.2/push/ws", "wss://192.168.1.2/push/ws"),
+    ])
+    func anEncryptedAccountGetsAnEncryptedSocket(server: String, announced: String, used: String) throws {
+        let capabilities = JSONValue.object([
+            "capabilities": .object(["notify_push": .object(["endpoints": .object(["websocket": .string(announced)])])])
+        ])
+        #expect(NotifyPush.endpoint(capabilities: capabilities, serverURL: try #require(URL(string: server))) == URL(string: used))
     }
 
     @Test func messages() {

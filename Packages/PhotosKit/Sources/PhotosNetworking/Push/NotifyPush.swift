@@ -13,17 +13,27 @@ import OSLog
 /// `notify_activity`, `notify_notification`; an error is `err: …`.
 public enum NotifyPush {
     /// The WebSocket endpoint the server announces, or nil when the app is not there.
-    public static func endpoint(capabilities: JSONValue) -> URL? {
+    ///
+    /// The app password is sent over it, so an account that uses `https://` never gets a `ws://` endpoint: a server behind
+    /// a proxy that terminates TLS announces one, and it is reachable at the `wss://` address (`LoginService.keepingEncryption`
+    /// has the same case). When it is not, the connection fails and the periodic sync remains. An account the user
+    /// confirmed for `http://` keeps `ws://`.
+    public static func endpoint(capabilities: JSONValue, serverURL: URL) -> URL? {
         guard let string = capabilities["capabilities", "notify_push", "endpoints", "websocket"]?.string,
             let url = URL(string: string), ["ws", "wss"].contains(url.scheme?.lowercased() ?? "")
         else { return nil }
-        return url
+        guard serverURL.scheme?.lowercased() != "http", url.scheme?.lowercased() == "ws" else { return url }
+        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        components.scheme = "wss"
+        if components.port == 80 { components.port = nil }
+        if components.port == nil, url.host()?.lowercased() == serverURL.host()?.lowercased() { components.port = serverURL.port }
+        return components.url
     }
 
     /// Reads the capabilities: the endpoint, or nil (no `notify_push`, or the capabilities cannot be read).
     public static func endpoint(ocs: OCSClient) async throws -> URL? {
         let capabilities: JSONValue = try await ocs.request("GET", "ocs/v2.php/cloud/capabilities")
-        return endpoint(capabilities: capabilities)
+        return endpoint(capabilities: capabilities, serverURL: ocs.connection.serverURL)
     }
 
     /// What the server said.
