@@ -115,6 +115,10 @@ jobs:
             exit 1
           fi
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - name: Boot the simulator
+        # Without this the tests share the runner with the simulator's first start: some then ran into their time limit.
+        run: |
+          .github/scripts/settle-simulator.sh "${{ steps.simulator.outputs.udid }}" 6
       - name: Unit tests
         working-directory: Packages/PhotosKit
         env:
