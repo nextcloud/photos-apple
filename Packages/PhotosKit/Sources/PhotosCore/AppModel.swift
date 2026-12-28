@@ -386,7 +386,16 @@ public final class AppModel {
 
     // MARK: Sessions
 
-    private func activate(_ account: Account) {
+    /// Opens the database of the account on screen again after it could not be opened; with `rebuilding` a new one takes
+    /// its place (`DatabaseRecovery.rebuild`).
+    public func retryDatabase(rebuilding: Bool = false) {
+        guard let session, session.databaseProblem != nil,
+            let account = registry.accounts.first(where: { $0.id == session.account.id })
+        else { return }
+        activate(account, rebuildingDatabase: rebuilding)
+    }
+
+    private func activate(_ account: Account, rebuildingDatabase: Bool = false) {
         retire(session)
         guard let password = keychain.string(for: Keychain.passwordKey(account.id.rawValue)) else {
             logger.error("no password for account")
@@ -398,7 +407,7 @@ public final class AppModel {
             self.session = session
             return
         }
-        session = SessionModel(app: self, account: account, password: password)
+        session = SessionModel(app: self, account: account, password: password, rebuildsDatabase: rebuildingDatabase)
         session?.start()
     }
 

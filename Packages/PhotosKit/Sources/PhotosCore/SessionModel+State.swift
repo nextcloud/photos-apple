@@ -57,7 +57,13 @@ extension SessionModel {
         }
         // A sync that stopped (failed, offline, cancelled) may have stopped at the certificate; one that ran through got
         // answers, which ends the refusal (`HTTPClient` clears it on every response, also on a connection that was open).
-        if !status.isWorking { refreshCertificateProblem() }
+        if !status.isWorking {
+            refreshCertificateProblem()
+        }
+        // The server answered this account: queued changes that waited for the login or the certificate go on.
+        if case .idle(.some) = status, previous?.isWorking == true, let outbox = services?.outbox {
+            Task { await outbox.accessRestored() }
+        }
     }
 
     /// Asks the transport whether it refuses the certificate of this account's server.
@@ -92,6 +98,7 @@ extension SessionModel {
         }
         Self.stateLogger.notice("certificate: trusted by the user")
         certificateProblem = nil
+        await services?.outbox.accessRestored()
         await refreshFeatures()
         await syncNow()
     }

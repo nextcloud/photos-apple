@@ -181,6 +181,7 @@ public enum Diagnostics {
         context.state.append("Sync: \(session.syncStatus.logName)")
         if case .failed(let message, _) = session.syncStatus { context.state.append("Sync error: \(message)") }
         context.state.append("Signed out: \(session.isSignedOut)")
+        if let problem = session.databaseProblem { context.state.append("Database: \(problem)") }
         context.state.append("Certificate refused: \(session.certificateProblem != nil)")
         context.state.append("Failed changes: \(session.failedOperations.count)")
         if let error = session.featureDetectionError { context.state.append("Feature detection error: \(error)") }

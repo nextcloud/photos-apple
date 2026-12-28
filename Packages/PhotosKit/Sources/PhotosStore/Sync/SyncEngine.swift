@@ -285,6 +285,7 @@ public actor SyncEngine {
         {
             publish(.idle(lastSync: lastSyncDate))
         } catch {
+            DatabaseRecovery.noteFailure(error, of: database.url)
             logger.error("sync failed: \(error.localizedDescription, privacy: .public)")
             publish(.failed(message: error.localizedDescription, lastSync: lastSyncDate))
         }

@@ -5,6 +5,7 @@ import PhotosCore
 import PhotosDomain
 import PhotosMedia
 import PhotosModel
+import PhotosStore
 import SwiftUI
 
 /// A preview of a file from the account's image pipeline (memory, disk or server), with its BlurHash until it is there.
@@ -178,6 +179,39 @@ enum TVText {
             return Text("Photo, \(date), \(place)", comment: "TV: VoiceOver label of a photo; placeholders: date, place.")
         case (false, nil):
             return Text("Photo, \(date)", comment: "TV: VoiceOver label of a photo; the placeholder is its date.")
+        }
+    }
+}
+
+/// In place of the home screen when the account's database cannot be opened (SPEC §5.4.2); it is not the login screen,
+/// the Apple TV is still signed in.
+struct TVDatabaseProblemView: View {
+    let problem: DatabaseProblem
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        ContentUnavailableView {
+            Label(DatabaseProblem.title, systemImage: "exclamationmark.triangle")
+        } description: {
+            Text(problem.explanation)
+        } actions: {
+            Button(DatabaseProblem.tryAgainLabel) { app.retryDatabase() }
+            if problem.offersRebuild {
+                Button(DatabaseProblem.rebuildLabel) { app.retryDatabase(rebuilding: true) }
+            }
+        }
+    }
+}
+
+extension View {
+    /// Says once that the damaged database was replaced, and what was kept.
+    func tvRebuiltDatabaseAlert(_ session: SessionModel) -> some View {
+        let isPresented = Binding<Bool>(
+            get: { session.rebuiltDatabase != nil }, set: { shown in if !shown { session.rebuiltDatabase = nil } })
+        // Without buttons of its own an alert has the system's OK.
+        return alert(DatabaseRecovery.Outcome.title, isPresented: isPresented, presenting: session.rebuiltDatabase) { _ in
+        } message: { outcome in
+            Text(outcome.explanation)
         }
     }
 }

@@ -7918,6 +7918,9 @@
     "Switch or add an account, or open Settings" : {
       "comment" : "VoiceOver hint of the Mac sidebar's account button."
     },
+    "Switch to %@" : {
+      "comment" : "Button on the screen that says the library cannot be opened. The placeholder is another account's name."
+    },
     "Sync Now" : {
       "comment" : "Menu command on the Mac (title case) that syncs the library with the server."
     },

@@ -5,6 +5,7 @@ import PhotosBackup
 import PhotosCore
 import PhotosDomain
 import PhotosModel
+import PhotosStore
 import SwiftUI
 
 /// The main window's scene id: the menu bar extra opens it again when it was closed.
@@ -57,7 +58,14 @@ public enum MenuBarExtraSettings {
 
         public var body: some View {
             Group {
-                if let session = app.session, !session.isSignedOut {
+                if app.session?.databaseProblem != nil {
+                    // The window says what is wrong and what can be done.
+                    VStack(spacing: 12) {
+                        Text(DatabaseProblem.title).multilineTextAlignment(.center)
+                        MenuBarOpenButton(route: nil)
+                    }
+                    .padding()
+                } else if let session = app.session, !session.isSignedOut {
                     MenuBarSessionPanel().environment(session)
                 } else {
                     VStack(spacing: 12) {

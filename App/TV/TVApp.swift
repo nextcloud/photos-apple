@@ -48,11 +48,14 @@ struct TVRootView: View {
 
     var body: some View {
         Group {
-            if let session = app.session, !app.needsLogin, !session.isSignedOut {
+            if let session = app.session, !app.needsLogin, let problem = session.databaseProblem {
+                TVDatabaseProblemView(problem: problem)
+            } else if let session = app.session, !app.needsLogin, !session.isSignedOut {
                 TVHomeView(session: session)
                     .environment(session)
                     // Films shared over SharePlay from a FaceTime call (SPEC §16.6).
                     .tvWatchTogether(session: session)
+                    .tvRebuiltDatabaseAlert(session)
                     .id(session.account.id)
             } else {
                 TVLoginView(signedOutAccount: app.session?.isSignedOut == true ? app.session?.account : nil)

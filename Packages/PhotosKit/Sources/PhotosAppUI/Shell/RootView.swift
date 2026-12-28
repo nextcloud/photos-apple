@@ -45,6 +45,8 @@ public struct RootView: View {
                     if guest.isActive {
                         // No SharePlay for a guest: only the content shown to them.
                         GuestModeContent()
+                    } else if let problem = session.databaseProblem {
+                        DatabaseProblemScreen(problem: problem).environment(session)
                     } else {
                         MainView(storedNavigation: $storedNavigation)
                             // Films shared over SharePlay (SPEC §16.6), behind the app lock.
@@ -53,6 +55,7 @@ public struct RootView: View {
                                 // An Apple TV asks this iPhone or iPad to set it up (SPEC §22.2), behind the app lock.
                                 .tvSetupSheet()
                             #endif
+                            .rebuiltDatabaseAlert(session)
                             .environment(session)
                             .id(session.account.id)
                     }
