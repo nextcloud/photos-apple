@@ -280,9 +280,12 @@ public actor SyncEngine {
             publish(.idle(lastSync: lastSyncDate))
         } catch let error as NetworkError where error == .offline || error == .timedOut {
             publish(.offline(lastSync: lastSyncDate))
-        } catch let error where error is CancellationError || (error as? NetworkError) == .cancelled {
+        } catch let error
+            where error is CancellationError || (error as? NetworkError) == .cancelled || AccountDatabase.isInterruption(error)
+        {
             publish(.idle(lastSync: lastSyncDate))
         } catch {
+            DatabaseRecovery.noteFailure(error, of: database.url)
             logger.error("sync failed: \(error.localizedDescription, privacy: .public)")
             publish(.failed(message: error.localizedDescription, lastSync: lastSyncDate))
         }
@@ -361,9 +364,10 @@ public actor SyncEngine {
         publish(.initialSync(itemsFetched: fetched))
         while true {
             try Task.checkCancellation()
+            let asked = try changeMark()
             let page = try await api.indexPage(
                 sourceFolders: folders, mimeTypes: mimeTypes, properties: indexProperties, order: .captureTime, before: cursor)
-            try upsertFromServer(page.items)
+            try upsertFromServer(page.items, askedAt: asked)
             fetched += page.items.count
             publish(.initialSync(itemsFetched: fetched))
             guard let next = page.next else { break }
@@ -393,10 +397,11 @@ public actor SyncEngine {
         if !changedRoots.isEmpty {
             let last = try database.syncValue(Key.lastDeltaSync).flatMap(Double.init) ?? 0
             let since = Date(timeIntervalSince1970: max(0, last - 600))
+            let asked = try changeMark()
             let changed = try await api.changedItems(
                 since: since, sourceFolders: changedRoots.map(\.folder), mimeTypes: mimeTypes, properties: indexProperties,
                 limit: Self.searchLimit)
-            try upsertFromServer(changed)
+            try upsertFromServer(changed, askedAt: asked)
             // More changes than one answer holds (another device uploaded a whole trip): the walk this change owes finds
             // the rest (a targeted one reads every file it does not know).
             if changed.count >= Self.searchLimit { try database.setSyncValue(Key.reconcileOwed, "1") }
@@ -407,8 +412,9 @@ public actor SyncEngine {
         if let recent = try recentUploadsToRefresh(now: now) {
             if !recent.isEmpty {
                 try Task.checkCancellation()
+                let asked = try changeMark()
                 let refreshed = try await api.items(fileIds: recent, properties: indexProperties)
-                try upsertFromServer(refreshed)
+                try upsertFromServer(refreshed, askedAt: asked)
             }
             try database.setSyncValue(Key.recentUploadsChecked, String(now))
         }
@@ -439,12 +445,24 @@ public actor SyncEngine {
         return try database.writer.read { [arguments] db in try FileID.fetchAll(db, sql: sql, arguments: arguments) }
     }
 
-    /// Server state wins, except for files with operations still in the outbox (SPEC §5.4.5): their optimistic local
-    /// state must not be overwritten (or a locally deleted file brought back) before the operation ran.
-    func upsertFromServer(_ items: [MediaItem]) throws {
+    /// Where the outbox stands now: taken right before a request whose answer goes into the index.
+    func changeMark() throws -> Int64 {
+        try database.writer.read { db in try FinishedOperations.mark(db) }
+    }
+
+    /// Server state wins, except for files the user changed here (SPEC §5.4.5): those with operations still in the
+    /// outbox, and those whose operation ran while the request was under way — the answer may not show it yet. Their
+    /// optimistic local state must not be overwritten (or a locally deleted file brought back).
+    ///
+    /// Which files these are is read in the transaction that writes the rows: a photo deleted while a walk or a request
+    /// runs stays deleted.
+    /// - Parameter askedAt: `changeMark()` from before the request `items` are the answer of.
+    func upsertFromServer(_ items: [MediaItem], askedAt: Int64) throws {
         guard !items.isEmpty else { return }
-        let pending = try pendingFileIds()
-        try library.upsert(pending.isEmpty ? items : items.filter { !pending.contains($0.fileId) })
+        try database.writer.write { db in
+            let changed = try Outbox.pendingFileIds(db).union(FinishedOperations.fileIds(since: askedAt, db: db))
+            try LibraryStore.upsert(changed.isEmpty ? items : items.filter { !changed.contains($0.fileId) }, db: db)
+        }
         // What the server just listed exists: a reconciliation walk that is under way need not look for it any more (its
         // modification time may have moved past the walk's cursor).
         if try database.syncValue(Key.reconcileWalk) != nil {
@@ -478,15 +496,16 @@ public actor SyncEngine {
             condition: .and([PhotosAPI.mimeCondition(mimeTypes), .eq(DAVProp.favorite, "1")]),
             limit: Self.searchLimit
         )
+        let asked = try changeMark()
         let answer = try await api.dav.search(search, timeout: 300)
         let remote = Set(answer.compactMap { $0.int64(DAVProp.fileId) })
         // A full answer may lack favourites: then none is taken away here (the next full walk compares every flag).
         let complete = answer.count < Self.searchLimit
         try await database.writer.write { db in
-            let pending = try Outbox.pendingFileIds(db)
+            let changed = try Outbox.pendingFileIds(db).union(FinishedOperations.fileIds(since: asked, db: db))
             let local = Set(try FileID.fetchAll(db, sql: "SELECT fileId FROM media WHERE isFavorite = 1"))
             for (value, ids) in [(true, remote.subtracting(local)), (false, complete ? local.subtracting(remote) : [])] {
-                let ids = ids.subtracting(pending)
+                let ids = ids.subtracting(changed)
                 guard !ids.isEmpty else { continue }
                 // Ids the index does not know (yet) match no row.
                 try db.execute(
@@ -545,7 +564,6 @@ public actor SyncEngine {
         }
         publish(.reconciling(itemsChecked: checked))
         let compareCaptions = features.has(.captions)
-        let pending = try pendingFileIds()
         let properties =
             DAVProp.mediaReconcile + [DAVProp.lastModified, DAVProp.contentType, DAVProp.metadataOriginalDateTime]
             + (compareCaptions ? [DAVProp.metadataCaption] : [])
@@ -562,6 +580,8 @@ public actor SyncEngine {
                 items.append(item)
             }
             let stored = try await Self.reconcileKeys(ids, compareCaptions: compareCaptions, database: database)
+            // Only saves requests: what may be written is decided when it is written (`upsertFromServer`).
+            let pending = try pendingFileIds()
             var toRefresh: [FileID] = []
             for item in items {
                 let key = ReconcileKey(
@@ -573,7 +593,8 @@ public actor SyncEngine {
             // Fetched before the page counts as done: a walk interrupted here fetches them again.
             for chunk in toRefresh.chunked(200) {
                 try Task.checkCancellation()
-                try library.upsert(try await api.items(fileIds: Array(chunk), properties: indexProperties))
+                let asked = try changeMark()
+                try upsertFromServer(try await api.items(fileIds: Array(chunk), properties: indexProperties), askedAt: asked)
             }
             refreshed += toRefresh.count
             checked += ids.count
@@ -735,12 +756,13 @@ public actor SyncEngine {
     /// requests), a large one is left to the walk.
     func verifyGone(_ candidates: Set<FileID>, folders: [String]) async throws -> Set<FileID> {
         guard !candidates.isEmpty, candidates.count <= 200 else { return candidates }
+        let asked = try changeMark()
         let found = try await api.items(fileIds: candidates.sorted(), properties: indexProperties)
         let mimeTypes = Set(self.mimeTypes)
         let alive = found.filter { item in
             mimeTypes.contains(item.mimeType) && folders.contains { $0 == "/" || item.path.hasPrefix($0 + "/") }
         }
-        try upsertFromServer(alive)
+        try upsertFromServer(alive, askedAt: asked)
         return candidates.subtracting(alive.map(\.fileId))
     }
 
@@ -768,6 +790,7 @@ public actor SyncEngine {
         let requested = try await database.writer.read { db in try Self.restoreRequests(db) }
         guard !requested.isEmpty else { return }
         let ids = requested.sorted()
+        let asked = try changeMark()
         let fetched = try await api.items(fileIds: ids, properties: indexProperties)
         let found = Set(fetched.map(\.fileId))
         let indexed = try await database.writer.read { db in
@@ -778,8 +801,8 @@ public actor SyncEngine {
         }
         let items = fetched.filter { indexed.contains($0.fileId) || isInTimeline($0) }
         try await database.writer.write { db in
-            let pending = try Outbox.pendingFileIds(db)
-            let gone = requested.subtracting(found).subtracting(pending)
+            let changed = try Outbox.pendingFileIds(db).union(FinishedOperations.fileIds(since: asked, db: db))
+            let gone = requested.subtracting(found).subtracting(changed)
             _ = try MediaItem.deleteAll(db, keys: Array(gone))
             // What was requested meanwhile stays requested.
             let remaining = try Self.restoreRequests(db).subtracting(requested)
@@ -787,7 +810,7 @@ public actor SyncEngine {
                 sql: "INSERT OR REPLACE INTO syncState(key, value) VALUES (?, ?)",
                 arguments: [Key.restoreFileIds, remaining.isEmpty ? nil : remaining.sorted().map(String.init).joined(separator: ",")])
         }
-        try upsertFromServer(items)
+        try upsertFromServer(items, askedAt: asked)
     }
 
     /// Reads these files from the server again (files restored from the trash bin come back into the index).

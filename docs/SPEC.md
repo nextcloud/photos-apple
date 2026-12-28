@@ -281,6 +281,22 @@ The app keeps a **complete local index** of the user's media metadata (not the f
 
 Indexes on `captureTime DESC`, `(kind, captureTime)`, `favorite`, `place`, `(lat, lon)`, `livePhotoPeer`, `path`.
 
+**A database that cannot be opened** is not a lost login (since round 13): the account stays and a screen says why. No
+room on the device or a file that cannot be reached: "Try Again", also done when the app comes to the front. A damaged
+file is moved aside, never deleted, and a new index is built. What the server does not have is copied over as far as it
+can still be read (queued changes, the backup's ledger, what is kept offline, local smart albums, the people recognised
+on this device, the features' settings), and an alert says what was kept (`DatabaseRecovery`).
+
+**Suspension (iOS, iPadOS).** The databases are in the App Group, where iOS ends an app that is suspended while it holds
+a lock (0xdead10cc). GRDB takes no more locks after its suspend notification, posted a moment after the app left the
+screen when no background task, backup or sync is running, or when the background time runs out; coming back or a
+background launch resumes it (`DatabaseSuspension`).
+
+**Observed rows.** An open grid reads only the rows of `media` that a change wrote and puts them in place; the whole
+query is read again when more than 1000 rows changed, or another table it reads (`RowChangeObserver`, `RowPatch`).
+`AccountDatabase.libraryRevision` counts the changes of the library: memories, moments and the map card are worked out
+again only when it, the day or the account differs, not after every sync.
+
 #### 5.4.3 Initial sync
 
 1. If `timelineDays` is available, fetch day counts first and render a **skeleton timeline** (month sections with placeholder tiles) immediately.
@@ -306,7 +322,7 @@ Triggered at launch, on foreground, pull-to-refresh, every 5 min while the app i
 
 #### 5.4.5 Conflict rules
 
-Server wins for everything except operations still in the outbox: a sync does not touch the rows of files with queued operations. The outbox runs up to 5 operations at the same time, but never two for the same file: an operation waits for every operation queued before it for its file. A connection problem (offline, timeout, 5xx, 429) pauses the whole queue with exponential backoff up to 1 h; it resumes when the backoff ends or the network comes back. Queued deletes and moves send the path and ETag the index has with `If-Match` (one request); when the server answers 412 or 404 (the file was moved, changed or replaced meanwhile) they look the file up by its id and act on the path the server reports, so a file that was moved meanwhile is found and another file at the old path is not touched; the other operations do the same when their path answers 404, and a completed move rewrites the paths of the operations still queued for that file. 423 (locked) is retried like a transient error, but holds back only the operations for that file, and is given up after 8 answers of 423 (failures for other reasons do not count). Album content read from the server is shown with the album operations still queued applied on top. When rows are read again after a failed or discarded operation, only files the timeline shows (or already has rows for) are written to the index. If an outbox operation fails for good with 403/404/409 (file gone, no permission, already in album), or the user discards it, refresh the affected item so the optimistic change is undone; 409 on album add means "already there" and is a success.
+Server wins for everything except operations still in the outbox: a sync does not touch the rows of files with queued operations. The outbox runs up to 5 operations at the same time, but never two for the same file: an operation waits for every operation queued before it for its file. A connection problem (offline, timeout, 5xx, 429) pauses the whole queue with exponential backoff up to 1 h; it resumes when the backoff ends or the network comes back. An answer of 401 or a certificate the app does not trust pauses it too, without counting as an attempt: the changes stay queued until the server answers this account again. A finished operation that cannot be removed from the queue (a full disk) is remembered and not sent again. Whether a file has queued operations is read in the transaction that writes a page, not when the walk starts, and an answer asked for before an operation finished does not overwrite what it changed. Queued deletes and moves send the path and ETag the index has with `If-Match` (one request); when the server answers 412 or 404 (the file was moved, changed or replaced meanwhile) they look the file up by its id and act on the path the server reports, so a file that was moved meanwhile is found and another file at the old path is not touched; the other operations do the same when their path answers 404, and a completed move rewrites the paths of the operations still queued for that file. 423 (locked) is retried like a transient error, but holds back only the operations for that file, and is given up after 8 answers of 423 (failures for other reasons do not count). Album content read from the server is shown with the album operations still queued applied on top. When rows are read again after a failed or discarded operation, only files the timeline shows (or already has rows for) are written to the index. If an outbox operation fails for good with 403/404/409 (file gone, no permission, already in album), or the user discards it, refresh the affected item so the optimistic change is undone; 409 on album add means "already there" and is a success.
 
 ### 5.5 Previews, originals, video
 
@@ -511,7 +527,7 @@ Requires: `files.undelete`. Lists trashed media (`PROPFIND /remote.php/dav/trash
 
 ### 7.15 Duplicates and Free up space — M5
 
-- **Duplicates**: groups by `size + captureTime + width×height` over the whole index (exact copies; `photos-extended-api.md` duplicates-view). Review UI per group: keep the best (largest/oldest path heuristics, user can change), delete the rest; "Merge favourites/albums" is not possible server-side — warn if the deleted copies are in albums. Decided in round 4: the warning uses the album content in the local index only (albums never opened on the device are reported as not checked, no extra server requests), names the albums the kept copy is not in, and offers to add the kept copy to them before deleting (own files only; albums filled by filters are left out).
+- **Duplicates**: groups by `size + captureTime + width×height` over the whole index (`photos-extended-api.md` duplicates-view). That alone does not make files identical (two shots of a burst can agree): they are called identical only when the server's checksums (`oc:checksums`, asked for up to 2000 files) are the same, and different checksums split a group. Without checksums the files must also have the same base name ("IMG_1.jpg", "IMG_1 (2).jpg"), and the screen says "probably" (`Duplicates`, `DuplicateChecksums`). Review UI per group: keep the best (largest/oldest path heuristics, user can change), delete the rest; "Merge favourites/albums" is not possible server-side — warn if the deleted copies are in albums. Decided in round 4: the warning uses the album content in the local index only (albums never opened on the device are reported as not checked, no extra server requests), names the albums the kept copy is not in, and offers to add the kept copy to them before deleting (own files only; albums filled by filters are left out).
 - **Free up space**: screenshots, screen recordings, large videos (> 100 MiB) heuristics from the web (patterns in `photos-extended-api.md` free-up-space), sorted by size, bulk delete with total size shown.
 - Device storage ("Remove backed-up photos from this device") is part of Backup (§7.18.8), not this screen.
 - Since M10 both screens are reached from one Clean up screen (§19.3), with similar shots, large videos and the device's
@@ -1158,7 +1174,9 @@ another frame, and it goes back. A spatial photo (HEIC with a stereo pair) broug
   (`SimilarityIndex`), utility pictures (screenshots, documents), PNGs, videos and panoramas lose; a photo without a
   preview is never chosen while there is another. A day's photos are its best five, shown in time order, the key photo
   first. Built off the main actor from the grid's own items (`LibrarySummary`): 100 000 items in 80–190 ms in a debug
-  build (unit test budget 800 ms), rebuilt once after a burst of changes.
+  build (unit test budget 800 ms), when a level opens (the grid needs none of it) and, while one is open, once after a
+  burst of changes. The scores come from an index of their own (`similarity_quality`), without the feature prints. Key
+  photos rank higher in the caches (§18.2) from the first time a level was opened after a launch.
 - *Gesture.* The content follows the fingers (scaled around them; past the ends of the ladder it resists like a
   rubber band). On release it settles on the stop the pinch was heading for: a pinch commits from a factor of 1.22,
   each further factor of 3 is one more step (at most three), and the pinch's speed is carried on for 0.12 s (adding at most a factor of 1.42), so a
@@ -1221,6 +1239,10 @@ Settings, the backup status icon while a pass runs, determinate progress bars (u
   (iPhone, iPad; `com.nextcloud.photos.similar`), an `NSBackgroundActivityScheduler` activity on the Mac, and while the
   Library is on screen a trickle of 16 photos at a time with pauses, at background priority, only when not in Low
   Power Mode, not warm and on battery above 35 % (`SimilarIndexing.Conditions`). Vision Pro only has the trickle.
+- What is new is known, not searched for (`PreviewWork`; also for people, §22.3, and descriptions, §16.2): an indexer
+  lists the previews on the disk at its first run after a launch, then takes the photos whose previews were cached
+  since. A photo that shows a face but has no 1024 px preview is set aside until the network may be used for one. Turning
+  the feature off, or a new first sync, starts over.
 - Search: each print has a 128-byte sketch (a fixed random projection quantised to bytes) held in memory (12.8 MB for
   100 000 photos); one matrix product scores them all (40 ms for 100 000 in a debug build, budget 250 ms), the best 360 are re-ranked by their full prints, and those at a
   cosine of 0.62 or more are shown (at most 120), most alike first. Calibrated on the test library: unrelated photos
@@ -1230,7 +1252,7 @@ Settings, the backup status icon while a pass runs, determinate progress bars (u
 - *Best shot of a series.* Results at a cosine of 0.84 or more, taken in a chain of shots no more than 10 minutes
   apart that reaches the photo, are its moment; its best shot (since round 11: §21.4) is a favourite, else the best aesthetics score, else the
   middle one. The screen shows it with "Keep Best…", which deletes the other shots (confirmation; to the trash bin,
-  through the outbox like every delete). Exact copies stay with Duplicates (§7.15): those are identical files, these
+  through the outbox like every delete). Exact copies stay with Duplicates (§7.15): those are copies of one file, these
   are different shots.
 - Settings › Search: "Find similar photos" (on by default), with the number of photos compared; off deletes the
   stored prints.
@@ -2860,7 +2882,7 @@ utility rows Duplicates and Free up server space with one entry point; their scr
 
 - **Sections**, in this order, each a row with an icon, what it found in words, its size on the right and up to six
   small pictures (the largest, or the kept copy / best shot); a click or tap opens the screen that reviews and deletes:
-  1. *Duplicates* — "N sets of identical copies · X can be freed" (the copies besides the suggested one that the user
+  1. *Duplicates* — "N sets of copies · X can be freed" (the copies besides the suggested one that the user
      may delete) → `DuplicatesScreen` (§7.15, unchanged).
   2. *Similar shots* — series of shots of one scene across the whole library, "N series · X in the shots besides the
      best" → `SimilarShotsScreen` (below).

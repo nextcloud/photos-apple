@@ -82,6 +82,8 @@ final class LibraryZoomModel {
     @ObservationIgnored private var morphTask: Task<Void, Never>?
     @ObservationIgnored private var builtRevision = -1
     @ObservationIgnored private var building: Task<Void, Never>?
+    @ObservationIgnored private var unbuilt: Unbuilt?
+    @ObservationIgnored private var opening: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
 
     let ladder = LibraryZoomLadder(gridSteps: GridColumns.options)
@@ -94,27 +96,60 @@ final class LibraryZoomModel {
 
     // MARK: Summary
 
-    /// Builds the summary of the grid's items off the main actor, once per revision of the feed; a burst of revisions (a
-    /// running sync) is built once at its end. The key photos use the aesthetics scores this device worked out.
+    /// What the grid shows now, if the summary is not of it yet.
+    private struct Unbuilt {
+        var items: [GridMedia]
+        var services: AccountServices?
+    }
+
+    /// The grid shows other items. The summary of them (a pass over the whole library, with the aesthetics scores this
+    /// device worked out for the key photos) is only built while years, months or days are shown, or when one of them is
+    /// opened (`whenBuilt`); a burst of revisions (a running sync) is built once at its end.
     func update(items: [GridMedia], revision: Int, services: AccountServices?) {
         guard revision != builtRevision else { return }
         builtRevision = revision
+        unbuilt = Unbuilt(items: items, services: services)
+        if level != .all { build(after: summary.items.isEmpty ? nil : .milliseconds(600)) }
+    }
+
+    /// Builds the summary of `unbuilt` off the main actor.
+    private func build(after delay: Duration?) {
+        guard let next = unbuilt else { return }
+        let revision = builtRevision
         building?.cancel()
-        let first = summary.items.isEmpty
         building = Task { [weak self] in
-            if !first { try? await Task.sleep(for: .milliseconds(600)) }
+            if let delay { try? await Task.sleep(for: delay) }
             guard !Task.isCancelled else { return }
-            let database = services?.database
+            let database = next.services?.database
             let built = await Task.detached(priority: .userInitiated) { () -> LibrarySummary in
                 let quality = (database.flatMap { try? SimilarityStore(database: $0).qualities() }) ?? [:]
-                return LibrarySummary(items: items, quality: quality)
+                return LibrarySummary(items: next.items, quality: quality)
             }.value
             guard !Task.isCancelled, let self else { return }
             self.summary = built
+            if self.builtRevision == revision { self.unbuilt = nil }
             // SPEC §18.2: key photos rank higher for the caches.
-            if let services { Task.detached(priority: .utility) { await services.noteKeyPhotos(of: built) } }
+            if let services = next.services { Task.detached(priority: .utility) { await services.noteKeyPhotos(of: built) } }
         }
     }
+
+    /// Runs `move` with a summary of what the grid shows: at once when there is one, else as soon as it is built (a
+    /// fraction of a second on a very large library). Of several moves asked for meanwhile only the last one happens.
+    private func whenBuilt(_ move: @escaping @MainActor () -> Void) {
+        guard unbuilt != nil else { return move() }
+        opening?.cancel()
+        build(after: nil)
+        opening = Task { [weak self] in
+            await self?.building?.value
+            guard !Task.isCancelled else { return }
+            move()
+            // The library changed while its summary was built: the level that is open now follows.
+            if let self, self.level != .all { self.build(after: .milliseconds(600)) }
+        }
+    }
+
+    /// Waits for a level that opens as soon as its summary is there (tests).
+    func opened() async { await opening?.value }
 
     // MARK: Moves
 
@@ -153,6 +188,11 @@ final class LibraryZoomModel {
 
     /// A pinch out of the grid past its densest step: the days, at the day of `fileId` (the photo under the fingers).
     func leaveGrid(from fileId: FileID?, at point: UnitPoint, currentStep: Int) {
+        whenBuilt { [weak self] in self?.openDays(from: fileId, at: point, currentStep: currentStep) }
+    }
+
+    private func openDays(from fileId: FileID?, at point: UnitPoint, currentStep: Int) {
+        guard level == .all else { return }
         lastGridStep = currentStep == ladder.densestGrid.map(Self.step(of:)) ? GridColumns.default : currentStep
         anchor = point
         zoomedIn = false
@@ -166,6 +206,13 @@ final class LibraryZoomModel {
 
     /// The picker, a menu command or a key: straight to `level`, at what is on screen now.
     func select(_ target: LibraryZoomLevel, currentStep: Int) {
+        guard target != level else { return }
+        // Between the summary levels, and back to the grid, the summary on screen is the right one.
+        guard level == .all else { return open(target, currentStep: currentStep) }
+        whenBuilt { [weak self] in self?.open(target, currentStep: currentStep) }
+    }
+
+    private func open(_ target: LibraryZoomLevel, currentStep: Int) {
         guard target != level else { return }
         let order = LibraryZoomLevel.allCases
         zoomedIn = (order.firstIndex(of: target) ?? 0) > (order.firstIndex(of: level) ?? 0)

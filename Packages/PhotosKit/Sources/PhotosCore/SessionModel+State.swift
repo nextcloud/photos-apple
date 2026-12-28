@@ -57,7 +57,24 @@ extension SessionModel {
         }
         // A sync that stopped (failed, offline, cancelled) may have stopped at the certificate; one that ran through got
         // answers, which ends the refusal (`HTTPClient` clears it on every response, also on a connection that was open).
-        if !status.isWorking { refreshCertificateProblem() }
+        if !status.isWorking {
+            refreshCertificateProblem()
+            noteLibraryRevision()
+        }
+        // The index was read anew (first sync, other timeline folders): what was worked out for its photos went with it, and
+        // their previews may be on the device already.
+        if case .initialSync = previous, status.logName != "initialSync" { services?.images.cache.work.reset() }
+        // The server answered this account: queued changes that waited for the login or the certificate go on.
+        if case .idle(.some) = status, previous?.isWorking == true, let outbox = services?.outbox {
+            Task { await outbox.accessRestored() }
+        }
+    }
+
+    /// Takes over the store's count of library changes. Not while a sync runs: it stores page after page, and what hangs
+    /// on this reads the whole library.
+    func noteLibraryRevision() {
+        guard let current = services?.database.libraryRevision, current != libraryRevision else { return }
+        libraryRevision = current
     }
 
     /// Asks the transport whether it refuses the certificate of this account's server.
@@ -92,6 +109,7 @@ extension SessionModel {
         }
         Self.stateLogger.notice("certificate: trusted by the user")
         certificateProblem = nil
+        await services?.outbox.accessRestored()
         await refreshFeatures()
         await syncNow()
     }

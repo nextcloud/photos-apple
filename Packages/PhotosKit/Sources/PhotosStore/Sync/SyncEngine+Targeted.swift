@@ -165,13 +165,12 @@ extension SyncEngine {
             }
         }
         publish(.reconciling(itemsChecked: 0))
-        let pending = try pendingFileIds()
         var listedFolders = 0
         var checked = 0
         var refreshed = 0
         while let path = try await nextQueuedFolder() {
             try Task.checkCancellation()
-            let result = try await walkFolder(path, pending: pending)
+            let result = try await walkFolder(path)
             listedFolders += 1
             checked += result.files
             refreshed += result.refreshed
@@ -201,7 +200,7 @@ extension SyncEngine {
     }
 
     /// Lists one folder of the targeted walk and records what it found (one transaction).
-    func walkFolder(_ path: String, pending: Set<FileID>) async throws -> (files: Int, refreshed: Int) {
+    func walkFolder(_ path: String) async throws -> (files: Int, refreshed: Int) {
         let listing: (etag: String?, children: [SyncFolderEntry])
         do {
             listing = try await api.listFolder(path)
@@ -235,13 +234,16 @@ extension SyncEngine {
         // everything the index keeps. Fetched before the folder counts as done: a walk cut off here reads them again.
         let ids = files.compactMap(\.fileId)
         let stored = try await Self.listingKeys(ids, database: database)
+        // Only saves requests: what may be written is decided when it is written (`upsertFromServer`).
+        let pending = try pendingFileIds()
         let toRefresh = files.filter { file in
             guard let id = file.fileId, !pending.contains(id) else { return false }
             return stored[id].map { $0.etag != file.etag || $0.path != file.path } ?? true
         }.compactMap(\.fileId)
         for chunk in toRefresh.chunked(200) {
             try Task.checkCancellation()
-            try library.upsert(try await api.items(fileIds: Array(chunk), properties: indexProperties))
+            let asked = try changeMark()
+            try upsertFromServer(try await api.items(fileIds: Array(chunk), properties: indexProperties), askedAt: asked)
         }
         let own = path
         try await database.writer.write { db in

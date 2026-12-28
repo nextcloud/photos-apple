@@ -33,11 +33,13 @@
 
         @MainActor static func runRefresh() async {
             schedule()
-            await run()
-            // With what the sync brought: the first screens, today's memories and recent albums (SPEC §18.3.2).
-            await SmartOfflineScheduling.prepareForNextOpen(model: AppHost.model)
-            // A new day: the watch gets its photos without the app being opened.
-            await WatchBridge.shared.update()
+            await DatabaseSuspension.shared.whileAwake {
+                await run()
+                // With what the sync brought: the first screens, today's memories and recent albums (SPEC §18.3.2).
+                await SmartOfflineScheduling.prepareForNextOpen(model: AppHost.model)
+                // A new day: the watch gets its photos without the app being opened.
+                await WatchBridge.shared.update()
+            }
         }
 
         /// Stops the backup pass because the background time is over. Not while the app is in front: there the pass may go on.
@@ -52,7 +54,7 @@
         /// app has just left the screen) for a backup pass: it records what arrived and hands the next files to the
         /// system. When the time is over the pass is interrupted; what it handed over goes on.
         @MainActor static func continueBackup(_ application: UIApplication) {
-            guard application.applicationState != .active, AppHost.model.backup.settings.isEnabled else { return }
+            guard application.applicationState != .active, AppHost.backupWhenLeaving.settings.isEnabled else { return }
             let work = Task { @MainActor in await run(sync: false) }
             let identifier = application.beginBackgroundTask(withName: "Backup") { work.cancel() }
             Task { @MainActor in
@@ -91,7 +93,7 @@
             // Today's photos for the Apple Watch app (SPEC §15.3).
             WatchBridge.shared.start(app: AppHost.model)
             BGTaskScheduler.shared.register(forTaskWithIdentifier: BackgroundTasks.processing, using: nil) { task in
-                let work = Task { @MainActor in await BackgroundTasks.run() }
+                let work = Task { @MainActor in await DatabaseSuspension.shared.whileAwake { await BackgroundTasks.run() } }
                 task.expirationHandler = { work.cancel() }
                 Task {
                     await work.value
@@ -113,7 +115,7 @@
             // A backup pass that is running when the app leaves the screen gets the time to hand its next files to the system.
             NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
                 Task { @MainActor in
-                    if AppHost.model.backup.status.isRunning { BackgroundTasks.continueBackup(UIApplication.shared) }
+                    if AppHost.backupWhenLeaving.status.isRunning { BackgroundTasks.continueBackup(UIApplication.shared) }
                 }
             }
             PushNotifications.install(delegate: NotificationRouter.shared) { UIApplication.shared.registerForRemoteNotifications() }

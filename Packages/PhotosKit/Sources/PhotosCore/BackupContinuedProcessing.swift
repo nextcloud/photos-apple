@@ -148,6 +148,7 @@ public enum ContinuedBackupPolicy {
             waiting = nil
             let backup = job.backup
             backup.isInContinuedTask = true
+            DatabaseSuspension.shared.hold()
             logger.notice("backup: the pass runs in a continued processing task")
             handle.task.progress.totalUnitCount = 1000
             handle.task.expirationHandler = {
@@ -176,6 +177,7 @@ public enum ContinuedBackupPolicy {
                 let progress = handle.task.progress
                 if outcome.isComplete { progress.completedUnitCount = progress.totalUnitCount }
                 handle.task.setTaskCompleted(success: outcome.isComplete)
+                DatabaseSuspension.shared.release()
                 self.logger.notice("backup: the continued processing task ended")
                 job.continuation.resume(returning: outcome)
             }

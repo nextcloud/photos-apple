@@ -27,6 +27,8 @@ public final class AccountServices: Sendable {
     public let partnerPaths = PartnerPaths()
     /// Feature prints of the library in memory, for "Show Similar" (SPEC §15.5); loaded on first use.
     public let similarity: SimilarityIndex
+    /// What the server knows about files that look like duplicates (SPEC §7.15).
+    public let duplicateChecksums: DuplicateChecksums
     /// Non-destructive edits, synced through the user's Nextcloud (SPEC §16.3).
     public let edits: EditLibrary
     /// Photo descriptions written on this device, as VoiceOver reads them (SPEC §16.2).
@@ -59,6 +61,7 @@ public final class AccountServices: Sendable {
         self.library = LibraryStore(database: database)
         self.collections = CollectionStore(database: database)
         self.similarity = SimilarityIndex(database: database)
+        self.duplicateChecksums = DuplicateChecksums(api: api)
         self.descriptions = PhotoDescriptionLookup(database: database)
         descriptions.isEnabled = PhotoDescriptions.isEnabled()
         let sync = SyncEngine(api: api, database: database, features: features)

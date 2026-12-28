@@ -33,6 +33,8 @@ public struct LibrarySummary: Sendable {
     public private(set) var years: [Bucket] = []
     public private(set) var months: [Bucket] = []
     public private(set) var days: [Bucket] = []
+    /// Where each item is in `items`.
+    private let places: [FileID: Int]
 
     public static let empty = LibrarySummary(items: [])
 
@@ -46,6 +48,7 @@ public struct LibrarySummary: Sendable {
         items: [GridMedia], quality: [FileID: (quality: Float, isUtility: Bool)] = [:], calendar: Calendar = .current
     ) {
         self.items = items
+        places = Dictionary(items.enumerated().map { ($0.element.fileId, $0.offset) }, uniquingKeysWith: { first, _ in first })
         guard !items.isEmpty else { return }
         var scores = [Float](repeating: 0, count: items.count)
         for (index, item) in items.enumerated() {
@@ -109,6 +112,6 @@ public struct LibrarySummary: Sendable {
 
     /// The flat index of an item.
     public func index(of id: FileID) -> Int? {
-        items.firstIndex { $0.fileId == id }
+        places[id]
     }
 }

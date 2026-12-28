@@ -62,7 +62,7 @@ struct TimelineScreen: View {
 
     var momentsKey: LibraryMomentsModel.LoadKey {
         LibraryMomentsModel.LoadKey(
-            memories: MemoriesStrip.loadKey(session.syncStatus, isShown: true),
+            memories: MemoriesStrip.loadKey(revision: session.libraryRevision, isShown: true),
             excluded: session.excludedFolders + (session.partners?.hiddenFolders ?? []), isOn: filter == .all && showsMoments)
     }
 
@@ -151,7 +151,7 @@ struct TimelineScreen: View {
             if filter == .all { mediaKind = kind }
         }
         .readsUndoManager(into: undoBox)
-        .task(id: MemoriesStrip.loadKey(session.syncStatus, isShown: filter == .all && showsMemories)) {
+        .task(id: MemoriesStrip.loadKey(revision: session.libraryRevision, isShown: filter == .all && showsMemories)) {
             guard filter == .all, showsMemories, let services = session.services else { return }
             if let loaded = await MemoriesStrip.load(services) { memories = loaded }
         }

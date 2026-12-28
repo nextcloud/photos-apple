@@ -114,15 +114,6 @@ func photo(
         #expect(stacks.contains { Set($0.members) == [3, 4] })
         #expect(!stacks.contains { $0.members.contains(5) })
     }
-
-    @Test func duplicatesBySizeTimeAndDimensions() {
-        let t = day(2026, 1, 1)
-        let items = [photo(1, t, name: "a.jpg"), photo(2, t, name: "copy/a.jpg"), photo(3, t, size: 101), photo(4, t, dims: nil)]
-        let groups = Duplicates.groups(items)
-        #expect(groups.count == 1)
-        #expect(Set(groups[0].items) == [1, 2])
-        #expect(groups[0].wastedBytes == 100)
-    }
 }
 
 @Suite struct SearchSuggestionTests {

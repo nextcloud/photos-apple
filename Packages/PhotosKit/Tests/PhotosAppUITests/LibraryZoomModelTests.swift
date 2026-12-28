@@ -156,4 +156,61 @@ import Testing
         #expect(model.morph == nil)
         #expect(model.hidden.isEmpty)
     }
+
+    // MARK: When the summary is built
+
+    /// In the grid a changed library costs nothing; the summary is built when a level opens, of what the grid shows then.
+    @Test func theSummaryIsBuiltWhenALevelOpens() async throws {
+        let defaults = try #require(UserDefaults(suiteName: "zoom-\(UUID().uuidString)"))
+        let model = LibraryZoomModel(defaults: defaults)
+        let old = [media(1, date(2025, 5, 1))]
+        let items = [media(1, date(2025, 5, 1)), media(2, date(2026, 11, 3)), media(3, date(2026, 11, 20))]
+        model.update(items: old, revision: 1, services: nil)
+        model.update(items: items, revision: 2, services: nil)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(model.summary.items.isEmpty)
+
+        model.gridTopItem = { 2 }
+        model.select(.months, currentStep: densest)
+        await model.opened()
+        #expect(model.level == .months)
+        #expect(model.summary.items == items)
+        #expect(model.focus[.months] == 2026_11)
+
+        // Back in the grid the summary is still the one of the grid: the next level opens at once.
+        model.select(.all, currentStep: densest)
+        model.leaveGrid(from: 1, at: .center, currentStep: densest)
+        #expect(model.level == .days)
+        #expect(model.focus[.days] == 2025_05_01)
+    }
+
+    /// While a level is shown it follows the library.
+    @Test func aShownLevelFollowsTheLibrary() async throws {
+        let (model, _) = try model()
+        model.select(.years, currentStep: densest)
+        #expect(model.level == .years)
+        let items = [media(9, date(2020, 1, 1))]
+        model.update(items: items, revision: 1, services: nil)
+        let deadline = ContinuousClock.now + .seconds(20)
+        while model.summary.items != items, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(model.summary.years.map(\.id) == [2020])
+    }
+
+    @Test func theLastOfSeveralChoicesIsTaken() async throws {
+        let defaults = try #require(UserDefaults(suiteName: "zoom-\(UUID().uuidString)"))
+        let model = LibraryZoomModel(defaults: defaults)
+        model.update(items: [media(1, date(2025, 5, 1))], revision: 1, services: nil)
+        model.select(.days, currentStep: densest)
+        model.select(.years, currentStep: densest)
+        await model.opened()
+        #expect(model.level == .years)
+    }
+
+    /// The memories are worked out again when the library changed or the day did, not for every sync.
+    @Test func memoriesAreKeyedOnTheLibrary() {
+        let first = MemoriesStrip.loadKey(revision: 1, isShown: true)
+        #expect(first == MemoriesStrip.loadKey(revision: 1, isShown: true))
+        #expect(first != MemoriesStrip.loadKey(revision: 2, isShown: true))
+        #expect(first != MemoriesStrip.loadKey(revision: 1, isShown: false))
+    }
 }

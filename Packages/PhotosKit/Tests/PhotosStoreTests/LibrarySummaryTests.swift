@@ -106,14 +106,14 @@ import Testing
             MediaItem(fileId: 3, path: "/Photos/c.mov", mimeType: "video/quicktime", etag: "e3"),
         ])
         let store = SimilarityStore(database: database)
-        #expect(try store.candidates(limit: 10).map(\.fileId) == [2, 1])
+        #expect(try store.candidates(among: Array(1...10)).map(\.fileId) == [2, 1])
         let print: [Float] = [0.6, 0.8, 0, -0.25]
         try store.save([
             (.init(fileId: 1, etag: "e1"), .init(print: print, sketch: [1, -2, 3], quality: 0.5, isUtility: true)),
             (.init(fileId: 2, etag: "e2"), .failed),
         ])
         // Both were looked at; only the one with a print has a sketch and a score.
-        #expect(try store.candidates(limit: 10).isEmpty)
+        #expect(try store.candidates(among: Array(1...10)).isEmpty)
         #expect(try store.progress() == (indexed: 2, total: 2))
         #expect(try store.prints(of: [1, 2]) == [1: print])
         #expect(try store.sketches().map(\.fileId) == [1])
@@ -124,7 +124,7 @@ import Testing
 
         // A new version is a candidate again, and its old print no longer counts.
         try library.upsert([MediaItem(fileId: 1, path: "/Photos/a.jpg", mimeType: "image/jpeg", etag: "e1b")])
-        #expect(try store.candidates(limit: 10).map(\.fileId) == [1])
+        #expect(try store.candidates(among: Array(1...10)).map(\.fileId) == [1])
         #expect(try store.prints(of: [1]).isEmpty)
         #expect(try store.staleIds() == [1])
         // A deleted photo takes its row along.

@@ -19,6 +19,13 @@ public final class SessionModel {
     public private(set) var syncStatus: SyncStatus = .idle(lastSync: nil)
     public private(set) var failedOperations: [FailedOperation] = []
     public private(set) var featureDetectionError: String?
+    /// The account's database cannot be used: the user is signed in, but there is nothing to show (`DatabaseProblem`).
+    public private(set) var databaseProblem: DatabaseProblem?
+    /// The database was damaged and has just been replaced: what was kept, until the user has read it.
+    public var rebuiltDatabase: DatabaseRecovery.Outcome?
+    /// Counted up when a sync ended (or the app came back) and the photos are not the ones of the time before: what is
+    /// worked out from the whole library (memories, moments) is keyed on it (`AccountDatabase.libraryRevision`).
+    public internal(set) var libraryRevision = 0
     /// How many items the first sync will find, when the server can tell (`loadInitialSyncTotal()`).
     public internal(set) var initialSyncTotal: Int?
     /// The month counts behind `initialSyncTotal`: the timeline's shape while the first sync loads it (`TimelineSkeleton`).
@@ -79,19 +86,36 @@ public final class SessionModel {
     @ObservationIgnored private(set) var isStopped = false
     @ObservationIgnored private let logger = Logger(subsystem: "com.nextcloud.photos", category: "session")
 
-    init(app: AppModel, account: Account, password: String?) {
+    /// - Parameter rebuildsDatabase: the user asked for a new database in place of one that cannot be opened. A damaged
+    ///   one is replaced without asking: nothing else can be done with it, and it is kept.
+    init(app: AppModel, account: Account, password: String?, rebuildsDatabase: Bool = false) {
         self.app = app
         self.account = account
         self.backup = app.backup
         let cached = AccountServices.loadFeatures(account.id, layout: app.layout)
         self.features = cached ?? ServerFeatures(serverVersion: account.serverVersion ?? ServerVersion(major: 0))
         guard let password else { return }
-        do {
-            let id = account.id
-            services = try AccountServices(
+        let id = account.id
+        let file = app.layout.database(id)
+        let open = { [app, features] in
+            try DatabaseRecovery.checkIfSuspect(file)
+            return try AccountServices(
                 account: account, appPassword: password, http: app.http, features: features, userAgent: app.userAgent,
                 layout: app.layout, onUnauthorized: { [weak app] in Task { @MainActor in await app?.handleUnauthorized(id) } })
+        }
+        do {
+            if rebuildsDatabase { rebuiltDatabase = try DatabaseRecovery.rebuild(file) }
+            do {
+                services = try open()
+            } catch  where DatabaseProblem(error) == .damaged && !rebuildsDatabase {
+                logger.error("the account's database is damaged: \(error.localizedDescription, privacy: .public)")
+                rebuiltDatabase = try DatabaseRecovery.rebuild(file)
+                services = try open()
+            }
         } catch {
+            let free = try? app.layout.container.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity
+            databaseProblem = DatabaseProblem(error, freeBytes: free.flatMap { $0 }.map(Int64.init))
+            rebuiltDatabase = nil
             logger.error("could not open account database: \(error.localizedDescription, privacy: .public)")
         }
         transfers.session = self
@@ -118,7 +142,8 @@ public final class SessionModel {
         }
     }
 
-    public var isSignedOut: Bool { account.isSignedOut || services == nil }
+    /// The server has to be logged in to again. Not when only the database cannot be opened (`databaseProblem`).
+    public var isSignedOut: Bool { account.isSignedOut || (services == nil && databaseProblem == nil) }
     /// Signed out because the app password is not in the keychain (it could not be stored or read), not because the
     /// server stopped accepting it: the UI says so instead of "no longer valid".
     public internal(set) var isLoginMissing = false
@@ -322,7 +347,11 @@ public final class SessionModel {
 
     /// Called when the app comes to the foreground.
     public func didBecomeActive() {
-        guard services != nil, !isStopped else { return }
+        // Room was made on the device, or the file can be reached now.
+        if databaseProblem == .diskFull || databaseProblem == .unavailable { app?.retryDatabase() }
+        guard let services, !isStopped else { return }
+        // An extension may have written to the database meanwhile; that is not seen here.
+        services.database.noteExternalChanges()
         // One foreground refresh at a time: coming to the foreground again while it runs adds nothing.
         resumeNotifyPushIfDropped()
         if let foregroundRefresh, tasks[foregroundRefresh] != nil { return }

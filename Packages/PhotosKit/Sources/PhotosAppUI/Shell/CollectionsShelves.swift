@@ -79,21 +79,28 @@ enum CollectionsOverview {
         /// card shows its gradient and heart).
         var favoritesCover: FileID?
         private var loadedKey: CollectionsOverview.LoadKey?
+        /// The library the memories and the map were made of (`SessionModel.libraryRevision`).
+        private var loadedRevision: Int?
 
         func load(session: SessionModel, people withPeople: Bool) async {
             let key = CollectionsOverview.LoadKey(session.syncStatus, account: session.account.id.rawValue)
             guard key != loadedKey, let services = session.services else { return }
-            // Each part on its own: the memories need a pass over the index, people the server.
-            async let memories: [Memory]? = MemoriesStrip.load(services)
-            async let map: MapSummary? = Self.mapSummary(services.library)
+            // Once per sync, when it has ended, not also when it starts.
+            guard loadedKey == nil || !session.syncStatus.isWorking else { return }
+            let revision = session.libraryRevision
+            let isUnchanged = loadedRevision == revision && loadedKey?.day == key.day && loadedKey?.account == key.account
+            // Each part on its own: the memories need a pass over the index (not again for the same photos), people the server.
+            async let memories: [Memory]? = isUnchanged ? nil : MemoriesStrip.load(services)
+            async let map: MapSummary? = isUnchanged ? nil : Self.mapSummary(services.library)
             let people: [Person]? = withPeople ? await Self.people(session: session) : []
             let loadedMemories = await memories
             let loadedMap = await map
             guard !Task.isCancelled else { return }
             if let loadedMemories { self.memories = loadedMemories }
             self.people = people ?? self.people ?? []
-            self.map = loadedMap
+            if !isUnchanged { self.map = loadedMap }
             mapLoaded = true
+            loadedRevision = revision
             loadedKey = key
         }
 

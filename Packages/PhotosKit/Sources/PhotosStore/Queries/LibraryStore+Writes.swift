@@ -14,12 +14,14 @@ extension LibraryStore {
     /// wakes the observers of the timeline.
     public func upsert(_ items: [MediaItem]) throws {
         guard !items.isEmpty else { return }
-        try database.writer.write { db in
-            for chunk in items.chunked(1000) {
-                var stored: [FileID: MediaItem] = [:]
-                for item in try MediaItem.fetchAll(db, keys: chunk.map(\.fileId)) { stored[item.fileId] = item }
-                for item in chunk where stored[item.fileId] != item { try item.upsert(db) }
-            }
+        try database.writer.write { db in try Self.upsert(items, db: db) }
+    }
+
+    static func upsert(_ items: [MediaItem], db: Database) throws {
+        for chunk in items.chunked(1000) {
+            var stored: [FileID: MediaItem] = [:]
+            for item in try MediaItem.fetchAll(db, keys: chunk.map(\.fileId)) { stored[item.fileId] = item }
+            for item in chunk where stored[item.fileId] != item { try item.upsert(db) }
         }
     }
 
@@ -49,12 +51,17 @@ extension LibraryStore {
     }
 
     /// Empties the timeline index and the sync state (the timeline folders changed). Albums and their content stay:
-    /// they do not depend on the folders, and offline albums are defined by them.
+    /// they do not depend on the folders, and offline albums are defined by them. So do the user's settings that are kept
+    /// in the sync state (`AccountDatabase.settingKeys`).
     public func deleteIndex() throws {
         try database.writer.write { db in
             try db.execute(sql: SearchDescriptions.dropTriggersSQL)
             try db.execute(sql: SearchIndex.dropSQL)
-            try db.execute(sql: "DELETE FROM media; DELETE FROM syncState; DELETE FROM reconcileUnseen; DELETE FROM reconcileSuspect")
+            try db.execute(sql: "DELETE FROM media; DELETE FROM reconcileUnseen; DELETE FROM reconcileSuspect")
+            let keys = AccountDatabase.settingKeys
+            try db.execute(
+                sql: "DELETE FROM syncState WHERE key NOT IN (\(databaseQuestionMarks(count: keys.count)))",
+                arguments: StatementArguments(keys))
             try db.execute(sql: SearchIndex.createSQL)
             try db.execute(sql: SearchDescriptions.triggersSQL)
         }

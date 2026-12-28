@@ -51,6 +51,8 @@ import OSLog
                 return
             }
             logger.notice("import: runs in a continued processing task")
+            DatabaseSuspension.shared.hold()
+            defer { DatabaseSuspension.shared.release() }
             handle.task.progress.totalUnitCount = 1000
             handle.task.expirationHandler = {
                 Task { @MainActor in stop() }

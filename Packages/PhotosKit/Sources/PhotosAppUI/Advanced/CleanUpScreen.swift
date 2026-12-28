@@ -151,17 +151,18 @@ struct SimilarShotsFinding: Sendable {
         let library = services.library
         let database = services.database
         let enabled = similarEnabled
-        async let duplicateSets = Self.duplicates(library)
+        async let duplicateSets = Self.duplicates(services)
         async let categories = Self.freeSpace(library)
         async let series = enabled ? Self.similarShots(database: database, library: library) : nil
-        duplicates = await duplicateSets
         freeSpace = await categories
         similar = await series
+        // Last: it may wait for the server's checksums.
+        duplicates = await duplicateSets
         loaded = true
     }
 
-    nonisolated static func duplicates(_ library: LibraryStore) async -> CleanUpFinding {
-        let sets = await DuplicateSet.load(library)
+    nonisolated static func duplicates(_ services: AccountServices) async -> CleanUpFinding {
+        let sets = await DuplicateSet.load(services)
         var files: [(id: FileID, size: Int64)] = []
         for set in sets {
             for copy in set.copies where copy.fileId != set.suggested.fileId && copy.permissions.canDelete {
@@ -432,7 +433,7 @@ struct CleanUpRow: View {
             return finding.count == 0
                 ? String(localized: "No duplicates", bundle: .module)
                 : String(
-                    localized: "\(finding.count) sets of identical copies · \(size) can be freed", bundle: .module,
+                    localized: "\(finding.count) sets of copies · \(size) can be freed", bundle: .module,
                     comment: "Clean up: duplicates found. Placeholders: number of sets, size.")
         case .similarShots:
             return finding.count == 0

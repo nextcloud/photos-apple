@@ -45,8 +45,11 @@ import Testing
 
     #if os(macOS)
         @Test func theMenuBarPanelShowsNothingBehindTheLock() {
-            func content(shown: Bool = true, locked: Bool = false, guest: Bool = false, signedIn: Bool = true) -> MenuBarPanelContent {
-                MenuBarPanelContent(isShown: shown, isLocked: locked, isGuestModeActive: guest, isSignedIn: signedIn)
+            func content(shown: Bool = true, locked: Bool = false, guest: Bool = false, broken: Bool = false, signedIn: Bool = true)
+                -> MenuBarPanelContent
+            {
+                MenuBarPanelContent(
+                    isShown: shown, isLocked: locked, isGuestModeActive: guest, hasDatabaseProblem: broken, isSignedIn: signedIn)
             }
             #expect(content() == .account)
             #expect(content(locked: true) == .locked)
@@ -54,6 +57,8 @@ import Testing
             #expect(content(guest: true) == .guestMode)
             #expect(content(signedIn: false) == .signedOut)
             #expect(content(shown: false) == .nothing)
+            #expect(content(broken: true, signedIn: false) == .databaseProblem)
+            #expect(content(locked: true, broken: true, signedIn: false) == .locked)
         }
     #endif
 }

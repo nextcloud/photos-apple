@@ -50,18 +50,19 @@ public struct PhotoDescriptionStore: Sendable {
         public var source: PhotoDescription.Source
     }
 
-    /// Photos without a description of their current version, newest file ids first, after `before` (a run pages
-    /// through them and skips what it cannot do now, a photo without a cached preview, without asking again).
-    public func candidates(limit: Int, before: FileID? = nil) throws -> [Candidate] {
-        try database.writer.read { db in
+    /// The ones of these photos that have no analysis of their current version, by descending file id.
+    public func candidates(among fileIds: [FileID]) throws -> [Candidate] {
+        guard !fileIds.isEmpty else { return [] }
+        return try database.writer.read { db in
             try Row.fetchAll(
                 db,
                 sql: """
                     SELECT media.fileId, media.etag FROM media LEFT JOIN photoDescription ON photoDescription.fileId = media.fileId
-                    WHERE media.kind = 'image' AND media.isLivePhotoVideo = 0 AND media.hasPreview = 1 AND media.fileId < ?
+                    WHERE media.fileId IN (\(fileIds.map { String($0) }.joined(separator: ",")))
+                        AND media.kind = 'image' AND media.isLivePhotoVideo = 0 AND media.hasPreview = 1
                         AND (photoDescription.fileId IS NULL OR photoDescription.etag <> media.etag)
-                    ORDER BY media.fileId DESC LIMIT ?
-                    """, arguments: [before ?? FileID.max, limit]
+                    ORDER BY media.fileId DESC
+                    """
             )
             .map { Candidate(fileId: $0["fileId"], etag: $0["etag"]) }
         }
