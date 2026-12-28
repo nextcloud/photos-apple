@@ -475,6 +475,29 @@
         }
       }
     },
+    "%lld files were already on your Nextcloud." : {
+      "comment" : "Card import summary line. Plural variations.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file was already on your Nextcloud."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files were already on your Nextcloud."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld files were kept on the card because they could not be verified." : {
       "comment" : "Card import summary line. Plural variations.",
       "localizations" : {
@@ -1869,6 +1892,9 @@
     "A Nextcloud link opens one file or folder. For several photos, an album with these photos is created; anyone with its link can see them." : {
       "comment" : "Footer of the public link section when sharing several photos through Nextcloud."
     },
+    "A copy in a folder somebody shared with you, in a team folder or in an external storage can disappear without you. It does not count as your backup." : {
+      "comment" : "Free up space: footer explaining photos whose copy is not in the user's own storage."
+    },
     "A folder per service" : {
       "comment" : "Import option: Google Photos, iCloud Photos… folders."
     },
@@ -2625,6 +2651,29 @@
     "Backed up from this iPhone" : {
       "comment" : "Photo info: this file was uploaded by this iPhone's backup."
     },
+    "Backed up, except %lld burst photos" : {
+      "comment" : "Account menu: everything is on the server but photos of bursts the user has not picked.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Backed up, except %lld burst photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Backed up, except %lld burst photos"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Backed-up photos can also be added to albums of the same name on your Nextcloud." : {
       "comment" : "Backup screen: footer of the Albums row that leads to album mirroring."
     },
@@ -2689,6 +2738,12 @@
     },
     "Backup progress" : {
       "comment" : "VoiceOver label of the progress bar on the Backup screen."
+    },
+    "Backup takes the key photo of a burst and the ones you picked in Photos." : {
+      "comment" : "Backup screen: why some photos of bursts are not backed up."
+    },
+    "Backup tries them again by itself after a while." : {
+      "comment" : "Footer of the list of photos that could not be uploaded."
     },
     "Backup up to date" : {
       "comment" : "Tab bar accessory: a backup pass has finished."
@@ -2776,6 +2831,12 @@
           }
         }
       }
+    },
+    "Burst photos not backed up" : {
+      "comment" : "Backup screen: how many photos of bursts are only on this device."
+    },
+    "Bursts not completely backed up" : {
+      "comment" : "Free up space: photos of a burst that stay because the burst has more photos that are not on the server."
     },
     "Cache performance" : {
       "comment" : "Link in Settings › Server and title of the screen with cache hit rates, loading times and cache sizes."
@@ -3239,6 +3300,9 @@
     },
     "Could not be uploaded" : {
       "comment" : "Import window (Import Library): count of photos that failed."
+    },
+    "Couldn't be uploaded" : {
+      "comment" : "Title of the list of photos and videos of this device whose upload failed."
     },
     "Couldn't copy" : {
       "comment" : "Title of the alert when Edit › Copy of photos failed."
@@ -5511,6 +5575,9 @@
     "New person…" : {
       "comment" : "Creates a person (Recognize) to move photos or faces to."
     },
+    "New photos and videos are no longer uploaded. What is on your Nextcloud stays there." : {
+      "comment" : "Question before backup is turned off: what happens then."
+    },
     "New photos and videos go to your Nextcloud by themselves; those already there are not uploaded again." : {
       "comment" : "Tip message: what backup does."
     },
@@ -5627,6 +5694,9 @@
     },
     "No duplicates, similar shots, large videos or screenshots were found on your Nextcloud." : {
       "comment" : "Clean up: shown when no section found anything."
+    },
+    "No failed uploads" : {
+      "comment" : "Empty state of the list of photos that could not be uploaded."
     },
     "No favorites yet" : {
       "comment" : "Text displayed when the user has no favorites.",
@@ -5909,6 +5979,9 @@
     "Ocean" : {
       "comment" : "Collage theme: Nextcloud blue."
     },
+    "Of a burst, only the key photo and the ones you picked are backed up. The burst stays as long as others are missing." : {
+      "comment" : "Free up space: footer explaining bursts that stay."
+    },
     "Off" : {
       "comment" : "Backup is turned off (shown next to the Backup row)."
     },
@@ -5978,6 +6051,9 @@
     },
     "Only in iCloud, not backed up" : {
       "comment" : "Row label on the Backup screen; the value is the number of photos and videos whose originals are only in iCloud and were skipped because \"Download originals from iCloud\" is off."
+    },
+    "Only in shared storage" : {
+      "comment" : "Free up space: photos that stay because their copy is in a folder somebody shared, a group folder or an external storage."
     },
     "Only photos and videos whose files are all on your Nextcloud with exactly the same size are offered: original, edited version, RAW and Live Photo. Right before they are removed they are checked again, with checksums where your Nextcloud has them." : {
       "comment" : "Footer of Free up space: which photos are offered for removal."
@@ -8530,6 +8606,9 @@
     "Try again in a few minutes." : {
       "comment" : "Detail under \"The server is still converting this video.\" on a video page in the viewer."
     },
+    "Try all again" : {
+      "comment" : "Button above the list of photos that could not be uploaded."
+    },
     "Turn Music Off" : {
       "comment" : "Memory slideshow: stops the chosen music for this slideshow."
     },
@@ -8557,6 +8636,9 @@
     "Turn off backup" : {
       "comment" : "A button that turns off a backup.",
       "isCommentAutoGenerated" : true
+    },
+    "Turn off backup?" : {
+      "comment" : "Title of the question before backup is turned off."
     },
     "Turn off the family library?" : {
       "comment" : "Family library: confirmation of turning it off."

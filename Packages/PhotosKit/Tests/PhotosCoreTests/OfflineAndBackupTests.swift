@@ -209,6 +209,26 @@ import Testing
         #expect(BackupOutcome.skipped(1).message.contains("1 item that is only in iCloud was not backed up"))
     }
 
+    /// Round 13: of a burst only the key photo and the picked ones are backed up, so "your photos are" is not true.
+    @Test func photosOfBurstsThatStayAreNamed() {
+        var bursts = status(.upToDate)
+        bursts.burstFramesLeftOut = 9
+        let outcome = BackupOutcome(status: bursts)
+        #expect(outcome == .burstsLeftOut(9))
+        #expect(outcome.isComplete)
+        #expect(outcome.message == "Your photos are backed up, except 9 photos in bursts that you have not picked.")
+        #expect(BackupOutcome.burstsLeftOut(1).message.contains("except 1 photo in bursts"))
+        // What failed or was skipped is the more important news.
+        bursts.skipped = 2
+        #expect(BackupOutcome(status: bursts) == .skipped(2))
+    }
+
+    /// While a pass records file after file, the device layer is not built again every second.
+    @Test func theDeviceLayerIsBuiltRarelyDuringAPass() {
+        #expect(DeviceLayerModel.interval(isRunning: true) >= .seconds(5))
+        #expect(DeviceLayerModel.interval(isRunning: false) < .seconds(1))
+    }
+
     /// Item 7: a full device is named as what it is.
     @Test func aFullDeviceIsABlocker() {
         var full = status(.failed("no space"))

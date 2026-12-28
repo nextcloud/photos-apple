@@ -51,10 +51,12 @@ struct BackupStatusView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Free up, opened from the account menu's summary (SPEC §22.1).
     @State private var showsFreeUp = false
+    @State private var asksToTurnOff = false
 
     var body: some View {
         let backup = session.backup
         let status = backup.status
+        let burstFramesLeftOut: Int = max(status.burstFramesLeftOut, backup.deviceLayer.burstFramesLeftOut)
         Form {
             Section {
                 HStack(spacing: 14) {
@@ -96,8 +98,9 @@ struct BackupStatusView: View {
                 } label: {
                     Text("Waiting", bundle: .module)
                 }
-                if status.failed > 0 { BackupFailedRow(failed: status.failed, isRunning: isRunning(status.phase)) }
+                if status.failed > 0 { BackupFailedRow(failed: status.failed) }
                 if status.skipped > 0 { BackupSkippedRow(skipped: status.skipped) }
+                if burstFramesLeftOut > 0 { BackupBurstRow(count: burstFramesLeftOut) }
                 if backup.hasLimitedAccess { BackupLimitedAccessRow() }
                 HStack {
                     Button(String(localized: "Back up now", bundle: .module)) {
@@ -136,7 +139,7 @@ struct BackupStatusView: View {
                 ForEach(entries, id: \.self) { entry in
                     HStack {
                         VStack(alignment: .leading) {
-                            Text(entry.serverPath.map { ($0 as NSString).lastPathComponent } ?? entry.resourceKind).lineLimit(1)
+                            Text(entry.name ?? entry.resourceKind).lineLimit(1)
                             Text(detail(entry)).font(.caption).foregroundStyle(.secondary)
                         }
                         .accessibilityElement(children: .combine)
@@ -152,7 +155,18 @@ struct BackupStatusView: View {
 
             Section {
                 if backup.settings.isEnabled {
-                    Button(String(localized: "Turn off backup", bundle: .module), role: .destructive) { backup.disable() }
+                    Button(String(localized: "Turn off backup", bundle: .module), role: .destructive) { asksToTurnOff = true }
+                        .confirmationDialog(
+                            String(
+                                localized: "Turn off backup?", bundle: .module, comment: "Title of the question before backup is turned off."),
+                            isPresented: $asksToTurnOff, titleVisibility: .visible
+                        ) {
+                            Button(String(localized: "Turn off backup", bundle: .module), role: .destructive) { backup.disable() }
+                        } message: {
+                            Text(
+                                "New photos and videos are no longer uploaded. What is on your Nextcloud stays there.", bundle: .module,
+                                comment: "Question before backup is turned off: what happens then.")
+                        }
                 } else {
                     Button(String(localized: "Back up with Nextcloud Photos instead", bundle: .module)) {
                         Task { await backup.enable(mode: .switchedFromFiles) }
@@ -281,26 +295,44 @@ struct BackupStatusView: View {
     }
 }
 
-/// Items whose upload failed: how many, and a way to try them again now instead of after their waiting time.
+/// Items whose upload failed: how many; opens the list with the reasons and a way to try them again.
 struct BackupFailedRow: View {
-    @Environment(SessionModel.self) private var session
     let failed: Int
-    let isRunning: Bool
 
     var body: some View {
-        LabeledContent {
-            Button(String(localized: "Try again", bundle: .module)) {
-                let backup: BackupModel = session.backup
-                Task { await backup.runNow(retryFailed: true) }
-            }
-            .disabled(isRunning)
+        NavigationLink {
+            BackupFailedView()
         } label: {
             Label {
                 Text(BackupWording.couldNotBeUploaded(failed))
             } icon: {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
             }
         }
+        .accessibilityIdentifier("backup-failed")
+    }
+}
+
+/// Photos of bursts that are not backed up: said plainly, and why.
+struct BackupBurstRow: View {
+    let count: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            LabeledContent {
+                Text(count.formatted())
+            } label: {
+                Text(
+                    "Burst photos not backed up", bundle: .module,
+                    comment: "Backup screen: how many photos of bursts are only on this device.")
+            }
+            Text(
+                "Backup takes the key photo of a burst and the ones you picked in Photos.", bundle: .module,
+                comment: "Backup screen: why some photos of bursts are not backed up."
+            )
+            .font(.caption).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

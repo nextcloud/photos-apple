@@ -499,6 +499,29 @@
     "Your organization only allows logging in to %@." : {
       "comment" : "Login refused by the device management. %@ is the server's host name."
     },
+    "Your photos are backed up, except %lld photos in bursts that you have not picked." : {
+      "comment" : "Result of a backup run: of a burst only the key photo and the picked photos are backed up.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your photos are backed up, except %lld photo in bursts that you have not picked."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your photos are backed up, except %lld photos in bursts that you have not picked."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Your photos are backed up." : {
       "comment" : "Result of a backup run when there was nothing left to upload."
     },

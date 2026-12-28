@@ -26,4 +26,11 @@ import Testing
         #expect(!BackupReminder.isDue(isOffered: true, showsTips: false, launches: 9, isDismissed: false))
         #expect(!BackupReminder.isDue(isOffered: false, showsTips: true, launches: 9, isDismissed: false))
     }
+
+    @Test func allBackedUpNamesTheBurstPhotosThatAreNot() {
+        #expect(DeviceBackupWording.summary(.allBackedUp, burstFramesLeftOut: 1) == "Backed up, except 1 burst photo")
+        #expect(DeviceBackupWording.summary(.allBackedUp, burstFramesLeftOut: 9) == "Backed up, except 9 burst photos")
+        #expect(DeviceBackupWording.summary(.allBackedUp) == DeviceBackupWording.summary(.allBackedUp, burstFramesLeftOut: 0))
+        #expect(DeviceBackupWording.summary(.allBackedUp)?.contains("burst") == false)
+    }
 }
