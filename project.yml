@@ -50,10 +50,11 @@ targets:
         destinationFilters: [iOS, macOS]
       - target: Widgets
         embed: true
-      # PhotoKit's background uploads (SPEC §7.18.6); not on visionOS.
+      # PhotoKit's background uploads (SPEC §7.18.6). Not on visionOS (no API), and not on the Mac: App Store Connect rejects
+      # a Mac app that contains this extension ("not supported for this platform").
       - target: BackgroundUpload
         embed: true
-        destinationFilters: [iOS, macOS]
+        destinationFilters: [iOS]
       # The Apple Watch app (SPEC §15.3) comes with the iPhone app.
       - target: NextcloudPhotosWatch
         embed: true
@@ -278,7 +279,7 @@ targets:
   # running, and sends photos and videos up to 100 MB from the library. An ExtensionKit extension (`EXAppExtensionAttributes`).
   BackgroundUpload:
     type: extensionkit-extension
-    supportedDestinations: [iOS, macOS]
+    supportedDestinations: [iOS]
     sources:
       - path: Extensions/BackgroundUpload
         excludes: ["*.entitlements"]
@@ -291,10 +292,6 @@ targets:
         PRODUCT_NAME: BackgroundUpload
         TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
-        ENABLE_HARDENED_RUNTIME: YES
-        ENABLE_APP_SANDBOX: YES
-        ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
-        ENABLE_RESOURCE_ACCESS_PHOTO_LIBRARY: YES
         # Entitlements: always in Release, in Debug only with PHOTOS_DEBUG_ENTITLEMENTS = YES (Config/Base.xcconfig).
         PHOTOS_ENTITLEMENTS_NO: ""
         PHOTOS_ENTITLEMENTS_YES: Extensions/BackgroundUpload/BackgroundUpload.entitlements

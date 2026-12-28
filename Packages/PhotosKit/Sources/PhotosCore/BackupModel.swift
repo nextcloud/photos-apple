@@ -235,9 +235,9 @@ public final class BackupModel {
 
     /// Turns PhotoKit's background uploads (the app's background-upload extension, SPEC §7.18.6) on while backup is on with
     /// access to the whole library, and off otherwise. Not in builds without the App Group: the extension would not see the
-    /// app's accounts.
+    /// app's accounts. Not on the Mac, whose app has no such extension: the App Store does not take it there.
     func updateUploadJobExtension() {
-        #if os(iOS) || os(macOS)
+        #if os(iOS)
             let wanted =
                 settings.isEnabled && settings.filesAppMode != .keepFiles && settings.accountId != nil && authorization == .authorized
                 && AppPaths.usesAppGroup
