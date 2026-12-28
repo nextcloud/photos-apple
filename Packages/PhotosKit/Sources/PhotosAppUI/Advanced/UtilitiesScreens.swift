@@ -17,9 +17,8 @@ import Vision
 struct RecentlyDeletedScreen: View {
     @Environment(SessionModel.self) private var session
     @State private var items: [TrashedItem] = []
-    @State private var unlocked = false
-    /// The padlock clicks open before the list replaces it (SPEC §17.3).
-    @State private var lockOpen = false
+    @State private var lock = SectionLock()
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var confirmEmpty = false
     /// The item waiting for the confirmation of its permanent deletion.
@@ -28,12 +27,12 @@ struct RecentlyDeletedScreen: View {
 
     var body: some View {
         Group {
-            if !unlocked {
+            if !lock.isOpen {
                 ContentUnavailableView {
                     Label {
                         Text("Recently deleted is locked", bundle: .module)
                     } icon: {
-                        ChromeLockSymbol(isOpen: lockOpen)
+                        ChromeLockSymbol(isOpen: lock.isOpening)
                     }
                 } actions: {
                     Button(String(localized: "Unlock", bundle: .module)) { Task { await unlock() } }.buttonStyle(.borderedProminent)
@@ -67,7 +66,7 @@ struct RecentlyDeletedScreen: View {
         }
         .navigationTitle(String(localized: "Recently deleted", bundle: .module))
         .toolbar {
-            if unlocked && !items.isEmpty {
+            if lock.isOpen && !items.isEmpty {
                 Button(String(localized: "Empty", bundle: .module), role: .destructive) { confirmEmpty = true }
             }
         }
@@ -99,6 +98,16 @@ struct RecentlyDeletedScreen: View {
         }
         .task { await unlock() }
         .refreshable { await load() }
+        // As the Archive: left, or the app sent to the background, it asks again.
+        .onChange(of: scenePhase) { _, phase in lock.sceneChanged(to: phase) }
+        .onDisappear { lock.close() }
+        .onChange(of: lock.isOpen) { _, isOpen in
+            guard !isOpen else { return }
+            // Nothing of the list stays, nor a question that names a file.
+            items = []
+            confirmDelete = nil
+            confirmEmpty = false
+        }
     }
 
     func unlock() async {
@@ -108,12 +117,13 @@ struct RecentlyDeletedScreen: View {
                 .deviceOwnerAuthentication, localizedReason: String(localized: "Show recently deleted photos", bundle: .module)))
             ?? false
         guard granted else { return }
-        lockOpen = true
+        lock.startOpening()
         // The list loads while the lock opens.
         async let loaded: Void = load()
         if !reduceMotion { try? await Task.sleep(for: ChromeMotion.unlockedLinger) }
         await loaded
-        unlocked = true
+        lock.finishOpening()
+        if !lock.isOpen { items = [] }
     }
 
     func load() async {

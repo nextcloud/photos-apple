@@ -153,8 +153,11 @@ private struct LoupePresenter: ViewModifier {
         }
 
         public var body: some View {
-            Group {
-                if let value, let request = LoupeSessions.requests[value.token], let session = app.session,
+            // A window of its own needs the lock too, and shows nothing in Guest Mode.
+            AppLockGate {
+                if GuestMode.shared.isActive {
+                    GuestModeCover()
+                } else if let value, let request = LoupeSessions.requests[value.token], let session = app.session,
                     session.account.id.rawValue == value.account
                 {
                     LoupeCullingView(request: request) { close() }

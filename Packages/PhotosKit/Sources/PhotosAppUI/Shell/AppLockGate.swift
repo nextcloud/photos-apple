@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import PhotosCore
+import PhotosModel
 import SwiftUI
 
 #if os(iOS)
@@ -94,6 +95,52 @@ struct AppLockGate<Content: View>: View {
 
     func unlock() async {
         await lock.unlock(reason: String(localized: "Unlock Nextcloud Photos", bundle: .module))
+    }
+}
+
+#if os(visionOS)
+    /// An immersive space with photos of the account: it has no window the lock could cover, so while the app is locked or in
+    /// Guest Mode, or once the account it was opened with is gone, nothing is shown and the space closes.
+    struct ImmersivePrivacyGate<Content: View>: View {
+        @ViewBuilder var content: () -> Content
+        @State private var lock = AppLock.shared
+        @State private var guest = GuestMode.shared
+        @Environment(\.dismissImmersiveSpace) private var dismissImmersiveSpace
+        @Environment(AppModel.self) private var app
+        @State private var account: AccountID?
+
+        var isHidden: Bool { lock.requiresUnlock || guest.isActive || (account != nil && app.session?.account.id != account) }
+
+        var body: some View {
+            Group {
+                if !isHidden { content() }
+            }
+            .onAppear { account = app.session?.account.id }
+            .onChange(of: isHidden, initial: true) { _, hidden in
+                if hidden { Task { await dismissImmersiveSpace() } }
+            }
+        }
+    }
+#endif
+
+/// The lock of a section that asks for the device's owner each time it is opened (Archive, Recently deleted). It closes when
+/// the section is left or the app is no longer in front.
+struct SectionLock: Equatable {
+    /// The padlock clicks open before the content replaces it (SPEC §17.3).
+    private(set) var isOpening = false
+    private(set) var isOpen = false
+
+    /// The owner authenticated.
+    mutating func startOpening() { isOpening = true }
+
+    /// The padlock has opened: shows the content, unless the section was left meanwhile.
+    mutating func finishOpening() { isOpen = isOpening }
+
+    mutating func close() { self = SectionLock() }
+
+    /// The system's prompt makes the scene inactive too; that is before `startOpening`, so closing then changes nothing.
+    mutating func sceneChanged(to phase: ScenePhase) {
+        if phase != .active { close() }
     }
 }
 

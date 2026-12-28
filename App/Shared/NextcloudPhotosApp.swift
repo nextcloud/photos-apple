@@ -100,7 +100,7 @@ struct NextcloudPhotosApp: App {
         #if os(visionOS)
             // A panorama around the viewer, opened from the viewer's "Immersive" button.
             ImmersiveSpace(id: PanoramaImmersion.spaceID, for: PanoramaImmersion.Request.self) { $request in
-                if let request { PanoramaSpace(request: request) }
+                if let request { PanoramaSpace(request: request).environment(app) }
             }
             // A memory's photos as framed pictures around the viewer (SPEC §15.4), opened from the memory.
             ImmersiveSpace(id: MemoryRoom.spaceID, for: MemoryRoom.Request.self) { $request in

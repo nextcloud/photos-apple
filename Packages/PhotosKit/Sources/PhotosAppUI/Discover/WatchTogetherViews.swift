@@ -289,10 +289,13 @@ private struct WatchTogetherReceiver: ViewModifier {
                 contentRect: frame, styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                 backing: .buffered, defer: false)
             let controller = Controller(window: window, closed: closed)
-            let player = MemoryFilmPlayer(shared: film) { [weak window] in
-                DispatchQueue.main.async { window?.close() }
+            // The main window's content, which closes this one when the app locks, is itself gone by then.
+            let player = AppLockGate(inPlace: true) {
+                MemoryFilmPlayer(shared: film) { [weak window] in
+                    DispatchQueue.main.async { window?.close() }
+                }
+                .environment(session)
             }
-            .environment(session)
             window.contentViewController = NSHostingController(rootView: player)
             window.title = film.title
             window.titlebarAppearsTransparent = true

@@ -49,17 +49,56 @@ public enum MenuBarExtraSettings {
         }
     }
 
+    /// What the panel may show. It is a window outside the app's lock (`AppLockGate`), so it asks itself.
+    enum MenuBarPanelContent: Equatable {
+        case account, signedOut, locked, guestMode
+        /// The panel is closed: the lock is only brought up to date when it opens, so nothing is kept ready.
+        case nothing
+
+        init(isShown: Bool, isLocked: Bool, isGuestModeActive: Bool, isSignedIn: Bool) {
+            self =
+                if !isShown { .nothing } else if isLocked { .locked } else if isGuestModeActive { .guestMode } else if isSignedIn {
+                    .account
+                } else { .signedOut }
+        }
+    }
+
     /// The panel of the menu bar extra.
     public struct PhotosMenuBarPanel: View {
         @Environment(AppModel.self) private var app
+        @State private var lock = AppLock.shared
+        @State private var guest = GuestMode.shared
+        @State private var isShown = false
+        /// The panel as one of the app's windows, for the app lock.
+        @State private var windowId = UUID()
 
         public init() {}
 
+        var content: MenuBarPanelContent {
+            MenuBarPanelContent(
+                isShown: isShown, isLocked: lock.requiresUnlock, isGuestModeActive: guest.isActive,
+                isSignedIn: app.session.map { !$0.isSignedOut } ?? false)
+        }
+
         public var body: some View {
             Group {
-                if let session = app.session, !session.isSignedOut {
-                    MenuBarSessionPanel().environment(session)
-                } else {
+                switch content {
+                case .account:
+                    if let session = app.session { MenuBarSessionPanel().environment(session) }
+                case .locked:
+                    // No unlocking here: the system's prompt would close the panel. The main window asks.
+                    VStack(spacing: 12) {
+                        Image(systemName: "lock.fill").font(.title).foregroundStyle(.secondary).accessibilityHidden(true)
+                        Text("Nextcloud Photos is locked.", bundle: .module, comment: "Menu bar panel while app lock is on and locked.")
+                            .multilineTextAlignment(.center)
+                        MenuBarOpenButton(route: nil)
+                    }
+                    .padding()
+                case .guestMode:
+                    GuestModeCover().frame(height: 220)
+                case .nothing:
+                    Color.clear.frame(height: 160)
+                case .signedOut:
                     VStack(spacing: 12) {
                         Text(
                             "Sign in to Nextcloud Photos to upload from here.", bundle: .module,
@@ -72,7 +111,45 @@ public enum MenuBarExtraSettings {
                 }
             }
             .frame(width: 320)
+            .background {
+                WindowVisibility { visible in
+                    // Opening it counts as coming back to the app: the lock closes first when "Lock after" has passed.
+                    if visible { lock.windowDidBecomeActive(windowId) } else { lock.windowDidLeave(windowId) }
+                    isShown = visible
+                }
+            }
         }
+    }
+
+    /// Reports when the window it is in shows and hides. The panel of a menu bar extra gets no scene phase.
+    private struct WindowVisibility: NSViewRepresentable {
+        let changed: @MainActor (Bool) -> Void
+
+        final class Probe: NSView {
+            var changed: @MainActor (Bool) -> Void = { _ in }
+            private var wasVisible: Bool?
+
+            override func viewDidMoveToWindow() {
+                super.viewDidMoveToWindow()
+                NotificationCenter.default.removeObserver(self)
+                if let window {
+                    NotificationCenter.default.addObserver(
+                        self, selector: #selector(report), name: NSWindow.didChangeOcclusionStateNotification, object: window)
+                }
+                // Not during the view update that brought the view here.
+                DispatchQueue.main.async { [weak self] in self?.report() }
+            }
+
+            @objc private func report() {
+                let visible = window?.occlusionState.contains(.visible) == true
+                guard visible != wasVisible else { return }
+                wasVisible = visible
+                changed(visible)
+            }
+        }
+
+        func makeNSView(context: Context) -> Probe { Probe() }
+        func updateNSView(_ view: Probe, context: Context) { view.changed = changed }
     }
 
     /// Opens the main window (again, if it was closed), optionally at a place of the app.
