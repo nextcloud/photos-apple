@@ -2328,6 +2328,7 @@ SPEC §8 has the rules these follow. Every point has a test unless it says other
   50 000 photos 107.8 → 22.6 ms; a look for photos to compare with nothing cached 62 s → under 1 ms; `LibrarySummary`
   176.6 → 168.2 ms (no real change), but only built when a zoom level opens; memories, moments and the map card only
   after the library changed.
+- ✅ **One photo the server fails on** (5xx) holds back only its own changes; three different ones in a row pause the queue.
 - 🟡 Left: `GridFeed`/`GridModel` still build their sections from all rows after a patch; extensions that open the database do not post GRDB's suspend notification.
 - 🟡 Not checked on a device: that the 0xdead10cc terminations are gone.
 
@@ -2348,7 +2349,8 @@ SPEC §8 has the rules these follow. Every point has a test unless it says other
 - ✅ **Viewer:** the pages are computed once per change of the library (`ViewerPagesCache`), the drag pose lives in its
   own views, so a drag frame no longer maps the whole library.
 - ✅ **Context menu:** the everyday actions, the rare ones under More.
-- ⬜ `LibraryBackupNotice` is an empty adapter until `BackupReminderNotice` (fix/r13-backup) is on the same branch.
+- ✅ **One thing at a time:** "Backup is off" (`BackupReminderNotice`) took the place of the backup tip; while it shows, no
+  other tip does.
 
 ## Prerequisites from SPEC §14 still open
 App Group / keychain group provisioning and the Push Notifications capability (table in the README), Apple's notification
