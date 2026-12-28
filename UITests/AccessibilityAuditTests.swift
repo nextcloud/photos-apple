@@ -84,9 +84,7 @@ import XCTest
             try XCTSkipIf(isPad, "The iPad has the zoom levels at the top")
             launch()
             // The level of the last time is kept.
-            let all = app.otherElements["unified-library-bar"].buttons.matching(
-                NSPredicate(format: "label IN %@", ["All", "Alle"])
-            ).firstMatch
+            let all = app.otherElements["unified-library-bar"].buttons.matching(.label("All")).firstMatch
             if all.waitForExistence(timeout: 5) { all.tap() }
             waitForTiles()
             // Over photos of any brightness: three places of the grid, and the cards of the months.
@@ -96,11 +94,11 @@ import XCTest
                 checkFloatingBar("library-scrolled-\(place)")
             }
             try audit("library-scrolled")
-            app.button("Months", "Monate").tap()
+            app.buttons.matching(.label("Months")).firstMatch.tap()
             pause(3)
             checkFloatingBar("library-months")
             try audit("library-months")
-            app.button("All", "Alle").tap()
+            app.buttons.matching(.label("All")).firstMatch.tap()
             pause(1)
         }
 
@@ -108,10 +106,10 @@ import XCTest
             launch()
             waitForTiles()
             tiles.element(boundBy: 2).tap()
-            XCTAssertTrue(app.button("Info", "Infos").waitForExistence(timeout: Self.wait), "The viewer did not open")
+            XCTAssertTrue(app.buttons.matching(.label("Info")).firstMatch.waitForExistence(timeout: Self.wait), "The viewer did not open")
             pause(3)
             try audit("viewer")
-            app.button("Info", "Infos").tap()
+            app.buttons.matching(.label("Info")).firstMatch.tap()
             pause(2)
             try audit("viewer-info")
         }
@@ -125,7 +123,9 @@ import XCTest
                 pause(2)
                 try audit("sidebar")
             } else {
-                XCTAssertTrue(app.navigationBars["Collections"].waitForExistence(timeout: Self.wait), "Collections did not open")
+                XCTAssertTrue(
+                    app.navigationBars.matching(NSPredicate(format: "identifier IN %@", ["Collections", "Sammlungen"])).firstMatch
+                        .waitForExistence(timeout: Self.wait), "Collections did not open")
                 pause(3)
                 try audit("collections")
             }
@@ -204,10 +204,10 @@ import XCTest
             launch()
             waitForTiles()
             tiles.element(boundBy: 2).tap()
-            XCTAssertTrue(app.button("Info", "Infos").waitForExistence(timeout: Self.wait), "The viewer did not open")
+            XCTAssertTrue(app.buttons.matching(.label("Info")).firstMatch.waitForExistence(timeout: Self.wait), "The viewer did not open")
             pause(3)
             try audit("xxxl-viewer")
-            app.button("Info", "Infos").tap()
+            app.buttons.matching(.label("Info")).firstMatch.tap()
             pause(2)
             try audit("xxxl-viewer-info")
         }
@@ -264,8 +264,8 @@ import XCTest
 
         /// The iPad's sidebar ("Show Sidebar" in landscape, "Toggle sidebar" with the tab bar in portrait).
         private func showSidebar() {
-            let show = app.button("Show Sidebar", "Seitenleiste einblenden")
-            let toggle = app.button("Toggle sidebar", "Seitenleiste ein-/ausblenden")
+            let show = app.buttons["Show Sidebar"].firstMatch
+            let toggle = app.buttons["Toggle sidebar"].firstMatch
             if show.exists && show.isHittable {
                 show.tap()
             } else if toggle.exists && toggle.isHittable && !app.cells["Library"].exists {

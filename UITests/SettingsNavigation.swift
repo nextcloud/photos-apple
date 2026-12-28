@@ -11,7 +11,7 @@ extension XCUIApplication {
     /// an activity runs), else the button of the Library's floating bar (Collections and Search beside the zoom levels,
     /// SPEC §17.5; there is no Library in it).
     @MainActor func tabButton(_ name: String) -> XCUIElement {
-        let native = tabBars.buttons[name].firstMatch
+        let native = tabBars.buttons.matching(.label(name)).firstMatch
         if native.exists { return native }
         return buttons.matching(identifier: "app-tab-\(name.lowercased())").firstMatch
     }
@@ -82,7 +82,7 @@ extension XCUIApplication {
         if library.exists && library.isHittable { library.tap() }
         XCTAssertTrue(accountMenu.waitForExistence(timeout: 20), "No account button", file: file, line: line)
         accountMenu.tap()
-        let settings = buttons["Settings"].firstMatch
+        let settings = buttons.matching(.label("Settings")).firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 5), "No Settings in the account menu", file: file, line: line)
         // Until the menu has finished opening: a tap during its animation can miss the item.
         RunLoop.current.run(until: Date().addingTimeInterval(1))
@@ -100,5 +100,18 @@ extension XCUIApplication {
         XCTAssertTrue(row.waitForExistence(timeout: 5), "No Settings page \(page)", file: file, line: line)
         row.tap()
         RunLoop.current.run(until: Date().addingTimeInterval(1))
+    }
+}
+
+extension NSPredicate {
+    /// The German labels of what the tours that also run in German look for (docs/LOCALIZATION.md).
+    private static let german = [
+        "All": "Alle", "Close": "Schließen", "Collections": "Sammlungen", "Info": "Infos", "Library": "Mediathek", "Months": "Monate",
+        "Open": "Öffnen", "Search": "Suche", "Settings": "Einstellungen",
+    ]
+
+    /// An element with this English label, or with its German one.
+    static func label(_ english: String) -> NSPredicate {
+        NSPredicate(format: "label IN %@", [english, german[english] ?? english])
     }
 }
