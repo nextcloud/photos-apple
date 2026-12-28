@@ -2257,6 +2257,7 @@ simulators (see "Round 13 — looks"). The checks named here are those of the fi
   debugger: the old build crashes, the new one does not. 🟡 Not yet seen on a real device.
 - ✅ **Import from a camera**: the answers to a download and a delete arrive on a queue of ImageCaptureCore and had the same
   fault. 🟡 Not tried with a real camera.
+- ✅ **Apple Watch**: switching between My Photos and All Photos had the same fault; the phone's answer stopped the watch app.
 - `CallbackThreadTests` reads the source for this mistake; the compiler does not report it.
 
 ## Round 13 — security (2026-12-28)

@@ -125,10 +125,11 @@ final class WatchStore: NSObject {
             try? await Task.sleep(for: Self.answerTime)
             phoneDidNotAnswer("no answer in time", to: scope)
         }
-        WCSession.default.sendMessage(WatchScopeRequest.message(scope)) { [weak self] reply in
+        // The answers arrive on a background queue: `@Sendable`, or Swift stops the app there.
+        WCSession.default.sendMessage(WatchScopeRequest.message(scope)) { @Sendable [weak self] reply in
             let answer = WatchScopeRequest.Answer(message: reply)
             Task { @MainActor in self?.phoneAnswered(answer, to: scope) }
-        } errorHandler: { [weak self] error in
+        } errorHandler: { @Sendable [weak self] error in
             let description = error.localizedDescription
             Task { @MainActor in self?.phoneDidNotAnswer(description, to: scope) }
         }
