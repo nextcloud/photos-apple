@@ -89,7 +89,7 @@ public enum SmartOfflineScheduling {
         @MainActor public static func register(model: @escaping @MainActor () -> AppModel?) {
             LibraryThumbnailSettings.registerDefault()
             runNowIfAskedForDebugging(model: model)
-            BGTaskScheduler.shared.register(forTaskWithIdentifier: taskIdentifier, using: nil) { task in
+            BGTaskScheduler.shared.register(forTaskWithIdentifier: taskIdentifier, using: .main) { task in
                 let stop = Atomic<Bool>(false)
                 let work = Task { @MainActor in
                     await DatabaseSuspension.shared.whileAwake {

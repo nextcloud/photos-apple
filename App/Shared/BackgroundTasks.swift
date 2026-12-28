@@ -92,7 +92,7 @@
             _ = AppHost.model
             // Today's photos for the Apple Watch app (SPEC §15.3).
             WatchBridge.shared.start(app: AppHost.model)
-            BGTaskScheduler.shared.register(forTaskWithIdentifier: BackgroundTasks.processing, using: nil) { task in
+            BGTaskScheduler.shared.register(forTaskWithIdentifier: BackgroundTasks.processing, using: .main) { task in
                 let work = Task { @MainActor in await DatabaseSuspension.shared.whileAwake { await BackgroundTasks.run() } }
                 task.expirationHandler = { work.cancel() }
                 Task {

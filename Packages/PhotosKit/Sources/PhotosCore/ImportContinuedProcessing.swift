@@ -118,7 +118,7 @@ import OSLog
 
         private func register(_ identifier: String) -> Bool {
             guard !registered else { return true }
-            registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { task in
+            registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { task in
                 guard let task = task as? BGContinuedProcessingTask else {
                     task.setTaskCompleted(success: false)
                     return
