@@ -97,7 +97,7 @@ public final class SessionModel {
         guard let password else { return }
         let id = account.id
         let file = app.layout.database(id)
-        let open = { [features] in
+        let open = { [app, features] in
             try DatabaseRecovery.checkIfSuspect(file)
             return try AccountServices(
                 account: account, appPassword: password, http: app.http, features: features, userAgent: app.userAgent,
