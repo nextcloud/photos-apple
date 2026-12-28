@@ -418,8 +418,7 @@ comments 🟡 (needs extended server), upload (PUT and chunked) ✅, share exten
   reason; recipients as for one photo except email addresses (one email per photo); a public link to all of them is an
   album with a link (SH-4 quick share, own photos). ✅ batch unit-tested (`ShareBatchTests`), 🟡 sheet not looked at.
 - Partner sharing (SH-8): received folder shares in the timeline with badge (shown in All Photos since round 13, SPEC §23) ✅ sync unit-tested and ✅ against
-  8089 and 8093 (a real received share indexed and removed again); Settings section, badge and toolbar button 🟡 compiled,
-  not looked at.
+  8089 and 8093 (a real received share indexed and removed again); Settings section and badge ✅ seen in round 13.
 
 ## M3 Backup — 🟡
 Settings, PhotoKit source, Files-app ledger, reconciliation (✅ SEARCH against server), matcher ✅, engine, UI, background tasks 🟡.
@@ -2349,6 +2348,25 @@ SPEC §8 has the rules these follow. Every point has a test unless it says other
 - ✅ **Context menu:** the everyday actions, the rare ones under More.
 - ✅ **One thing at a time:** "Backup is off" (`BackupReminderNotice`) took the place of the backup tip; while it shows, no
   other tip does.
+
+## Round 13 — scope (2026-12-28)
+"My Photos" and "All Photos" (issue #47, SPEC §23), against a stock Photos app on Nextcloud 35 with a second user who shares
+a folder. UI tour: `ScopeTourTests` on an iPhone 18 Pro (light and dark) and an iPad Pro 11-inch, all screenshots looked at.
+- ✅ **One rule, everywhere:** `LibraryScopeFilter` for the grid, zoom levels, moments, memories, map, places, travel and
+  search; checked against each other in SQL and Swift on random paths (`LibraryScopeTests`). The views on Apple TV, Apple
+  Watch and in widgets have their own section.
+- ✅ **Personal folders** in or outside the timeline folders, **all shared folders** by themselves, ended shares and folders
+  that are gone (`LibraryScopeSyncTests`, `LibraryScopeModelTests`); the folders follow the user, the view does not.
+- ✅ **iPhone and iPad:** the menu at the title, "Library" without a menu while nothing can differ, the place in time
+  after a switch also in the months, the view kept at the next start, the settings, an empty folder and one that was
+  deleted on the server. The tour found that the folder picker closed the sheet it was opened from.
+- ✅ **Speed** at 100 000 photos (Mac, debug build, off the main thread; `LargeLibraryPerformanceTests/switchingTheView`):
+  rows of All Photos 223 ms, My Photos 149 ms (own storage), 169 ms (one large folder), 12 ms (three small ones).
+- 🟡 **Mac:** builds and starts; View ▸ My Photos / All Photos are in the menu bar. The menu beside the window's title, the
+  settings page and the shortcuts were not looked at (the screen was locked).
+- 🟡 **Vision Pro:** builds; not looked at. Places there have no "My Photos" under their title.
+- 🟡 Only by reading or unit tests: the cross-fade itself, Quick Actions entries, app lock and Guest Mode (the switch is off
+  there), switching accounts, VoiceOver, very large text and long translations.
 
 ## Prerequisites from SPEC §14 still open
 App Group / keychain group provisioning and the Push Notifications capability (table in the README), Apple's notification
