@@ -457,7 +457,8 @@ struct DeviceShareFile: Transferable {
 
 // MARK: - Backup summary
 
-/// The backup summary in the account menu (SPEC §21.1): "All backed up" or "12 not backed up"; opens the Backup screen.
+/// The backup summary in the account menu (SPEC §21.1): "All backed up", "12 not backed up" or "Backup is off"; opens the
+/// Backup screen.
 struct BackupSummaryMenuSection: View {
     @Environment(SessionModel.self) private var session
     @Environment(AppModel.self) private var app
@@ -488,6 +489,10 @@ struct BackupSummaryMenuSection: View {
                     }
                     .accessibilityIdentifier("backup-summary")
                 }
+            }
+        } else if BackupReminder.isOffered(isAvailable: backup.isAvailable, settings: backup.settings) {
+            Section {
+                BackupOffMenuButton { BackupSummaryNavigation.openBackup(app: app, openSettings: settingsOpener) }
             }
         }
     }
