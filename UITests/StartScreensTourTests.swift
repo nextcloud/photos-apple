@@ -96,7 +96,12 @@ final class StartScreensTourTests: XCTestCase {
         func testCollectionsAndAlbums() {
             launch()
             if UIDevice.current.userInterfaceIdiom == .pad {
-                app.buttons["All albums"].firstMatch.tap()
+                // In portrait the sidebar is closed.
+                let toggle = app.buttons["Toggle sidebar"].firstMatch
+                if !app.cells["All albums"].exists, toggle.exists { toggle.tap() }
+                let row = app.cells["All albums"].firstMatch
+                XCTAssertTrue(row.waitForExistence(timeout: 10), "No Albums in the sidebar")
+                row.tap()
                 pause(3)
                 shot("looks-10-albums")
                 return

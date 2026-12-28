@@ -229,7 +229,7 @@ struct SearchLandingView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "clock.arrow.circlepath")
                         .foregroundStyle(.secondary)
-                        .frame(width: 22)
+                        .frame(minWidth: 22)
                         .accessibilityHidden(true)
                     Text(title)
                         .font(.body)
@@ -278,6 +278,8 @@ struct SearchLandingView: View {
 
     var cardSide: CGFloat { dynamicTypeSize.isAccessibilitySize ? 150 : 112 }
     var faceSide: CGFloat { dynamicTypeSize.isAccessibilitySize ? 96 : 76 }
+
+    var nameWidth: CGFloat { dynamicTypeSize.isAccessibilitySize ? 150 : faceSide + 16 }
 
     var albumRow: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -362,7 +364,7 @@ struct SearchLandingView: View {
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.center)
                     .lineLimit(Typography.cardTitleLines(dynamicTypeSize))
-                    .frame(width: faceSide + 16)
+                    .frame(width: nameWidth)
             }
         }
         .buttonStyle(.plain)

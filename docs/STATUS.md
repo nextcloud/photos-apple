@@ -2260,7 +2260,8 @@ simulators (see "Round 13 — looks"). The checks named here are those of the fi
   wrap and the badges on covers outgrew their circle at the accessibility text sizes; the iPad's editor lost its title
   though it has room; a tap on an album nobody had opened on this device found nothing (its photos are now read first,
   for the album chip of a typed search too); album covers next to a longer caption hung lower; the album cards ignored
-  which albums were used last; the empty People and Shared shelves of Collections said nothing useful.
+  which albums were used last; the empty People and Shared shelves of Collections said nothing useful;
+  the question before logging out pointed at the top of the sheet on the iPad.
 - ✅ **Documents match the code**: the engineering report, this file and SPEC SH-8 no longer name commits that do not exist
   or call issue #47 done.
 - ✅ **One wording** ([GLOSSARY.md](GLOSSARY.md)): log in / log out ("Log out of *name*?" instead of "Remove this
