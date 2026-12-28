@@ -26,6 +26,8 @@ struct SearchLanding {
 
     /// Chips per group on the start screen; the search field finds the rest.
     static let limit = 12
+    /// Fewer cameras and lenses: their long names take a line each.
+    static let gearLimit = 6
 
     /// Favorites and Videos: the quick filters at the top.
     static var quick: [Chip] {
@@ -92,7 +94,7 @@ struct SearchLanding {
             sections.append(Section(id: "tags", title: String(localized: "Tags", bundle: .module), chips: chips))
         }
         if !vocabulary.cameras.isEmpty {
-            let chips = vocabulary.cameras.prefix(limit).map {
+            let chips = vocabulary.cameras.prefix(min(limit, gearLimit)).map {
                 Chip(title: $0, symbol: "camera", filter: .camera($0))
             }
             sections.append(
@@ -104,7 +106,7 @@ struct SearchLanding {
                     chips: chips))
         }
         if !vocabulary.lenses.isEmpty {
-            let chips = vocabulary.lenses.prefix(limit).map {
+            let chips = vocabulary.lenses.prefix(min(limit, gearLimit)).map {
                 Chip(title: $0, symbol: "camera.aperture", filter: .lens($0))
             }
             sections.append(
@@ -139,9 +141,10 @@ struct SearchLanding {
             }.prefix(limit))
     }
 
-    /// Albums to start a search from, in the order the library lists them.
-    static func albums(_ albums: [Album], limit: Int = 15) -> [Album] {
-        Array(albums.prefix(limit))
+    /// Albums to start a search from: the ones used last in this app, then the most recently changed, as on the Albums
+    /// shelf of Collections.
+    static func albums(_ albums: [Album], used: [String] = [], limit: Int = 15) -> [Album] {
+        RecentAlbums.pick(albums, used: used, limit: limit)
     }
 
     /// Whether the library has nothing to suggest yet: the start screen then shows the short hint with the two quick
@@ -305,7 +308,7 @@ struct SearchLandingView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                    .lineLimit(Typography.cardTitleLines(dynamicTypeSize))
                     .frame(width: cardSide, alignment: .leading)
             }
         }
@@ -358,7 +361,7 @@ struct SearchLandingView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                    .lineLimit(Typography.cardTitleLines(dynamicTypeSize))
                     .frame(width: faceSide + 16)
             }
         }

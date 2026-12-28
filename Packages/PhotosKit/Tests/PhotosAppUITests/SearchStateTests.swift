@@ -140,7 +140,7 @@ import Testing
         #expect(SearchLanding.displayLabel("  ") == "")
     }
 
-    @Test func peopleWithPortraitsComeFirstAndAlbumsKeepTheirOrder() {
+    @Test func peopleByPhotosAndAlbumsByLastUse() {
         let people = [
             Person(name: "Ben", itemCount: 2), Person(name: "12", itemCount: 99), Person(name: "Ada", itemCount: 9),
             Person(name: "Cyd", itemCount: 2),
@@ -150,9 +150,11 @@ import Testing
         #expect(SearchLanding.people(people, limit: 1).map { $0.name } == ["Ada"])
         // People hidden on this device are not offered, as portraits or as chips.
         #expect(SearchLanding.people(people, hidden: ["Ada"]).map { $0.name } == ["Ben", "Cyd"])
+        // Albums: used last in this app first, the others by their last change (here none is known: by title).
         let albums = [Album(kind: .own, name: "Trip"), Album(kind: .shared, name: "Sea", title: "Sea")]
-        #expect(SearchLanding.albums(albums).map { $0.id } == ["own:Trip", "shared:Sea"])
-        #expect(SearchLanding.albums(albums, limit: 1).map { $0.id } == ["own:Trip"])
+        #expect(SearchLanding.albums(albums).map { $0.id } == ["shared:Sea", "own:Trip"])
+        #expect(SearchLanding.albums(albums, used: ["own:Trip"]).map { $0.id } == ["own:Trip", "shared:Sea"])
+        #expect(SearchLanding.albums(albums, used: ["own:Trip"], limit: 1).map { $0.id } == ["own:Trip"])
     }
 }
 

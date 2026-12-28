@@ -480,7 +480,8 @@ struct FamilyLibrarySettingsSection: View {
                 }
             } footer: {
                 Text(
-                    "One shared folder the whole family adds photos to. The app suggests your photos of family members and of days you spent together.", bundle: .module,
+                    "One shared folder the whole family adds photos to. The app suggests your photos of family members and of days you spent together.",
+                    bundle: .module,
                     comment: "Settings: footer of the family library row.")
             }
         }

@@ -2258,7 +2258,9 @@ simulators (see "Round 13 — looks"). The checks named here are those of the fi
   twelve of the alphabet instead of the most photographed; albums were read on the main thread; the hint of an empty
   library flashed before the vocabulary was there; cards lost their button trait for VoiceOver; the quick filters did not
   wrap and the badges on covers outgrew their circle at the accessibility text sizes; the iPad's editor lost its title
-  though it has room.
+  though it has room; a tap on an album nobody had opened on this device found nothing (its photos are now read first,
+  for the album chip of a typed search too); album covers next to a longer caption hung lower; the album cards ignored
+  which albums were used last; the empty People and Shared shelves of Collections said nothing useful.
 - ✅ **Documents match the code**: the engineering report, this file and SPEC SH-8 no longer name commits that do not exist
   or call issue #47 done.
 - ✅ **One wording** ([GLOSSARY.md](GLOSSARY.md)): log in / log out ("Log out of *name*?" instead of "Remove this

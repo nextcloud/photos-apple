@@ -252,13 +252,13 @@ enum CollectionsOverview {
             }
         }
 
-        var sharedRow: some View {
-            Group {
-                if !model.shared.isEmpty {
-                    row {
-                        ForEach(Array(model.shared.prefix(CollectionsOverview.shelfLimit))) { (album: Album) in albumLink(album) }
-                    }
+        @ViewBuilder var sharedRow: some View {
+            if !model.shared.isEmpty {
+                row {
+                    ForEach(Array(model.shared.prefix(CollectionsOverview.shelfLimit))) { (album: Album) in albumLink(album) }
                 }
+            } else if showsAlbums && model.albumsLoaded {
+                emptyNote(Text("No shared albums", bundle: .module))
             }
         }
 
@@ -316,6 +316,11 @@ enum CollectionsOverview {
                 }
             } else if model.people == nil {
                 row { placeholders(count: 4, size: CGSize(width: Self.personSide, height: Self.personSide), circular: true) }
+            } else if session.peopleDirectory?.isOnDevice == true {
+                emptyNote(
+                    Text(
+                        "People appear here as this device looks at your photos.", bundle: .module,
+                        comment: "People on this device: empty state while faces are still being looked for."))
             }
         }
 

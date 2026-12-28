@@ -28,6 +28,8 @@ public enum Design {
     }
 
     public static let coverCornerRadius: CGFloat = 10
+    /// The columns of album cards. The captions below the covers take one or two lines: the covers line up at the top.
+    static let cardColumns = [GridItem(.adaptive(minimum: 160, maximum: 240), spacing: 16, alignment: .top)]
 
     /// The system's grouped background, adaptive in light and dark mode: behind forms and first-run steps.
     public static var groupedBackground: Color {

@@ -52,7 +52,7 @@ struct AlbumsScreen: View {
             if kind == .own { SmartAlbumsStrip() }
             // The files and folders others share with the user: the other half of the Shared row.
             if kind == .shared { SharedWithYouLink() }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 160, maximum: 240), spacing: 16)], spacing: 20) {
+            LazyVGrid(columns: Design.cardColumns, spacing: 20) {
                 ForEach(sorted) { album in
                     // By value: the stack's path (MainView) knows which album is open.
                     NavigationLink(value: AppRoute.album(id: album.id)) {

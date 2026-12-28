@@ -35,7 +35,9 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable, Identifiable
     public var id: String { rawValue }
 
     /// The pages the first screen of Settings lists, in its groups (iPhone, iPad, Vision Pro).
-    static let listed: [[SettingsPage]] = [[.accounts], [.library, .sharing, .notifications, .backup, .storage, .privacy], [.advanced, .about]]
+    static let listed: [[SettingsPage]] = [
+        [.accounts], [.library, .sharing, .notifications, .backup, .storage, .privacy], [.advanced, .about],
+    ]
 
     /// The pages of this platform, in order: what the first screen lists, or the Mac's tabs.
     static var shown: [SettingsPage] {
@@ -175,7 +177,7 @@ struct SettingsIndex {
         } else {
             result.append(
                 entry(
-                    String(localized: "Import from Other Services…", bundle: .module), .library,
+                    String(localized: "Import from other services…", bundle: .module), .library,
                     ["google photos", "takeout", "icloud", "facebook", "instagram"]))
             result.append(entry(LockScreenWording.title, .library, ["lock screen", "wallpaper", "shuffle"]))
         }

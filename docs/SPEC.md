@@ -451,7 +451,7 @@ Requires: `photosDAV`. Wire formats: `photos-server-api.md` §6, §7; extended p
 
 - **SR-1** One search field with suggestion groups: Places, People, Tags, Dates, Albums, plus free text (file name and, when captions are searchable, caption). Diacritic- and case-insensitive substring matching, prefix matches first, max 6 per group; typed years and month names ("jun 2023") become date ranges (rules: `photos-extended-api.md` unified-photo-search). Suggestions come from the local store.
 - **SR-2** Selected suggestions become filter chips (AND between kinds, OR within a kind). Filtering runs **locally** on the index; tag and person filters use the cached memberships (fetch the tag/person membership on first use).
-- **SR-3** Free-text search also queries the local FTS index (names, places, captions, tags, people, album titles). Album titles are those of own and shared albums whose content was read (not opened public links). Photos that are only known as members of an album (another user's photos in a shared album, own albums' photos outside the timeline folders) are found too, by free text (name, place, caption, album titles) and by the album chip; searches without text or album stay in the library.
+- **SR-3** Free-text search also queries the local FTS index (names, places, captions, tags, people, album titles). Album titles are those of own and shared albums whose content was read (not opened public links). Photos that are only known as members of an album (another user's photos in a shared album, own albums' photos outside the timeline folders) are found too, by free text (name, place, caption, album titles) and by the album chip (an album whose content was never read is read when it is chosen; if that fails, the search says so); searches without text or album stay in the library.
 - **SR-4** **Ask your photos** (natural language, e.g. "beach photos from summer 2023 in Italy"): turn the sentence into filters, never into an answer text. (a) If `taskText2Text` is available, use the server's TaskProcessing exactly as the web app does (prompt with today's date and the place/tag vocabulary, JSON reply, validation; `photos-extended-api.md` ask-your-photos). (b) Otherwise, if Apple Intelligence is available on the device, use the on-device **Foundation Models** framework with guided generation into the same filter struct. (c) Otherwise hide the feature.
 - **SR-5** **Smart albums** (saved filters): "Save as smart album" from active filters; list in Collections/sidebar. Stored in the server user config `smartAlbums` when the companion config read API exists (so it syncs with the web app); otherwise stored locally and labelled "On this device".
 - **SR-6** Spotlight & Shortcuts surface search (§7.23).
@@ -1275,7 +1275,7 @@ Platforms: iOS, iPadOS, macOS, visionOS (same screens; full-screen player on iOS
 
 ### 15.7 Bring everything home: imports [import]
 
-**Import Library…** (File menu on the Mac and iPad keyboard menu; Settings › Library › Import from Other Services… on
+**Import Library…** (File menu on the Mac and iPad keyboard menu; Settings › Library › Import from other services… on
 iPhone, iPad and Vision Pro) takes the user's photos out of other services into their Nextcloud, without duplicates, and
 ends with a "Welcome home" summary. It replaces the round-3 Google Takeout import (§7.18.10), whose reader, sidecar
 rules and journal it generalises.
@@ -1577,12 +1577,12 @@ Memories: Stories or Strip (the strip's context menu has Show as Stories).
 - *Search start screen* (`SearchLanding`, `SearchLandingView`, iPhone, iPad, Vision Pro): before anything is typed, the
   Search tab shows recent searches as rows of one grouped card (a tap runs the search; the × removes one, "Clear" all),
   the quick filters Favorites and Videos, a horizontal row of people with their face portraits (named people, more
-  photos first), a horizontal row of album covers (own then shared, at most 15), and wrapping chips (`FlowLayout`) under
+  photos first), a horizontal row of album covers (used last in the app, then most recently changed, at most 15), and wrapping chips (`FlowLayout`) under
   the headings Places (the ones with the most photos first), Categories, Tags, Cameras and Lenses. People hidden on this
   device are not offered; typing their name still finds them. Everything comes from the local index, read off the main
   thread; only tags in use and Recognize's people are asked from the server and join when they arrive. A tap on a card or chip starts the search with that filter
   (`.person`, `.album`, `.place`, …); Categories are the on-device labels (SR-7) with a capital first letter, without
-  repeats that differ only in case or accents, at most 12 per group. Without portraits people are name chips. A library
+  repeats that differ only in case or accents, at most 12 per group (6 cameras, 6 lenses). Without portraits people are name chips. A library
   with nothing to suggest yet keeps the short hint on the system grouped background with the two quick filters. Search suggestions
   show a tinted icon tile, the name and its kind. A filter change ticks with the selection haptic on iPhone and iPad.
 

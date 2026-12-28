@@ -14,6 +14,11 @@ enum SearchEvaluator {
     /// which knows the latest; without a connection the copies stored for search answer (`LabelSync`).
     @MainActor static func search(for filters: [SearchFilter], session: SessionModel) async throws -> LibrarySearch? {
         guard let services = session.services else { return nil }
+        try await readUnreadAlbums(
+            in: filters, wasRead: { try services.collections.albumContentFetchedAt(albumId: $0) != nil },
+            read: { id in
+                if let album = try services.collections.album(id: id) { try await session.refreshAlbumContent(album) }
+            })
         var search = LibrarySearch(filters: filters)
         let labels = LabelStore(database: services.database)
         let tagIds = filters.compactMap { if case .tag(let id, _) = $0 { id } else { nil } }
@@ -40,6 +45,14 @@ enum SearchEvaluator {
             search.memberships.append(allowed)
         }
         return search
+    }
+
+    /// Which photos an album holds is stored when the album is first read. An album nobody opened on this device is read
+    /// now: without its members the search would claim that nothing matches. One that was read answers from the index.
+    @MainActor static func readUnreadAlbums(
+        in filters: [SearchFilter], wasRead: (String) throws -> Bool, read: (String) async throws -> Void
+    ) async throws {
+        for case .album(let id, _) in filters where try !wasRead(id) { try await read(id) }
     }
 
     /// The server's answer, or the stored copy when the server cannot be asked. Nothing stored: the server's error.
@@ -585,7 +598,7 @@ struct SearchScreen: View {
         topPlaces = (try? await services.library.mostPhotographedPlaces(limit: SearchLanding.limit)) ?? []
         hiddenPeople = session.hiddenPeopleFile.map { HiddenPeople.load(from: $0).names } ?? []
         let albums = (known.own + known.shared).map { ($0.id, $0.title) }
-        albumCards = SearchLanding.albums(known.own + known.shared)
+        albumCards = SearchLanding.albums(known.own + known.shared, used: RecentAlbumsStore.used(session.account.id))
         // Cameras and lenses from the camera data read for Insights (SPEC §22.3).
         let camera = try? await InsightsStore(database: services.database).cameraVocabulary(limit: 200)
         vocabulary = SearchSuggestions.Vocabulary(

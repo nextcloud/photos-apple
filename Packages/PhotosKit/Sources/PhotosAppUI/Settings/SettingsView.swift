@@ -214,7 +214,7 @@ public struct SettingsView: View {
                 } label: {
                     Label(
                         String(
-                            localized: "Import from Other Services…", bundle: .module,
+                            localized: "Import from other services…", bundle: .module,
                             comment: "Settings row that opens the import of Google Photos, iCloud, Facebook and Instagram exports."),
                         systemImage: "square.and.arrow.down.on.square")
                 }

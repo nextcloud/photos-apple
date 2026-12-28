@@ -39,7 +39,7 @@ struct SmartAlbumsLibraryScreen: View {
                     .foregroundStyle(.secondary)
                     .help(error)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160, maximum: 240), spacing: 16)], spacing: 20) {
+                LazyVGrid(columns: Design.cardColumns, spacing: 20) {
                     ForEach(albums) { album in
                         NavigationLink {
                             SmartAlbumScreen(albumId: album.id)

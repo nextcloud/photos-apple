@@ -4618,11 +4618,11 @@
     "Import from Camera or Card…" : {
       "comment" : "File menu: import photos from a camera or memory card (⇧⌘I)."
     },
-    "Import from Other Services…" : {
-      "comment" : "Settings row that opens the import of Google Photos, iCloud, Facebook and Instagram exports."
-    },
     "Import from camera or card…" : {
       "comment" : "Import photos from a camera, memory card or drive."
+    },
+    "Import from other services…" : {
+      "comment" : "Settings row that opens the import of Google Photos, iCloud, Facebook and Instagram exports."
     },
     "Import library…" : {
       "comment" : "Command palette: opens the import of other services' exports (Google Photos, iCloud…)."

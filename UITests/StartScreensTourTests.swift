@@ -170,6 +170,9 @@ final class StartScreensTourTests: XCTestCase {
             app.swipeUp(velocity: .slow)
             pause(1)
             shot("looks-41-large-search-more")
+            // The tab bar is small after scrolling down.
+            app.swipeDown(velocity: .fast)
+            pause(1)
             if UIDevice.current.userInterfaceIdiom == .phone {
                 open(tab: "Collections")
                 pause(3)
