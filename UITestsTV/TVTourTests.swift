@@ -56,8 +56,9 @@ final class TVTourTests: XCTestCase {
     func testTour() {
         XCTAssertTrue(app.staticTexts["Memories"].waitForExistence(timeout: 60), "the home screen shows memories")
         Thread.sleep(forTimeInterval: 3)
-        // Into the memories shelf.
+        // Into the memories shelf; the menu of the views is above it, for an account where they differ.
         press(.down)
+        if app.buttons["tv-library-scope"].exists { press(.down) }
         shot("01-home-focus")
         // A memory: its photos and Play.
         press(.select, wait: 3)
@@ -94,6 +95,7 @@ final class TVTourTests: XCTestCase {
         shot("12-settings")
         XCTAssertTrue(app.staticTexts["Nextcloud"].exists || app.buttons["Log Out"].exists, "the settings show the account")
     }
+
     /// "My Photos" and "All Photos" with the Siri Remote (SPEC §23): the menu above the shelves, the library's grid and
     /// Settings. Needs an account whose library has photos others shared; ends with the view it began with.
     func testLibraryScope() throws {
