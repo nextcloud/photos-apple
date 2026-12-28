@@ -22,6 +22,8 @@ extension SessionModel {
         guard services != nil, !isStopped, !afterSyncRunning else { return }
         afterSyncRunning = true
         defer { afterSyncRunning = false }
+        // Folders chosen on other devices, folders shared since (SPEC §23): first, the rest is about their photos too.
+        await libraryScope?.afterSync()
         await refreshLabelsIfDue()
         await checkSharedAlbumActivity()
         // After the labels: people come from them.

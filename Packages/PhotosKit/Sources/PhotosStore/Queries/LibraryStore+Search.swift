@@ -10,8 +10,10 @@ extension LibraryStore {
     // MARK: Search
 
     /// The conditions of a search, without the server memberships (those are applied to the rows).
-    static func searchSQL(_ search: LibrarySearch, columns: String) -> (String, StatementArguments) {
-        var conditions = [visible]
+    ///
+    /// Within an album all of its photos are searched: albums are the same in "My Photos" and "All Photos".
+    func searchSQL(_ search: LibrarySearch, columns: String) -> (String, StatementArguments) {
+        var conditions = [search.albumIds.isEmpty ? visible : Self.visible]
         var arguments: StatementArguments = []
         // Trigram tokens need three characters; shorter words are looked up by scanning the indexed text.
         let terms = search.terms
@@ -22,14 +24,14 @@ extension LibraryStore {
         }
         for term in terms where term.unicodeScalars.count < 3 {
             conditions.append("media.fileId IN (SELECT rowid FROM searchIndex WHERE text LIKE ? ESCAPE '\\')")
-            arguments += ["%" + likeEscaped(term) + "%"]
+            arguments += ["%" + Self.likeEscaped(term) + "%"]
         }
         if !search.places.isEmpty {
             conditions.append("media.place IN (\(search.places.map { _ in "?" }.joined(separator: ",")))")
             for place in search.places { arguments += [place] }
         }
         if !search.dateRanges.isEmpty {
-            let ranges = search.dateRanges.map { _ in "(\(timestamp) >= ? AND \(timestamp) < ?)" }
+            let ranges = search.dateRanges.map { _ in "(\(Self.timestamp) >= ? AND \(Self.timestamp) < ?)" }
             conditions.append("(" + ranges.joined(separator: " OR ") + ")")
             for range in search.dateRanges {
                 arguments += [range.lowerBound.timeIntervalSince1970, range.upperBound.timeIntervalSince1970]
@@ -53,12 +55,12 @@ extension LibraryStore {
             conditions.append("media.fileId IN (SELECT fileId FROM photoExif WHERE \(column) IN (\(marks)))")
             for name in names { arguments += [name] }
         }
-        return ("SELECT \(columns) FROM media WHERE \(conditions.joined(separator: " AND ")) \(displayOrder)", arguments)
+        return ("SELECT \(columns) FROM media WHERE \(conditions.joined(separator: " AND ")) \(Self.displayOrder)", arguments)
     }
 
     /// Search results as grid rows, newest first.
     public func search(_ search: LibrarySearch) async throws -> [GridMedia] {
-        let (sql, arguments) = Self.searchSQL(search, columns: Self.gridColumns)
+        let (sql, arguments) = searchSQL(search, columns: Self.gridColumns)
         return try await database.writer.read { db in
             var result: [GridMedia] = []
             let rows = try Row.fetchCursor(db, sql: sql, arguments: arguments)
@@ -66,7 +68,7 @@ extension LibraryStore {
                 let fileId: FileID = row[0]
                 if search.memberships.allSatisfy({ $0.contains(fileId) }) { result.append(GridMedia(gridRow: row)) }
             }
-            let extra = try Self.albumOnlyMatches(search, db: db)
+            let extra = try albumOnlyMatches(search, db: db)
             guard !extra.isEmpty else { return result }
             return Self.newestFirst(result + extra.map(GridMedia.init), timestamp: \.timestamp, fileId: \.fileId)
         }
@@ -74,11 +76,11 @@ extension LibraryStore {
 
     /// Search results as full items (smart albums), newest first.
     public func searchItems(_ search: LibrarySearch) async throws -> [MediaItem] {
-        let (sql, arguments) = Self.searchSQL(search, columns: "media.*")
+        let (sql, arguments) = searchSQL(search, columns: "media.*")
         return try await database.writer.read { db in
             let items = try MediaItem.fetchAll(db, sql: sql, arguments: arguments)
             let found = items.filter { item in search.memberships.allSatisfy { $0.contains(item.fileId) } }
-            let extra = try Self.albumOnlyMatches(search, db: db)
+            let extra = try albumOnlyMatches(search, db: db)
             guard !extra.isEmpty else { return found }
             return Self.newestFirst(found + extra, timestamp: \.timestamp, fileId: \.fileId)
         }
@@ -96,9 +98,11 @@ extension LibraryStore {
     /// place, caption and album titles (SPEC SR-3). Only for searches by text or album: the other criteria alone search
     /// the library. They are known once the album's content was read (`collectionMedia`), and are checked here in Swift
     /// with the same rules as the index (every word a substring, case and diacritics ignored).
-    static func albumOnlyMatches(_ search: LibrarySearch, db: Database) throws -> [MediaItem] {
+    ///
+    /// They are not part of "My Photos": there only a search within an album finds them.
+    func albumOnlyMatches(_ search: LibrarySearch, db: Database) throws -> [MediaItem] {
         let terms = search.terms
-        guard !terms.isEmpty || !search.albumIds.isEmpty else { return [] }
+        guard (!terms.isEmpty && scope.scope == .all) || !search.albumIds.isEmpty else { return [] }
         var conditions = ["album.kind IN ('own', 'shared')", "albumItem.fileId NOT IN (SELECT fileId FROM media)"]
         var arguments: StatementArguments = []
         if !search.albumIds.isEmpty {
@@ -149,7 +153,7 @@ extension LibraryStore {
             try String.fetchAll(
                 db,
                 sql: """
-                    SELECT media.place FROM media WHERE media.place IS NOT NULL AND media.place <> '' AND \(Self.visible)
+                    SELECT media.place FROM media WHERE media.place IS NOT NULL AND media.place <> '' AND \(visible)
                     GROUP BY media.place ORDER BY count(*) DESC, media.place LIMIT ?
                     """, arguments: [limit])
         }
@@ -161,7 +165,7 @@ extension LibraryStore {
             try String.fetchAll(
                 db,
                 sql:
-                    "SELECT DISTINCT media.place FROM media WHERE media.place IS NOT NULL AND media.place <> '' AND \(Self.visible) ORDER BY 1"
+                    "SELECT DISTINCT media.place FROM media WHERE media.place IS NOT NULL AND media.place <> '' AND \(visible) ORDER BY 1"
             )
         }
     }

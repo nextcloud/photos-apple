@@ -13,7 +13,7 @@ extension LibraryStore {
                 db,
                 sql: """
                     SELECT CAST(strftime('%Y', \(Self.timestamp), 'unixepoch', 'localtime') AS INTEGER) AS year, count(*) AS count
-                    FROM media WHERE \(Self.visible) GROUP BY year ORDER BY year DESC
+                    FROM media WHERE \(visible) GROUP BY year ORDER BY year DESC
                     """
             )
             .compactMap { row in

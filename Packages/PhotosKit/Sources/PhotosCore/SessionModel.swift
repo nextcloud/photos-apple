@@ -157,7 +157,10 @@ public final class SessionModel {
 
     /// The library as the view the user chose shows it ("My Photos" or "All Photos", SPEC §23): for timelines, memories,
     /// the map, search and places. `services.library` is all of it.
-    public var scopedLibrary: LibraryStore? { services?.library.scoped(libraryScope?.filter ?? .all) }
+    public var scopedLibrary: LibraryStore? { services?.library.scoped(libraryFilter) }
+
+    /// The view the Library shows, as the queries take it: a part of the key of whatever is loaded from it.
+    public var libraryFilter: LibraryScopeFilter { libraryScope?.filter ?? .all }
 
     func start() {
         guard let services, !isStopped else { return }

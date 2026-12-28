@@ -42,6 +42,9 @@ public struct LibraryStore: Sendable {
     /// so that SQLite can use the partial indexes declared with the same condition.
     static let visible = "media.isLivePhotoVideo = 0 AND media.isArchived = 0"
 
+    /// `visible` for the view this store reads (`scope`). It has no arguments: it can stand anywhere in a query.
+    var visible: String { scope.literalCondition().map { "\(Self.visible) AND \($0)" } ?? Self.visible }
+
     static let displayOrder = "ORDER BY \(timestamp) DESC, media.fileId DESC"
 
     /// SQL for a filter; visible items exclude Live Photo videos and (unless asked) archived items.

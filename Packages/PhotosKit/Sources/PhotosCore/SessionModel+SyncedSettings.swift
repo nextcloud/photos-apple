@@ -15,6 +15,7 @@ extension SessionModel {
         // Made before the sync so that it is part of it, whether or not the people feature asked for it yet.
         _ = files.store(.people)
         await family?.prepareShared()
+        await libraryScope?.prepareSync()
         let defaults = SyncedDefaults.shared
         let syncsDefaults = SyncedDefaults.isEnabled()
         if syncsDefaults {

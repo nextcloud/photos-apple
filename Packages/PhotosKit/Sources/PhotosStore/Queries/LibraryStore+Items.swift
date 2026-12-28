@@ -162,14 +162,19 @@ extension LibraryStore {
             arguments += [start.timeIntervalSince1970, end.timeIntervalSince1970]
         }
         let sql =
-            "SELECT * FROM media WHERE isLivePhotoVideo = 0 AND isArchived = 0 AND kind = 'image' AND (\(ranges.joined(separator: " OR "))) ORDER BY isFavorite DESC, timestamp DESC LIMIT \(limit)"
+            "SELECT * FROM media WHERE \(visible) AND kind = 'image' AND (\(ranges.joined(separator: " OR "))) ORDER BY isFavorite DESC, timestamp DESC LIMIT \(limit)"
         return try database.writer.read { db in try MediaItem.fetchAll(db, sql: sql, arguments: arguments) }
     }
 
     public func favoriteImages(limit: Int = 50) throws -> [MediaItem] {
-        try database.writer.read { db in
+        let condition = scope.literalCondition().map { " AND \($0)" } ?? ""
+        return try database.writer.read { db in
             try MediaItem.fetchAll(
-                db, sql: "SELECT * FROM media WHERE isFavorite = 1 AND isArchived = 0 AND kind = 'image' ORDER BY timestamp DESC LIMIT ?",
+                db,
+                sql: """
+                    SELECT * FROM media WHERE isFavorite = 1 AND isArchived = 0 AND kind = 'image'\(condition)
+                    ORDER BY timestamp DESC LIMIT ?
+                    """,
                 arguments: [limit])
         }
     }

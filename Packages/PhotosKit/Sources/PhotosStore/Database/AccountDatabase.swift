@@ -435,6 +435,17 @@ extension AccountDatabase {
         "backup.uploadFolders",
     ]
 
+    /// A setting kept as JSON; nil when there is none, or none that can be read.
+    static func setting<T: Decodable>(_ key: String, as type: T.Type, db: Database) -> T? {
+        guard let json = try? String.fetchOne(db, sql: "SELECT value FROM syncState WHERE key = ?", arguments: [key]) else { return nil }
+        return try? JSONDecoder().decode(type, from: Data(json.utf8))
+    }
+
+    static func setSetting<T: Encodable>(_ value: T, for key: String, db: Database) throws {
+        let json = String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
+        try db.execute(sql: "INSERT OR REPLACE INTO syncState(key, value) VALUES (?, ?)", arguments: [key, json])
+    }
+
     /// The write was given up because the app is about to be suspended, or its task was cancelled; nothing is wrong with
     /// the database.
     public static func isInterruption(_ error: any Error) -> Bool {

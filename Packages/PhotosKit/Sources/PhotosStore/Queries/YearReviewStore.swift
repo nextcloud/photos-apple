@@ -13,7 +13,7 @@ extension LibraryStore {
     public func reviewYears(calendar: Calendar = .current) async throws -> [Int] {
         try await database.writer.read { db in
             var counts: [Int: Int] = [:]
-            let rows = try Double.fetchCursor(db, sql: "SELECT \(Self.timestamp) FROM media WHERE \(Self.visible)")
+            let rows = try Double.fetchCursor(db, sql: "SELECT \(Self.timestamp) FROM media WHERE \(visible)")
             while let timestamp = try rows.next() {
                 counts[calendar.component(.year, from: Date(timeIntervalSince1970: timestamp)), default: 0] += 1
             }
@@ -32,7 +32,7 @@ extension LibraryStore {
                 db,
                 sql: """
                     SELECT DISTINCT personItem.fileId, personItem.person FROM personItem
-                    JOIN media ON media.fileId = personItem.fileId WHERE \(Self.inTimeRange)
+                    JOIN media ON media.fileId = personItem.fileId WHERE \(inTimeRange)
                     """, arguments: range)
             while let row = try personRows.next() { people[row[0], default: []].append(row[1]) }
 
@@ -41,7 +41,7 @@ extension LibraryStore {
                 db,
                 sql: """
                     SELECT visionLabel.fileId, visionLabel.labels FROM visionLabel
-                    JOIN media ON media.fileId = visionLabel.fileId AND media.etag = visionLabel.etag WHERE \(Self.inTimeRange)
+                    JOIN media ON media.fileId = visionLabel.fileId AND media.etag = visionLabel.etag WHERE \(inTimeRange)
                     """, arguments: range)
             while let row = try labelRows.next() {
                 let text: String = row[1]
@@ -53,7 +53,7 @@ extension LibraryStore {
                 db,
                 sql: """
                     SELECT media.fileId, \(Self.timestamp), media.kind, media.isFavorite, media.latitude, media.longitude,
-                    media.place, media.placeCountry FROM media WHERE \(Self.inTimeRange)
+                    media.place, media.placeCountry FROM media WHERE \(inTimeRange)
                     """, arguments: range)
             while let row = try rows.next() {
                 let fileId: FileID = row[0]
@@ -75,7 +75,7 @@ extension LibraryStore {
         return try await database.writer.read { db in
             var items: [MemoryItem] = []
             try Self.memoryItems(
-                db, sql: "SELECT media.fileId, \(Self.timestamp), media.isFavorite, NULL FROM media WHERE \(Self.inTimeRange)",
+                db, sql: "SELECT media.fileId, \(Self.timestamp), media.isFavorite, NULL FROM media WHERE \(inTimeRange)",
                 arguments: [start.timeIntervalSince1970, end.timeIntervalSince1970], into: &items)
             return Memories.yearRecap(items, year: year, calendar: calendar)
         }

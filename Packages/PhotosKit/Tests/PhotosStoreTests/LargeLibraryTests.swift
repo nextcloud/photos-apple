@@ -324,17 +324,18 @@ import Testing
             try plan(database, "SELECT fileId FROM albumItem WHERE albumId = ? ORDER BY position", ["own:a"]).contains("albumItem_position")
         )
         // Map cells: aggregated from the coordinate index alone.
+        let library = LibraryStore(database: database)
         let cells = try plan(
             database,
-            "SELECT \(LibraryStore.cellRow) AS cellRow, \(LibraryStore.cellColumn) AS cellColumn, COUNT(*), MAX(media.fileId) FROM media WHERE \(LibraryStore.located) AND \(LibraryStore.inRegion) GROUP BY cellRow, cellColumn",
+            "SELECT \(LibraryStore.cellRow) AS cellRow, \(LibraryStore.cellColumn) AS cellColumn, COUNT(*), MAX(media.fileId) FROM media WHERE \(library.located) AND \(LibraryStore.inRegion) GROUP BY cellRow, cellColumn",
             [1, 1, 40, 50, 0, 10])
         #expect(cells.contains("COVERING INDEX media_map"))
         // Full-text search goes through the FTS index, not a scan.
         let search = try plan(
-            database, LibraryStore.searchSQL(LibrarySearch(texts: ["berlin"]), columns: LibraryStore.gridColumns).0, ["\"berlin\""])
+            database, library.searchSQL(LibrarySearch(texts: ["berlin"]), columns: LibraryStore.gridColumns).0, ["\"berlin\""])
         #expect(search.contains("searchIndex VIRTUAL TABLE INDEX") && !search.contains("SCAN media"))
         // On this day and the counts per year: ranges of the timeline index.
-        let year = try plan(database, "SELECT COUNT(*) FROM media WHERE \(LibraryStore.inTimeRange)", [0, 1])
+        let year = try plan(database, "SELECT COUNT(*) FROM media WHERE \(library.inTimeRange)", [0, 1])
         #expect(year.contains("SEARCH media USING COVERING INDEX media_timeline"))
     }
 

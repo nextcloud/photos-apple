@@ -17,8 +17,8 @@ extension LibraryStore {
         let (sql, arguments) = Self.sql(
             for: .all, excludedPrefixes: excludedFolders,
             columns:
-                "media.fileId, \(Self.timestamp) AS timestamp, media.isFavorite, media.place, media.placeCountry, media.latitude, media.longitude"
-        )
+                "media.fileId, \(Self.timestamp) AS timestamp, media.isFavorite, media.place, media.placeCountry, media.latitude, media.longitude",
+            scope: scope)
         return try await database.writer.read { db in
             var items: [MomentItem] = []
             var index: [FileID: Int] = [:]
