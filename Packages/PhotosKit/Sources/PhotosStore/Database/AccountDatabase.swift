@@ -340,6 +340,8 @@ public final class AccountDatabase: Sendable {
         migrator.registerMigration("v_r12_people_contact_birthdays") { db in try ContactBirthdayStore.migrate(db) }
         // The folder tree of the targeted sync (SPEC §22.4.2).
         migrator.registerMigration("v_r12_speed_folder_tree") { db in try FolderTree.migrate(db) }
+        // Which files the outbox changed last, for answers that were asked for before that (SPEC §5.4.5).
+        migrator.registerMigration("v_r13_store_finished_operations") { db in try FinishedOperations.migrate(db) }
         return migrator
     }
 }
@@ -392,6 +394,20 @@ enum SearchIndex {
 // MARK: - Key/value sync state
 
 extension AccountDatabase {
+    /// What the sync state keeps that is not about the sync: choices the user made and uploads under way, stored there by
+    /// the features that own them. Kept when the index is emptied and when a damaged database is replaced.
+    static let settingKeys = [
+        PartnerSettings.key, "family.settings", "lockScreenAlbum.settings", "albumMirror.settings", "albumMirror.added",
+        "backup.uploadFolders",
+    ]
+
+    /// The write was given up because the app is about to be suspended, or its task was cancelled; nothing is wrong with
+    /// the database.
+    public static func isInterruption(_ error: any Error) -> Bool {
+        guard let code = (error as? DatabaseError)?.resultCode else { return false }
+        return code == .SQLITE_INTERRUPT || code == .SQLITE_ABORT
+    }
+
     public func syncValue(_ key: String) throws -> String? {
         try writer.read { db in try String.fetchOne(db, sql: "SELECT value FROM syncState WHERE key = ?", arguments: [key]) }
     }

@@ -110,9 +110,10 @@ extension SyncEngine {
         var cursor: Double?
         while true {
             try Task.checkCancellation()
+            let asked = try changeMark()
             let page = try await api.indexPage(
                 sourceFolders: [folder], mimeTypes: mimeTypes, properties: indexProperties, order: .modified, before: cursor, limit: 2000)
-            try upsertFromServer(page.items)
+            try upsertFromServer(page.items, askedAt: asked)
             guard let next = page.next else { break }
             cursor = next
         }
