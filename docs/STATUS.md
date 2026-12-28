@@ -2328,8 +2328,7 @@ SPEC §8 has the rules these follow. Every point has a test unless it says other
   50 000 photos 107.8 → 22.6 ms; a look for photos to compare with nothing cached 62 s → under 1 ms; `LibrarySummary`
   176.6 → 168.2 ms (no real change), but only built when a zoom level opens; memories, moments and the map card only
   after the library changed.
-- 🟡 Left: `GridFeed`/`GridModel` still build their sections from all rows after a patch; a 5xx answer to one operation
-  pauses the whole queue; extensions that open the database do not post GRDB's suspend notification.
+- 🟡 Left: `GridFeed`/`GridModel` still build their sections from all rows after a patch; extensions that open the database do not post GRDB's suspend notification.
 - 🟡 Not checked on a device: that the 0xdead10cc terminations are gone.
 
 ## Round 13 — grid (2026-12-28)

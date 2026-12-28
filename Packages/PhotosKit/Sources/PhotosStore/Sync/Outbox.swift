@@ -118,7 +118,8 @@ public struct DeleteWithdrawal: Sendable, Equatable {
 /// Up to `concurrency` operations are sent at the same time, but never two for the same file: an operation waits for every
 /// operation queued before it for its file (a later favourite must never overtake an earlier one, a delete not the archive
 /// before it). A connection problem (offline, timeout, server down) pauses the whole queue until the retry is due or the
-/// network comes back; a locked file (423) only holds back the operations for that file. A server that does not let the
+/// network comes back; a locked file (423) only holds back the operations for that file, and so does an error of the
+/// server (500) that is about one file: only when several files in a row get one is it the server. A server that does not let the
 /// account in (401, a certificate that is not trusted) says nothing about the operations either: the queue waits for the
 /// login or the trust (`accessRestored()`). The outbox wakes itself up when a retry is due.
 public actor Outbox {
@@ -141,6 +142,10 @@ public actor Outbox {
     /// Times in a row the server did not let the account in; not 0: the queue waits for `accessRestored()`, or for a
     /// look of its own at growing intervals.
     private var accessRefusals = 0
+    /// Files whose operation the server answered with an error of its own (500 …) since it last did one.
+    private var serverFailures: Set<FileID> = []
+    /// So many different files in a row: the server is in trouble, not the files (as `BackupPolicy.maxServerFailures`).
+    static let maxServerFailures = 3
     /// Times in a row the queue could not be written (a full disk, a suspended app).
     private var storageFailures = 0
     /// Operations the server has done whose rows could not be deleted yet (a full disk): they are never sent again, and
@@ -575,6 +580,7 @@ public actor Outbox {
         do {
             try await execute(operation, etag: ready.etag)
             accessRefusals = 0
+            serverFailures = []
             settle(ready)
             if case .delete(let fileId, _) = operation { deleteRequestsSent.remove(fileId) }
         } catch  where Task.isCancelled {
@@ -638,8 +644,8 @@ public actor Outbox {
         for waiter in waiters { waiter.resume() }
     }
 
-    /// Schedules the retry. A connection problem hits every operation alike and pauses the queue; a locked file only
-    /// holds back the operations for that file, and only its 423 answers count towards giving up.
+    /// Schedules the retry. A connection problem hits every operation alike and pauses the queue; a locked file and a file
+    /// the server fails on only hold back the operations for that file, and only 423 answers count towards giving up.
     private func backOff(_ ready: Ready, after error: NetworkError) {
         let date = Date().addingTimeInterval(retryDelay(ready.attempts))
         let locked = error == .locked
@@ -649,7 +655,15 @@ public actor Outbox {
                     "UPDATE operation SET attempts = attempts + 1, lockedAttempts = lockedAttempts + ?, lastError = ?, nextAttemptAt = ? WHERE id = ?",
                 arguments: [locked ? 1 : 0, error.localizedDescription, date.timeIntervalSince1970, ready.id])
         }
-        if !locked { pause(until: date) }
+        if !locked && !isAboutOneFile(error, ready.operation.fileId) { pause(until: date) }
+    }
+
+    /// An error of the server while it did one operation (500, 502, 504 …; 503 is maintenance and concerns all of them):
+    /// the others go on, until `maxServerFailures` different files got one without a success in between.
+    private func isAboutOneFile(_ error: NetworkError, _ fileId: FileID) -> Bool {
+        guard case .http = error else { return false }
+        serverFailures.insert(fileId)
+        return serverFailures.count < Self.maxServerFailures
     }
 
     private func pause(until date: Date) {
