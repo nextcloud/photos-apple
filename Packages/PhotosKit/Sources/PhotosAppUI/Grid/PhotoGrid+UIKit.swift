@@ -271,21 +271,23 @@
 
         func makeLayout() -> UICollectionViewLayout {
             // The headers scroll with their photos: the date pill stays at the top instead (SPEC §17.2).
-            GridCollectionLayout { [weak self] sectionIndex, environment in
+            let layout = GridCollectionLayout { [weak self] sectionIndex, environment in
                 self?.core.sectionMetrics(sectionIndex, width: Double(environment.container.effectiveContentSize.width), wholePoints: false)
                     .layoutSection(headerKind: UICollectionView.elementKindSectionHeader, pinsHeaders: false)
             }
+            layout.widthWillChange = { [weak self] in self?.noteResizing() }
+            return layout
         }
 
         // MARK: Layout
 
-        override func viewWillLayoutSubviews() {
-            super.viewWillLayoutSubviews()
-            // The collection view still has its old width here.
-            if collectionView.bounds.width != view.bounds.width, core.resizeAnchor == nil {
-                core.resizeAnchor = anchorItem()
-                core.resizePinsBottom = core.resizeAnchor == nil && isAtBottom
-            }
+        /// The grid is about to get another width: remembers what to keep in place. In `viewWillLayoutSubviews` it was too
+        /// late, the collection view had its new width already. An iPad that is turned goes through several widths while its
+        /// sidebar comes in; a narrow one has a shorter content, whose end the grid was moved to and stayed at.
+        private func noteResizing() {
+            guard core.resizeAnchor == nil, !core.resizePinsBottom, adjustingOffset == 0 else { return }
+            core.resizeAnchor = core.anchorBeforeResizing(isAtBottom: isAtBottom, top: Double(collectionView.contentOffset.y + topInset))
+            core.resizePinsBottom = core.resizeAnchor == nil && isAtBottom
         }
 
         override func viewDidLayoutSubviews() {

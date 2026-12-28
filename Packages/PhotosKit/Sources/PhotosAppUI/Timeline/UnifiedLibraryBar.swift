@@ -14,20 +14,24 @@ enum LibraryBottomBar: Equatable, Sendable {
     case tabs
     /// The floating bar with the zoom levels (`UnifiedLibraryBar`).
     case levels
+    /// Neither: photos are being selected, and the selection's actions are where the bars are.
+    case selection
 
     /// The floating bar only where it has something to say: a timeline is at the front with photos to zoom, away from
     /// the newest ones. Everything else is the native tab bar's: an empty library or its first sync, a library shorter
-    /// than the screen, an activity in the tab bar's accessory. While selecting, the selection bar covers it.
+    /// than the screen, an activity in the tab bar's accessory. While selecting there is neither.
     ///
     /// - Parameters:
     ///   - isTimeline: a timeline is at the root of the selected tab.
-    ///   - hasLevels: its zoom levels can be used: there are photos and none is being selected.
+    ///   - isSelecting: photos are being selected in it.
+    ///   - hasLevels: its zoom levels can be used: there are photos.
     ///   - level: the zoom level shown; nil before the timeline has appeared.
     ///   - isNearNewest: the grid is at its newest photos (`GridBottomPin.isNear`).
     ///   - showsActivity: an upload, the backup or an import shows in the tab bar's accessory.
     static func wanted(
-        isTimeline: Bool, hasLevels: Bool, level: LibraryZoomLevel?, isNearNewest: Bool, showsActivity: Bool
+        isTimeline: Bool, isSelecting: Bool, hasLevels: Bool, level: LibraryZoomLevel?, isNearNewest: Bool, showsActivity: Bool
     ) -> LibraryBottomBar {
+        if isTimeline, isSelecting { return .selection }
         guard isTimeline, hasLevels, let level, !showsActivity else { return .tabs }
         return level == .all && isNearNewest ? .tabs : .levels
     }
@@ -44,7 +48,7 @@ struct LibraryBarHandover: Equatable, Sendable {
         bar == .levels ? .milliseconds(260) : .milliseconds(140)
     }
 
-    func hidesTabs(wanted: LibraryBottomBar) -> Bool { wanted == .levels || settled == .levels }
+    func hidesTabs(wanted: LibraryBottomBar) -> Bool { wanted != .tabs || settled == .levels }
 
     func showsLevels(wanted: LibraryBottomBar) -> Bool { wanted == .levels && settled == .levels }
 
@@ -79,6 +83,8 @@ struct LibraryBarHandover: Equatable, Sendable {
             }
             .glassEffectTransition(.matchedGeometry)
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            // In landscape as wide as it needs, like the native tab bar, not across the screen.
+            .frame(maxWidth: 440)
             .padding(.horizontal, 20)
             .padding(.top, 4)
             .padding(.bottom, 2)

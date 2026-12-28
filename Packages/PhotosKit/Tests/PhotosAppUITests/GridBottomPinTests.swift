@@ -42,6 +42,34 @@ import Testing
         #expect(pin.isPinned && pin.isNear)
     }
 
+    /// Turning the iPhone: UIKit put the old offset back in the middle of its own layout, which counted as a scroll away
+    /// from the newest photos, and the grid stayed months before them.
+    @Test func anOffsetThatDidNotLastIsNoScroll() {
+        var pin = GridBottomPin()
+        let portrait = layout(5000)
+        let landscape = layout(6000, bottomInset: 60)
+        _ = pin.update(offset: portrait.bottomOffset, layout: portrait)
+        let moves1 = pin.update(offset: portrait.bottomOffset, layout: landscape)
+        #expect(moves1)
+        let moves2 = pin.update(offset: portrait.bottomOffset, layout: landscape)
+        #expect(moves2, "Sent to the bottom again")
+        #expect(pin.isPinned && pin.isNear)
+        let moves3 = pin.update(offset: landscape.bottomOffset, layout: landscape)
+        #expect(!moves3)
+        // Arrived: from now on a movement is one.
+        _ = pin.update(offset: landscape.bottomOffset - 200, layout: landscape)
+        #expect(!pin.isPinned && !pin.isNear)
+    }
+
+    /// A finger on the grid is never overruled.
+    @Test func theUserWinsOverAnOffsetStillOwed() {
+        var pin = GridBottomPin()
+        _ = pin.update(offset: layout(5000).bottomOffset, layout: layout(5000))
+        _ = pin.update(offset: layout(5000).bottomOffset, layout: layout(9000))
+        let moves = pin.update(offset: 3000, layout: layout(9000), byUser: true)
+        #expect(!moves && !pin.isPinned)
+    }
+
     @Test func aScrollUnpinsAndTheBarHasSlack() {
         var pin = GridBottomPin()
         let layout = layout(5000)
@@ -115,11 +143,13 @@ import Testing
 /// Exactly one bottom bar, always (SPEC §17.5).
 @Suite struct LibraryBottomBarTests {
     func wanted(
-        isTimeline: Bool = true, hasLevels: Bool = true, level: LibraryZoomLevel? = .all, isNearNewest: Bool = false,
+        isTimeline: Bool = true, isSelecting: Bool = false, hasLevels: Bool = true, level: LibraryZoomLevel? = .all,
+        isNearNewest: Bool = false,
         showsActivity: Bool = false
     ) -> LibraryBottomBar {
         LibraryBottomBar.wanted(
-            isTimeline: isTimeline, hasLevels: hasLevels, level: level, isNearNewest: isNearNewest, showsActivity: showsActivity)
+            isTimeline: isTimeline, isSelecting: isSelecting, hasLevels: hasLevels, level: level, isNearNewest: isNearNewest,
+            showsActivity: showsActivity)
     }
 
     @Test func theLevelsShowOnlyAwayFromTheNewestPhotos() {
@@ -134,6 +164,19 @@ import Testing
     @Test func withoutPhotosThereIsTheTabBar() {
         #expect(wanted(hasLevels: false, level: .years) == .tabs)
         #expect(wanted(level: nil) == .tabs)
+    }
+
+    /// The tab bar was under the selection's actions when the selection started at the newest photos.
+    @Test func selectingHidesBothBars() {
+        #expect(wanted(isSelecting: true, hasLevels: false, isNearNewest: true, showsActivity: true) == .selection)
+        #expect(wanted(isTimeline: false, isSelecting: true) == .tabs)
+        var handover = LibraryBarHandover()
+        for settled in [LibraryBottomBar.tabs, .levels, .selection] {
+            handover.settle(on: settled)
+            #expect(handover.hidesTabs(wanted: .selection) && !handover.showsLevels(wanted: .selection))
+        }
+        // Done: the tab bar comes back at once.
+        #expect(!handover.hidesTabs(wanted: .tabs))
     }
 
     @Test func theBarsNeverMeet() {

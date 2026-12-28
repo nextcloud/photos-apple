@@ -231,7 +231,8 @@ struct MainView: View {
         /// The one bottom bar this window should show: the native tab bar, or the floating bar with the zoom levels.
         var wantedBar: LibraryBottomBar {
             LibraryBottomBar.wanted(
-                isTimeline: allowsZoomInTabBar, hasLevels: zoomChrome.showsPicker, level: zoomChrome.model?.level,
+                isTimeline: allowsZoomInTabBar, isSelecting: zoomChrome.isSelecting, hasLevels: zoomChrome.showsPicker,
+                level: zoomChrome.model?.level,
                 isNearNewest: zoomChrome.model?.gridIsAtBottom ?? true, showsActivity: activityShown)
         }
 
