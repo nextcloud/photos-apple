@@ -176,7 +176,7 @@ extension MediaGridScreen {
 
     /// The culling view (SPEC §16.5.2): several selected photos on their own, else the whole grid from the selected one.
     func openLoupe(_ selected: Set<FileID>) {
-        loupeRequest = LoupeRequest.from(gridIds: feed.model.ids, selected: selected)
+        loupeRequest = LoupeRequest.from(gridIds: feed.model.ids, selected: selected, newestLast: opensAtNewest)
     }
 
     /// Image ▸ Edit With ▸ for one photo in the user's files (Mac).

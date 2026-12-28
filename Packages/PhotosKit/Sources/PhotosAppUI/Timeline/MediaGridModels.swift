@@ -46,4 +46,10 @@ struct ViewerStart: Identifiable, Hashable {
     var stacks: [FileID: [FileID]] = [:]
     /// Opened from the Library: the viewer does not offer "Show in library".
     var fromLibrary = false
+
+    /// A push hashes its item with every update: not a whole library's ids.
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(startId)
+        hasher.combine(ids.count)
+    }
 }

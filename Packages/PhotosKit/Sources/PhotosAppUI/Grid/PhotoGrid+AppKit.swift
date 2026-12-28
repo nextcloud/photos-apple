@@ -23,17 +23,18 @@
         var showsHeaders: Bool
         var squareTiles = true
         var moments = MomentHeaders.none
-        /// Unused on the Mac: the Library's memories stay above the grid (SPEC §17.2).
-        var header: AnyView? = nil
         var services: AccountServices
         var callbacks: GridCallbacks
         /// Hero headers are not the Mac's (SPEC §17.4).
         var hero: GridHero? = nil
+        /// The newest photos are at the bottom and the grid opens there (the Library); otherwise it opens at its top.
+        var opensAtNewest = true
 
         var body: some View {
             PhotoGridHost(
                 update: update, zoomStep: zoomStep, selection: selection, isSelecting: isSelecting, showsHeaders: showsHeaders,
-                squareTiles: squareTiles, moments: moments, header: header, services: services, callbacks: callbacks, hero: hero
+                squareTiles: squareTiles, moments: moments, services: services, callbacks: callbacks, hero: hero,
+                opensAtNewest: opensAtNewest
             )
             .ignoresSafeArea(.container, edges: .top)
         }
@@ -50,12 +51,11 @@
         var squareTiles = true
         /// Moment titles on the day headers (the Library, SPEC §16.1).
         var moments = MomentHeaders.none
-        /// Not used on the Mac: the Library keeps its memories above the grid.
-        var header: AnyView? = nil
         var services: AccountServices
         var callbacks: GridCallbacks
         /// Hero headers are not the Mac's (SPEC §17.4): the title stays in the window's toolbar.
         var hero: GridHero? = nil
+        var opensAtNewest = true
 
         func makeNSView(context: Context) -> PhotoGridScrollView {
             PhotoGridScrollView(services: services)
@@ -63,7 +63,9 @@
 
         func updateNSView(_ view: PhotoGridScrollView, context: Context) {
             view.callbacks = callbacks
-            view.update(update, zoomStep: zoomStep, selection: selection, showsHeaders: showsHeaders, squareTiles: squareTiles)
+            view.update(
+                update, zoomStep: zoomStep, selection: selection, showsHeaders: showsHeaders, squareTiles: squareTiles,
+                opensAtNewest: opensAtNewest)
             view.setMoments(moments)
         }
     }
@@ -78,6 +80,7 @@
                 callbacks?.tileLocator?.place = { [weak self] id, fraction in self?.place(id, fraction: fraction) }
                 callbacks?.tileLocator?.topItem = { [weak self] in self?.topVisibleItem() }
                 callbacks?.tileLocator?.isAtBottom = { [weak self] in self?.isAtBottom ?? false }
+                callbacks?.tileLocator?.scrollToNewest = { [weak self] animated in self?.scrollToNewest(animated: animated) }
                 callbacks?.motion?.favorited = { [weak self] ids in self?.playHeartBursts(ids) }
                 // The Library's zoom levels morph into and out of the tiles (SPEC §17.5).
                 callbacks?.tileLocator?.frame = { [weak self] id in self?.tileFrame(id) }
@@ -107,6 +110,9 @@
         /// A trackpad pinch zooms continuously between the steps (SPEC §17.7).
         var pinchZoom = GridPinchZoom()
         lazy var pinchScaler = GridPinchScaler(clipView: contentView)
+        /// Opens at its bottom (the newest photos), and whether it took that starting position.
+        var opensAtNewest = true
+        var placed = false
         /// A pinch asked for another step: its relayout cross-fades from the scaled grid.
         var pinchStepPending = false
 

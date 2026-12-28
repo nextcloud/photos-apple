@@ -15,6 +15,10 @@ extension MediaGridScreen {
         return hero
     }
 
+    /// The newest photos are at the bottom, where a timeline opens. An album in its own order, Similar Photos and
+    /// anything with a cover open at the top.
+    var opensAtNewest: Bool { feed.model.order == .newestFirst && hero == nil }
+
     /// The hero is in view with its title, or about to come with the photos: the bar shows none (while selecting it
     /// shows the count; an empty grid has no hero and the bar keeps its title).
     var heroShowsTitle: Bool {
@@ -82,16 +86,10 @@ extension MediaGridScreen {
         #endif
     }
 
-    /// A slideshow of the selected items in the grid's order, or of the whole grid from `start` on.
+    /// A slideshow of the selected items in the grid's order, or of the whole grid: from the selected photo on, or from
+    /// where the grid opens.
     func playSlideshow(_ ids: [FileID]) {
-        let all: [FileID] = feed.model.ids
-        if ids.count > 1 {
-            let chosen = Set(ids)
-            slideshow = SlideshowRequest(title: title, ids: all.filter { chosen.contains($0) })
-        } else if !all.isEmpty {
-            // Display order is oldest first: without a selection the newest photo starts.
-            slideshow = SlideshowRequest(title: title, ids: all, startId: ids.first ?? all.last)
-        }
+        slideshow = SlideshowRequest.from(title: title, gridIds: feed.model.ids, selected: ids, newestLast: opensAtNewest)
     }
 
     /// Favourites or unfavourites; undoable. New favourites get a heart over their tiles.

@@ -59,7 +59,10 @@ final class LibraryLaunchPrefetch: Sendable {
             stacksCopies: UserDefaults.standard.object(forKey: TimelineDisplay.stackCopiesKey) as? Bool ?? true,
             scope: session.libraryFilter)
         let library = services.library.scoped(key.scope)
-        let showsMemories = UserDefaults.standard.object(forKey: TimelineDisplay.showsMemoriesKey) as? Bool ?? true
+        // Only the Mac's Library opens with its memories (`TimelineScreen.hasMemoriesStrip`).
+        let showsMemories =
+            TimelineScreen.hasMemoriesStrip
+            && UserDefaults.standard.object(forKey: TimelineDisplay.showsMemoriesKey) as? Bool ?? true
         let items: @Sendable () async throws -> [GridMedia] = {
             try await library.fetchGridItems(.all, excludedFolders: key.excludedFolders)
         }

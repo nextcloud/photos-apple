@@ -197,6 +197,8 @@ extension MediaGridScreen {
                         withItems(withStacks(ids)) { metadataItems = PickedItems(items: $0.filter(\.permissions.canWrite)) }
                     }, children: children))
         }
+        // About ten entries at once instead of eighteen: what is needed now and then is under More.
+        actions = GridMenuAction.folded(actions)
         // The screen's own actions (remove from album…) work on the items; a selection too large to load has none.
         var extras: [GridMenuAction] = (info.items.map(extraActions) ?? []).map(slidingAway)
         if !extras.isEmpty { extras[0].startsGroup = true }

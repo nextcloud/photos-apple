@@ -86,36 +86,29 @@ final class GridMotionTourTests: XCTestCase {
         pause(1.5)
     }
 
-    /// The memories strip leaves the window when the Library scrolls far and comes back when it scrolls up again: many
-    /// times in a row, the app keeps running (a SwiftUI scroll-target trap when the strip came back, round-7 combine).
-    func testLibraryHeaderComesBack() {
-        app.launch()
-        waitForTimeline()
-        for _ in 0..<8 {
-            for _ in 0..<4 { app.swipeUp(velocity: .fast) }
-            pause(0.5)
-            for _ in 0..<5 { app.swipeDown(velocity: .fast) }
-            pause(0.8)
-            XCTAssertEqual(app.state, .runningForeground, "The app stopped while the Library's header came back")
-        }
-        shot("05-library-header-back")
-    }
-
-    /// The Library stays scrolled away long enough for the memory story in front to finish (its photos at 4 s each):
-    /// going on to the next story animated the strip's scroll position outside the window and trapped in SwiftUI
-    /// (`ResolvedScrollBehavior.updateTarget`); the stories now wait while the strip is off screen (`GridHeaderVisibility`).
-    func testLibraryStoriesWhileScrolledAway() {
-        app.launch()
-        waitForTimeline()
-        for _ in 0..<3 {
-            for _ in 0..<4 { app.swipeUp(velocity: .fast) }
-            pause(40)
-            XCTAssertEqual(app.state, .runningForeground, "The app stopped while the Library was scrolled away")
-            for _ in 0..<6 { app.swipeDown(velocity: .fast) }
-            pause(6)
-            XCTAssertEqual(app.state, .runningForeground, "The app stopped when the Library's stories came back")
-        }
-        shot("06-library-stories-back")
+    /// The memory stories of the Collections tab go off screen and come back while they play, scrolled away and behind
+    /// another tab: going on to the next story there once trapped in SwiftUI (`ResolvedScrollBehavior.updateTarget`); the
+    /// stories wait while they are not seen (`memoryStoriesOnScreen`).
+    func testStoriesWhileOffScreen() throws {
+        #if os(iOS)
+            try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "The Collections tab is the iPhone's.")
+            app.launch()
+            waitForTimeline()
+            app.openCollections()
+            for _ in 0..<2 {
+                app.swipeUp(velocity: .fast)
+                pause(12)
+                XCTAssertEqual(app.state, .runningForeground, "The app stopped while the stories were scrolled away")
+                app.swipeDown(velocity: .fast)
+                pause(2)
+                app.tabButton("Library").tap()
+                pause(12)
+                XCTAssertEqual(app.state, .runningForeground, "The app stopped while another tab was shown")
+                app.openCollections()
+                pause(6)
+            }
+            shot("06-stories-back")
+        #endif
     }
 
     /// Selection mode: three tiles selected, then one deselected again.
@@ -134,7 +127,7 @@ final class GridMotionTourTests: XCTestCase {
         shot("12-selection-two")
         // The context menu stays available in the selection mode (as in Photos).
         tiles.element(boundBy: 0).press(forDuration: 1.2)
-        XCTAssertTrue(app.buttons["Info"].firstMatch.waitForExistence(timeout: 10) || app.buttons["Adjust"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["Info"].firstMatch.waitForExistence(timeout: 10) || app.buttons["More"].firstMatch.exists)
         shot("13-selection-menu")
     }
 
@@ -157,7 +150,8 @@ final class GridMotionTourTests: XCTestCase {
         shot("43-back-in-grid")
     }
 
-    /// An album's grid: under the bars, with its cover's colour as a wash.
+    /// An album's grid: under the bars, with its cover's colour as a wash. It opens at its top, where its cover is, in
+    /// either order: only the Library opens at the newest photos at the bottom (SPEC §17.2).
     func testAlbumGrid() {
         app.launch()
         waitForTimeline()
@@ -169,9 +163,28 @@ final class GridMotionTourTests: XCTestCase {
         XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 30), "The album showed no photos")
         pause(3)
         shot("20-album-top")
+        XCTAssertTrue(tiles.firstMatch.isHittable, "The album did not open at its top")
         app.swipeUp(velocity: .slow)
         pause(1.5)
         shot("21-album-scrolled")
+
+        for order in ["Newest first", "Oldest first"] {
+            let options = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'More', 'Options', 'Album options'}"))
+                .firstMatch
+            XCTAssertTrue(options.waitForExistence(timeout: 5), "No options menu")
+            options.tap()
+            let choice = app.buttons[order].firstMatch
+            if !choice.waitForExistence(timeout: 2) { app.buttons["Order"].firstMatch.tap() }
+            XCTAssertTrue(choice.waitForExistence(timeout: 5), "No \(order)")
+            choice.tap()
+            pause(2)
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            pause(1)
+            card.tap()
+            pause(3)
+            shot("22-album-\(order.prefix(6).lowercased())")
+            XCTAssertTrue(tiles.firstMatch.isHittable, "The album did not open at its top: \(order)")
+        }
     }
 
     /// Favourite, delete and undo through the selection bar, on two photos the test uploads first (dated now, so they are

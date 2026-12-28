@@ -63,6 +63,11 @@ final class FeelTourTests: XCTestCase {
     // XCUIElement has no pinch on visionOS: the tour runs on iPhone and iPad.
     #if !os(visionOS)
         func testZoomLevelsTour() {
+            // The level is kept over launches: a step that fails must not leave the next tests at the years.
+            addTeardownBlock { @MainActor [self] in
+                let all = level("All")
+                if all.exists { all.tap() }
+            }
             waitForTiles()
             sleep(2)
             shot("10-all-photos")
@@ -74,18 +79,18 @@ final class FeelTourTests: XCTestCase {
             sleep(3)
             shot("11-years")
             // A tap on a year zooms into its months.
-            let yearCard = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{4}, .*")).firstMatch
+            let yearCard = app.onScreen(app.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{4}, .*")))
             XCTAssertTrue(yearCard.waitForExistence(timeout: 10), "No year cards")
             yearCard.tap()
             sleep(2)
             shot("12-months-after-tapping-a-year")
             XCTAssertTrue(level("Months").isSelected)
 
-            // Pinch in on the months: the days (the bar shows All Photos for them).
+            // Pinch in on the months: the days (the bar has a segment for them while they are shown).
             visibleCard().pinch(withScale: 1.25, velocity: 1)
             sleep(2)
             shot("13-days-after-pinch")
-            XCTAssertTrue(level("All Photos").isSelected)
+            XCTAssertTrue(level("Days").isSelected)
 
             // Pinch out on a day in the middle (a pinch on the whole scroll view would start on the tab bar): the months.
             visibleCard().pinch(withScale: 0.75, velocity: -1)
@@ -93,21 +98,22 @@ final class FeelTourTests: XCTestCase {
             shot("14-months-after-pinch-out")
             XCTAssertTrue(level("Months").isSelected)
 
-            // A month card opens its days (the bar has no Days segment).
-            let monthCard = app.scrollViews["librarySummary"].buttons.matching(
-                NSPredicate(format: "label MATCHES %@", "^[A-Z][a-z]+ [0-9]{4}, .*")
-            ).firstMatch
+            // A month card opens its days.
+            let monthCard = app.onScreen(
+                app.scrollViews["librarySummary"].buttons.matching(
+                    NSPredicate(format: "label MATCHES %@", "^[A-Z][a-z]+ [0-9]{4}, .*")
+                ))
             XCTAssertTrue(monthCard.waitForExistence(timeout: 10), "No month cards")
             monthCard.tap()
             sleep(2)
-            XCTAssertTrue(level("All Photos").isSelected)
+            XCTAssertTrue(level("Days").isSelected)
             // A tap on a day's photo opens All Photos at it.
-            let dayPhoto = app.scrollViews["librarySummary"].buttons.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+            let dayPhoto = app.onScreen(app.scrollViews["librarySummary"].buttons.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")))
             if dayPhoto.waitForExistence(timeout: 5) {
                 dayPhoto.tap()
                 sleep(2)
                 shot("15-all-photos-after-tapping-a-day")
-                XCTAssertTrue(level("All Photos").isSelected)
+                XCTAssertTrue(level("All").isSelected)
             }
 
             // Pinch out of the grid until the days take over.
@@ -125,8 +131,8 @@ final class FeelTourTests: XCTestCase {
                 return
             }
             shot("17-days-after-pinching-out-of-the-grid")
-            XCTAssertTrue(level("All Photos").isSelected)
-            level("All Photos").tap()
+            XCTAssertTrue(level("Days").isSelected)
+            level("All").tap()
             sleep(1)
         }
     #endif
@@ -134,8 +140,11 @@ final class FeelTourTests: XCTestCase {
     func testShowSimilar() {
         waitForTiles()
         sleep(2)
-        let tile = app.collectionViews.cells.element(boundBy: 12)
+        // One in the middle of the screen, however many fit.
+        let cells = app.collectionViews.cells.allElementsBoundByIndex.filter(\.isHittable)
+        let tile = cells[cells.count / 2]
         tile.press(forDuration: 1.2)
+        app.openMoreActions()
         let similar = app.buttons["Show similar"].firstMatch
         XCTAssertTrue(similar.waitForExistence(timeout: 5), "No Show similar in the context menu")
         shot("20-context-menu")
@@ -143,10 +152,14 @@ final class FeelTourTests: XCTestCase {
         sleep(6)
         shot("21-similar-photos")
         XCTAssertTrue(app.navigationBars["Similar Photos"].waitForExistence(timeout: 10))
+        // The most similar photo first: this grid opens at its top. (Simulators cannot compare photos: no grid there.)
+        if !app.staticTexts["Can't compare this photo"].exists {
+            XCTAssertTrue(app.collectionViews.cells.firstMatch.isHittable)
+        }
         app.buttons["Done"].firstMatch.tap()
 
         // The viewer's More menu offers it too.
-        app.collectionViews.cells.element(boundBy: 3).tap()
+        app.collectionViews.cells.allElementsBoundByIndex.last { $0.isHittable }?.tap()
         sleep(2)
         let more = app.buttons["More"].firstMatch
         if more.waitForExistence(timeout: 5) {

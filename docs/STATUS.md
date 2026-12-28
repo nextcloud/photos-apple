@@ -2332,6 +2332,25 @@ SPEC §8 has the rules these follow. Every point has a test unless it says other
   pauses the whole queue; extensions that open the database do not post GRDB's suspend notification.
 - 🟡 Not checked on a device: that the 0xdead10cc terminations are gone.
 
+## Round 13 — grid (2026-12-28)
+- ✅ **One bottom bar, readable** (iPhone, SPEC §17.5): `LibraryBottomBar` decides which of the two bars is wanted and
+  `LibraryBarHandover` lets one leave before the other comes; the native tab bar during the first sync and for a library
+  shorter than the screen. Labels in the text colour on lightly tinted glass, a plain capsule with Reduce Transparency
+  or Increase Contrast, growing with the text size. The leading circle is Collections (Library inside Favorites); the
+  toolbar's Collections button is gone; a Days segment while the days are shown. Captions on year and month cards stand
+  on `CaptionScrim` like the memory cards.
+- ✅ **Newest photos in one tap** (SPEC §15.5): Library again, All again, Go › Newest Photos ⌥⌘↓ on Mac and iPad.
+- ✅ **Where grids open** (SPEC §17.2): only newest-last timelines open at the bottom; albums, Similar Photos and smart
+  albums at the top, the smart album's Sort is respected. A sync that adds photos above keeps the place and waits for
+  the finger (`GridBottomPin`, `GridMotion`).
+- ✅ **Memories** are the first shelf of Collections (iPhone) and stay above the grid on the Mac; the header above the
+  oldest photo is gone, tips are a compact notice under the newest photos (`LibraryNotices`).
+- ✅ **Slideshow and culling** without a selection start at the newest photo and go back in time.
+- ✅ **Viewer:** the pages are computed once per change of the library (`ViewerPagesCache`), the drag pose lives in its
+  own views, so a drag frame no longer maps the whole library.
+- ✅ **Context menu:** the everyday actions, the rare ones under More.
+- ⬜ `LibraryBackupNotice` is an empty adapter until `BackupReminderNotice` (fix/r13-backup) is on the same branch.
+
 ## Prerequisites from SPEC §14 still open
 App Group / keychain group provisioning and the Push Notifications capability (table in the README), Apple's notification
 filtering entitlement, push proxy topic, notification routing in the notifications app, app icon artwork,

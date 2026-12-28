@@ -33,11 +33,44 @@
 
         // MARK: Updates
 
-        func update(
-            _ update: GridFeed.Update, zoomStep: Int, selection: Set<FileID>, isSelecting: Bool, showsHeaders: Bool, squareTiles: Bool
-        ) {
+        /// What SwiftUI hands the grid.
+        struct Input {
+            var update: GridFeed.Update
+            var zoomStep: Int
+            var selection: Set<FileID>
+            var isSelecting: Bool
+            var showsHeaders: Bool
+            var squareTiles: Bool
+            var opensAtNewest: Bool
+        }
+
+        /// Photos that came, went or moved while the user scrolled (a page of the first sync, an upload) wait until the
+        /// grid is at rest: laying them out moves the offset, which stops the scroll under the finger. What the user asked
+        /// for (a zoom, a deletion) does not wait.
+        private func holds(_ input: Input) -> Bool {
+            guard isUserScrolling, view.window != nil, callbacks?.motion?.hasExpectations != true else { return false }
+            let plan = core.plan(
+                input.update, zoomStep: input.zoomStep, showsHeaders: input.showsHeaders, squareTiles: input.squareTiles)
+            return !plan.layoutChanged && (plan.relayouts || plan.sectionChanges != nil)
+        }
+
+        func applyHeldUpdate() {
+            guard let held = heldInput, !isUserScrolling else { return }
+            update(held)
+        }
+
+        func update(_ input: Input) {
             loadViewIfNeeded()
-            let plan = core.begin(update, zoomStep: zoomStep, showsHeaders: showsHeaders, squareTiles: squareTiles)
+            if holds(input) {
+                heldInput = input
+                applySelection(input, modelChanged: false)
+                return
+            }
+            heldInput = nil
+            core.bottomPin.open(atBottom: input.opensAtNewest)
+            let update = input.update
+            let plan = core.begin(
+                update, zoomStep: input.zoomStep, showsHeaders: input.showsHeaders, squareTiles: input.squareTiles)
             if plan.relayouts {
                 let pinched = plan.layoutChanged ? pinchAnchor : nil
                 pinchAnchor = nil
@@ -77,22 +110,29 @@
                 core.show(update.model, relayout: false)
                 refreshVisibleTiles(only: ids)
             }
-            // While a two-finger drag selects, SwiftUI may not have heard of the selection mode yet: it stays on.
-            if isSelecting != self.isSelecting, isSelecting || !multiSelectInteraction {
-                setSelecting(isSelecting)
-            }
-            syncSelection(selection, modelChanged: plan.relayouts || plan.sectionChanges != nil)
+            applySelection(input, modelChanged: plan.relayouts || plan.sectionChanges != nil)
             if plan.relayouts || plan.sectionChanges != nil { reloadScrubber() }
-            placeAtBottomIfNeeded()
+            followBottom()
+        }
+
+        private func applySelection(_ input: Input, modelChanged: Bool) {
+            // While a two-finger drag selects, SwiftUI may not have heard of the selection mode yet: it stays on.
+            if input.isSelecting != isSelecting, input.isSelecting || !multiSelectInteraction {
+                setSelecting(input.isSelecting)
+            }
+            syncSelection(input.selection, modelChanged: modelChanged)
         }
 
         /// Some sections came, went or changed (an upload, a sync page): only those are updated, in one batch, instead
         /// of reloading and laying out every section of the library.
         private func apply(_ changes: GridModel.SectionChanges, model: GridModel) {
             guard view.window != nil else {
-                // Not on screen: nothing to keep in place.
+                // Not on screen (another tab, a pushed screen): nothing to animate, but the user comes back to it.
+                let wasAtBottom = isAtBottom
+                let anchor = anchorItem()
                 core.show(model, relayout: true)
                 collectionView.reloadData()
+                restore(anchor, wasAtBottom: wasAtBottom)
                 return
             }
             // Tiles the user just deleted or archived leave in an animated batch, and come back the same way on Undo.
@@ -108,16 +148,20 @@
             // The collection view must know the old sections before the batch (after a reload it may not have asked yet).
             _ = collectionView.numberOfSections
             core.show(model, relayout: true)
+            let layout = collectionView.collectionViewLayout as? GridCollectionLayout
+            layout?.offsetAfterUpdate = { [weak self] in self?.offsetAfterUpdate(keeping: anchor) }
             UIView.performWithoutAnimation {
                 collectionView.performBatchUpdates {
                     collectionView.deleteSections(changes.deleted)
                     collectionView.insertSections(changes.inserted)
                     collectionView.reloadSections(changes.reloaded)
                 } completion: { _ in
-                    // New photos at the bottom while the grid was pinned there: stay on them.
-                    if anchor == nil, wasAtBottom { self.scrollToBottom() }
+                    // New photos at the bottom while the grid was held there: stay on them, unless the user has scrolled
+                    // away since (`scrollToBottom` only moves a grid that is still held).
+                    self.scrollToBottom()
                 }
             }
+            layout?.offsetAfterUpdate = nil
             restore(anchor, wasAtBottom: wasAtBottom)
             if !changes.content.isEmpty { refreshVisibleTiles(only: changes.content) }
         }
@@ -126,7 +170,6 @@
         private func applyAnimated(_ items: GridItemChanges, style: GridLeaveStyle, content: Set<FileID>, model: GridModel) {
             _ = collectionView.numberOfSections
             peek?.end()
-            let wasAtBottom = isAtBottom
             core.show(model, relayout: true)
             let layout = collectionView.collectionViewLayout as? GridCollectionLayout
             layout?.leaveStyle = style
@@ -138,7 +181,7 @@
                     self.collectionView.insertItems(at: items.insertedItems)
                 } completion: { _ in
                     layout?.leaveStyle = nil
-                    if wasAtBottom { self.scrollToBottom() }
+                    self.scrollToBottom()
                 }
             }
             // A day that now starts its month says so.
@@ -246,6 +289,7 @@
             let visible = collectionView.bounds.inset(by: collectionView.adjustedContentInset)
             guard !visible.contains(frame) else { return }
             collectionView.scrollToItem(at: indexPath, at: .centeredVertically, animated: false)
+            notePlacement()
         }
     }
 #endif

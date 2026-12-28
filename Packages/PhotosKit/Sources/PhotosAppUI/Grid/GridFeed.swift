@@ -7,6 +7,7 @@ import PhotosDomain
 import PhotosMedia
 import PhotosModel
 import PhotosStore
+import Synchronization
 
 typealias GridStream = AsyncThrowingStream<[GridMedia], any Error>
 
@@ -38,7 +39,7 @@ final class GridFeed {
 
     @ObservationIgnored private var observation: Task<Void, Never>?
     @ObservationIgnored private var worker: Task<Void, Never>?
-    @ObservationIgnored private var pending: (items: [GridMedia], flat: Bool, order: GridOrder)?
+    @ObservationIgnored private var pending: (items: GridItemsHandover, flat: Bool, order: GridOrder)?
     @ObservationIgnored private var granularity = TimelineGranularity.day
     /// Month counts that complete the timeline during the first sync (`TimelineSkeleton`); nil otherwise.
     @ObservationIgnored private var skeleton: TimelineSkeleton?
@@ -75,7 +76,7 @@ final class GridFeed {
             publish(model, change: model.change(from: update.model))
             return
         }
-        pending = (items, flat, order)
+        pending = (GridItemsHandover(items), flat, order)
         guard worker == nil else { return }
         generation += 1
         let generation = generation
@@ -87,7 +88,7 @@ final class GridFeed {
                 let skeleton = self.skeleton
                 let base = self.update
                 let built = await Task.detached(priority: .userInitiated) { () -> (GridModel, GridModel.Change) in
-                    let model = GridModel(items: next.items, sectioning: sectioning, skeleton: skeleton, order: next.order)
+                    let model = GridModel(items: next.items.take(), sectioning: sectioning, skeleton: skeleton, order: next.order)
                     return (model, model.change(from: base.model))
                 }.value
                 guard !Task.isCancelled else { break }
@@ -150,5 +151,21 @@ final class GridFeed {
         worker?.cancel()
         worker = nil
         pending = nil
+    }
+}
+
+/// Items on their way to the model builder, given out once and not kept: a large library is then turned round in place
+/// instead of being copied while both copies are alive (`GridModel.init`).
+final class GridItemsHandover: Sendable {
+    private let items: Mutex<[GridMedia]>
+
+    init(_ items: [GridMedia]) { self.items = Mutex(items) }
+
+    func take() -> [GridMedia] {
+        items.withLock { items in
+            let taken = items
+            items = []
+            return taken
+        }
     }
 }

@@ -119,6 +119,7 @@ final class ExtrasTourTests: XCTestCase {
             tiles.element(boundBy: 0).press(forDuration: 1.2)
             pause(1)
             shot("05b-selection-menu")
+            app.openMoreActions()
             let collage = app.buttons["Create collage"].firstMatch
             XCTAssertTrue(collage.waitForExistence(timeout: 10), "No Create collage in the selection's menu")
             collage.tap()

@@ -142,6 +142,91 @@ enum GridAnchor {
     }
 }
 
+/// Whether a grid that opens at its newest photos (at the bottom) is still held there.
+///
+/// Two answers from the same two facts, where the grid is and how it is laid out:
+/// - *pinned*: the grid sticks to its bottom. Photos that arrive, a bar that comes or goes and a new width move the
+///   bottom, and the grid moves along. Pinned from the start; only a movement of the grid itself ends it.
+/// - *near the newest*: what the bottom bar shows (SPEC §17.5). With some slack, and more to leave than to come back, so
+///   that the bar does not flicker at the edge.
+///
+/// A new layout is told from a movement by the layout: when it differs from the one before, the offset says nothing
+/// about what the user did. That covers every way to scroll (a finger, VoiceOver, the keyboard, the status bar) without
+/// asking who moved the grid, and a layout that is not finished (no height yet) cannot unpin it.
+struct GridBottomPin: Equatable {
+    struct Layout: Equatable {
+        var contentHeight: Double
+        var topInset: Double
+        var bottomInset: Double
+        var viewportHeight: Double
+
+        /// The offset at the very bottom. Content shorter than the screen is at its top and its bottom at once.
+        var bottomOffset: Double {
+            GridAnchor.offset(
+                documentY: contentHeight, topInset: topInset, contentHeight: contentHeight, bottomInset: bottomInset,
+                viewportHeight: viewportHeight)
+        }
+
+        var isReady: Bool { contentHeight > 0 && viewportHeight > 0 }
+    }
+
+    /// How far from the newest photos the bar still counts as there, and how close it has to come back.
+    static let leaves = 100.0
+    static let returns = 44.0
+
+    /// The grid opens at its bottom; others open at their top and are never pinned.
+    private(set) var opensAtBottom = true
+    private(set) var isPinned = true
+    private(set) var isNear = true
+    /// An animated scroll to the bottom is under way: it counts as arrived.
+    private(set) var isHeadingToBottom = false
+    private var layout: Layout?
+
+    /// Where the grid opens, before it shows anything.
+    mutating func open(atBottom: Bool) {
+        guard atBottom != opensAtBottom else { return }
+        opensAtBottom = atBottom
+        isPinned = atBottom
+        isNear = atBottom
+        layout = nil
+    }
+
+    /// The grid is at `offset` in `layout`. True: it is pinned and has to be put at the bottom of this layout.
+    mutating func update(offset: Double, layout: Layout) -> Bool {
+        guard layout.isReady else { return false }
+        let distance = layout.bottomOffset - offset
+        if layout != self.layout {
+            self.layout = layout
+            return isPinned && !isHeadingToBottom && abs(distance) > 0.5
+        }
+        guard !isHeadingToBottom else { return false }
+        // Past the bottom (the rubber band) is the bottom.
+        isPinned = opensAtBottom && distance <= 1
+        isNear = distance <= (isNear ? Self.leaves : Self.returns)
+        return false
+    }
+
+    /// The grid was put at `offset` on purpose (a photo asked for, a zoom level left): that is where it is now.
+    mutating func placed(offset: Double, layout: Layout) {
+        guard layout.isReady else { return }
+        self.layout = layout
+        isHeadingToBottom = false
+        let distance = layout.bottomOffset - offset
+        isPinned = opensAtBottom && distance <= 1
+        isNear = distance <= Self.leaves
+    }
+
+    /// The grid scrolls to its newest photos.
+    mutating func headToBottom() {
+        isHeadingToBottom = true
+        isPinned = opensAtBottom
+        isNear = true
+    }
+
+    /// The scroll to the newest photos ended, or the user took over.
+    mutating func endHeading() { isHeadingToBottom = false }
+}
+
 /// The state of a photo grid that does not depend on the platform: the model it shows, zoom and headers, the item
 /// that is kept in place, the size it was last laid out for.
 @MainActor
@@ -163,8 +248,8 @@ final class GridCore {
     var resizeAnchor: FileID?
     /// The grid was at the bottom (newest photos) when its width changed: it stays there.
     var resizePinsBottom = false
-    /// The grid took its starting position at the bottom (the newest photos) once.
-    var placedAtBottom = false
+    /// Whether the grid is held at its newest photos, where it opens.
+    var bottomPin = GridBottomPin()
     /// Item a restore is still under way for.
     private(set) var pendingAnchor: FileID?
     private var laidOutColumns = 0
@@ -206,14 +291,20 @@ final class GridCore {
     /// Another tile style keeps the cells (they stay squares) but every tile is configured again, also the ones the
     /// collection view has prepared off screen: a reload.
     func begin(_ update: GridFeed.Update, zoomStep: Int, showsHeaders: Bool, squareTiles: Bool = true) -> GridUpdatePlan {
-        let styleChanged = squareTiles != self.squareTiles
-        let layoutChanged = zoomStep != self.zoomStep || showsHeaders != self.showsHeaders || styleChanged
-        var plan = GridUpdatePlan.plan(revision: update.revision, shown: revision, change: update.change, layoutChanged: layoutChanged)
-        if styleChanged { plan.change = .structure }
+        let plan = plan(update, zoomStep: zoomStep, showsHeaders: showsHeaders, squareTiles: squareTiles)
         revision = update.revision
         self.zoomStep = zoomStep
         self.showsHeaders = showsHeaders
         self.squareTiles = squareTiles
+        return plan
+    }
+
+    /// What `begin` would say, without taking anything over.
+    func plan(_ update: GridFeed.Update, zoomStep: Int, showsHeaders: Bool, squareTiles: Bool = true) -> GridUpdatePlan {
+        let styleChanged = squareTiles != self.squareTiles
+        let layoutChanged = zoomStep != self.zoomStep || showsHeaders != self.showsHeaders || styleChanged
+        var plan = GridUpdatePlan.plan(revision: update.revision, shown: revision, change: update.change, layoutChanged: layoutChanged)
+        if styleChanged { plan.change = .structure }
         return plan
     }
 
@@ -258,13 +349,16 @@ final class GridCore {
     /// Scrolls `anchor` back to the top with `scroll`, now and once more when the layout pass is through (the
     /// collection view may only take its new height then). Until then the anchor stays the same, whatever else is
     /// relaid out in between.
-    func restore(_ anchor: FileID?, scroll: @escaping @MainActor (FileID) -> Void) {
+    /// - Parameter isWanted: asked before the second time: not once the user scrolls the grid.
+    func restore(
+        _ anchor: FileID?, isWanted: @escaping @MainActor () -> Bool = { true }, scroll: @escaping @MainActor (FileID) -> Void
+    ) {
         guard let anchor else { return }
         pendingAnchor = anchor
         scroll(anchor)
         DispatchQueue.main.async { [weak self] in
             guard let self, self.pendingAnchor == anchor else { return }
-            scroll(anchor)
+            if isWanted() { scroll(anchor) }
             self.pendingAnchor = nil
         }
     }

@@ -22,6 +22,10 @@ import Testing
         // None, or one that is not in the grid: from the first.
         #expect(LoupeRequest.from(gridIds: grid, selected: [])?.startId == 10)
         #expect(LoupeRequest.from(gridIds: grid, selected: [99])?.startId == 10)
+        // The Library has its newest photos last: from there, back in time.
+        let library = try #require(LoupeRequest.from(gridIds: grid, selected: [], newestLast: true))
+        #expect(library.ids == [50, 40, 30, 20, 10] && library.startId == 50)
+        #expect(LoupeRequest.from(gridIds: grid, selected: [30], newestLast: true)?.ids == grid)
         #expect(LoupeRequest.from(gridIds: [], selected: [1]) == nil)
     }
 

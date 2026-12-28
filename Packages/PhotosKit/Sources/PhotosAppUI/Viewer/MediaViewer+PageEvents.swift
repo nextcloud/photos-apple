@@ -33,9 +33,9 @@ extension MediaViewer {
         switch phase {
         case .changed(let translation):
             if swipeBeganWithInfo == nil { swipeBeganWithInfo = showingInfo }
-            guard !startedWithInfo, !showingInfo, translation.height > 0 || dismissPose != .rest else { return }
-            if dismissPose == .rest { viewerExit?.setTileHidden(landingTile != nil) }
-            dismissPose = ViewerDismissal.dragPose(
+            guard !startedWithInfo, !showingInfo, translation.height > 0 || dismissDrag.pose != .rest else { return }
+            if dismissDrag.pose == .rest { viewerExit?.setTileHidden(landingTile != nil) }
+            dismissDrag.pose = ViewerDismissal.dragPose(
                 translation: CGSize(width: translation.width, height: max(0, translation.height)), page: pageSize,
                 photo: currentPhotoRect)
         case .ended(let translation, let velocity):
@@ -85,9 +85,9 @@ extension MediaViewer {
         }
         let target: ViewerDismissPose = ViewerDismissal.landingPose(
             tile: tile, pageOrigin: pageFrame.origin, page: pageSize, photo: currentPhotoRect)
-        let speed: Double = ViewerDismissal.springVelocity(velocity, from: dismissPose.offset, to: target.offset)
+        let speed: Double = ViewerDismissal.springVelocity(velocity, from: dismissDrag.pose.offset, to: target.offset)
         withAnimation(.interpolatingSpring(duration: 0.38, bounce: 0, initialVelocity: speed)) {
-            dismissPose = target
+            dismissDrag.pose = target
         } completion: {
             viewerExit.closeImmediately()
         }
@@ -95,17 +95,17 @@ extension MediaViewer {
 
     /// Back to the full stage: a spring from the finger's speed, or at once with Reduce Motion.
     func settle(velocity: CGVector) {
-        guard dismissPose != .rest else { return }
-        let speed: Double = ViewerDismissal.springVelocity(velocity, from: dismissPose.offset, to: .zero)
+        guard dismissDrag.pose != .rest else { return }
+        let speed: Double = ViewerDismissal.springVelocity(velocity, from: dismissDrag.pose.offset, to: .zero)
         withAnimation(reduceMotion ? nil : .interpolatingSpring(duration: 0.32, bounce: 0, initialVelocity: speed)) {
-            dismissPose = .rest
+            dismissDrag.pose = .rest
         } completion: {
-            if dismissPose == .rest { viewerExit?.setTileHidden(false) }
+            if dismissDrag.pose == .rest { viewerExit?.setTileHidden(false) }
         }
     }
 
     func step(_ delta: Int) {
-        guard let next = ViewerNavigation.target(in: shownIds, from: current, delta: delta) else { return }
+        guard let next = pages.page(from: current, delta: delta) else { return }
         // Reduce Motion: the next photo replaces the current one instead of sliding in.
         withAnimation(reduceMotion ? nil : .default) { current = next }
     }

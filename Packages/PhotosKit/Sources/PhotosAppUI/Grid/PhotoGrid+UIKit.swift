@@ -22,12 +22,13 @@
         var squareTiles = true
         /// Moment titles on the day headers (the Library, SPEC §16.1).
         var moments = MomentHeaders.none
-        /// A view that scrolls above the first section (the Library's memories, SPEC §17.2); nil: none.
-        var header: AnyView? = nil
         var services: AccountServices
         var callbacks: GridCallbacks
         /// A cover with the title above the first row (iPhone, iPad; SPEC §17.4).
         var hero: GridHero? = nil
+        /// Opens at its bottom, the newest photos (a timeline); else at its top (albums, Similar Photos, anything with a
+        /// cover).
+        var opensAtNewest = true
 
         func makeUIViewController(context: Context) -> PhotoGridController {
             PhotoGridController(services: services)
@@ -42,12 +43,10 @@
             }
             controller.callbacks = callbacks
             controller.update(
-                update, zoomStep: zoomStep, selection: selection, isSelecting: isSelecting, showsHeaders: showsHeaders,
-                squareTiles: squareTiles)
+                PhotoGridController.Input(
+                    update: update, zoomStep: zoomStep, selection: selection, isSelecting: isSelecting, showsHeaders: showsHeaders,
+                    squareTiles: squareTiles, opensAtNewest: opensAtNewest))
             controller.setMoments(moments)
-            // The header is hosted inside the collection view, so it scrolls with the photos; it gets this view's
-            // environment (session, navigation) so that its links and buttons work as before.
-            controller.setHeader(header.map { AnyView($0.environment(\.self, context.environment)) })
             #if os(iOS)
                 controller.setHero(hero)
             #endif
@@ -68,7 +67,8 @@
                     locator.place = { [weak self] id, fraction in self?.place(id, fraction: fraction) }
                     locator.topItem = { [weak self] in self?.topVisibleItem() }
                     locator.isAtBottom = { [weak self] in self?.isAtBottom ?? false }
-                    locator.resetAtBottomReport = { [weak self] in self?.reportedAtBottom = nil }
+                    locator.isNearBottom = { [weak self] in self?.core.bottomPin.isNear ?? true }
+                    locator.scrollToNewest = { [weak self] animated in self?.scrollToNewest(animated: animated) }
                     locator.coveredChanged = { [weak self] covered in self?.setCovered(covered) }
                     if isViewLoaded { setCovered(locator.isCovered) }
                 }
@@ -89,12 +89,13 @@
         var pinchAnchor: (id: FileID, y: CGFloat)?
         /// Haptic ticks at year boundaries while scrolling fast (SPEC §15.5); the date scrubber ticks itself.
         var yearTicker = YearBoundaryTicker()
-        /// The bottom state last reported to the tile locator (the bar switches when it changes).
-        var reportedAtBottom: Bool?
-        /// The bottom inset and content height of that last report: changes while pinned at the bottom keep it there.
-        var reportedBottomInset: CGFloat?
-        var reportedContentHeight: CGFloat?
-        private var offsetObservation: NSKeyValueObservation?
+        /// What the bottom bar was last told (`GridBottomPin.isNear`).
+        var reportedNearBottom = true
+        /// Above 0 while the grid itself moves its offset.
+        var adjustingOffset = 0
+        /// What SwiftUI handed over while the user scrolled; shown when the grid is at rest.
+        var heldInput: Input?
+        private var scrollObservations: [NSKeyValueObservation] = []
         #if os(iOS)
             var tickFeedback: UISelectionFeedbackGenerator?
         #endif
@@ -117,10 +118,6 @@
         /// A context menu is open: hearts wait until it has closed (the tile is hidden under its preview until then).
         var menuShowing = false
         var pendingBursts: [FileID] = []
-        /// The view above the first section, and its height in the document.
-        var headerHost: UIHostingController<AnyView>?
-        var gridHeaderHeight: CGFloat = 0
-        static let gridHeaderKind = "grid-header"
         #if os(iOS)
             /// The hero header above the first row (SPEC §17.4).
             let heroHost = GridHeroHost()
@@ -176,8 +173,6 @@
             collectionView.register(
                 SectionHeader.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader,
                 withReuseIdentifier: SectionHeader.reuseIdentifier)
-            collectionView.register(
-                GridHeaderSlot.self, forSupplementaryViewOfKind: Self.gridHeaderKind, withReuseIdentifier: GridHeaderSlot.reuseIdentifier)
             view.addSubview(collectionView)
             // Edge to edge (SPEC §17.2): the photos scroll under the bars, which soften them with the system's blur.
             collectionView.topEdgeEffect.style = .soft
@@ -191,6 +186,7 @@
             scrubber.labelAt = { [weak self] fraction in self?.scrubberLabel(at: fraction) ?? "" }
             scrubber.onScrub = { [weak self] fraction in self?.scroll(toFraction: fraction) }
             scrubber.onStep = { [weak self] delta in self?.scrollToYear(delta: delta) }
+            scrubber.onEnd = { [weak self] in self?.applyHeldUpdate() }
             view.addSubview(scrubber)
 
             let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
@@ -198,10 +194,16 @@
             pinchRecognizer = pinch
             rangeSelector = GridRangeSelector(host: self)
             peek = GridPeekPresenter(host: self)
-            offsetObservation = collectionView.observe(\.contentOffset, options: []) { [weak self] _, _ in
-                // UIKit changes the offset on the main thread.
-                MainActor.assumeIsolated { self?.contentOffsetChanged() }
-            }
+            scrollObservations = [
+                collectionView.observe(\.contentOffset, options: []) { [weak self] _, _ in
+                    // UIKit changes the offset on the main thread.
+                    MainActor.assumeIsolated { self?.contentOffsetChanged() }
+                },
+                // Photos laid out later than they came (a batch update, a first layout): the bottom moved.
+                collectionView.observe(\.contentSize, options: []) { [weak self] _, _ in
+                    MainActor.assumeIsolated { self?.followBottom() }
+                },
+            ]
 
             // Header heights are absolute and follow the text size.
             registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (controller: PhotoGridController, _: UITraitCollection) in
@@ -215,16 +217,6 @@
                 controller.refreshVisibleTiles()
             }
             updateRefreshControl()
-        }
-
-        // MARK: Header (the Library's memories)
-
-        /// Told to the header's views: the stories play only while the header is on screen.
-        let headerVisibility = GridHeaderVisibility()
-
-        override func preferredContentSizeDidChange(forChildContentContainer container: any UIContentContainer) {
-            super.preferredContentSizeDidChange(forChildContentContainer: container)
-            updateGridHeaderHeight()
         }
 
         // MARK: Pull to refresh
@@ -314,11 +306,9 @@
             core.resizePinsBottom = false
             if sideChanged { refreshVisibleTiles() }
             core.noteLayout(width: gridWidth)
-            if headerHost != nil { updateGridHeaderHeight() }
             layoutScrubber()
-            reportAtBottomIfNeeded()
             layoutDatePill()
-            placeAtBottomIfNeeded()
+            followBottom()
         }
 
         // MARK: Keyboard

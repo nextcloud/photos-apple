@@ -172,9 +172,14 @@ struct EmptyMyPhotos {
     }
 
     static func missingMessage(_ missing: [String]) -> String {
-        String(
-            localized: "\(missing.formatted(.list(type: .and))) is not on your Nextcloud any more. It was renamed, moved or deleted.",
-            bundle: .module, comment: "My Photos: its folder is gone from the server. The placeholder is one or more folders.")
+        let folders: String = missing.formatted(.list(type: .and))
+        return missing.count == 1
+            ? String(
+                localized: "\(folders) is not on your Nextcloud any more. It was renamed, moved or deleted.", bundle: .module,
+                comment: "My Photos: its folder is gone from the server. The placeholder is the folder.")
+            : String(
+                localized: "\(folders) are not on your Nextcloud any more. They were renamed, moved or deleted.", bundle: .module,
+                comment: "My Photos: its folders are gone from the server. The placeholder is the list of folders.")
     }
 }
 
