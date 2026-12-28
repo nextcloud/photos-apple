@@ -460,7 +460,7 @@ Requires: `photosDAV`. Wire formats: `photos-server-api.md` §6, §7; extended p
 - **SH-5** Comments on own and shared albums when `albumComments` (comments DAV `/remote.php/dav/comments/photos_album/<albumId>`): list, post, delete own; not for public links.
 - **SH-6** **Public album viewer**: open a public link (pasted, from the share sheet, or deep link) anonymously via `/remote.php/dav/photospublic/<token>` with `Authorization: Basic base64("<token>:")`, previews via `publicPreview`; read-only grid, viewer, slideshow, download/export. Does not need an account.
 - **SH-7** **Share via Nextcloud** (photo or folder): Nextcloud's own sharing through the OCS Files Sharing API (`/ocs/v2.php/apps/files_sharing/api/v1/shares`, recipients from `…/sharees`), on every server without a Photos change. Recipients: users, groups, users and groups on other servers (federation), email addresses, Teams, Talk conversations (when the `spreed` capability is there); what is offered follows `capabilities.files_sharing`. Public links with password, expiry date (enforced limits respected), permissions (folders: view, view and upload, file drop), hide download, label and note. Existing shares are listed and can be changed or removed. Albums keep SH-1/SH-2: the Photos server shares albums only with users, groups and one public link; the album sharing sheet says that other servers, email and Talk work for photos and folders, not for albums (that would need a server change). All links are shown and copied through one view (`SharedLinkView`, warns for http). Several photos at once: one share per photo and recipient (Nextcloud shares one file per share), email recipients left out (one email per photo); a public link to several photos is an album with a link (SH-4).
-- **SH-8** **Partner sharing**: Settings › Sharing & family (Mac: Sharing) › Partner sharing lists folders shared with the user (received user/group shares); turning one on indexes it with the timeline folders (only that folder is read, no rebuild) and its photos get a partner badge; "Hide partner photos" in the Library's filter menu (§19.2) and a switch hide or show them in the timeline. A quicker switch between "My Photos" and "All Photos" (issue #47) is being built in round 13; until it is there, the filter menu and Settings are the ways. "Share my photos with a partner…" opens SH-7 for the upload folder. Stored per account on the device; the server and the web app's timeline folders are not changed.
+- **SH-8** **Partner sharing**: Settings › Sharing & family (Mac: Sharing) › All Photos lists folders shared with the user (received user/group shares); turning one on, or "Include all folders shared with me", indexes it with the timeline folders (only that folder is read, no rebuild) and its photos get a partner badge. They are in the view "All Photos" of the Library and not in "My Photos" (§23, issue #47). "Share my photos with a partner…" opens SH-7 for the upload folder. Stored per account on the device; the server and the web app's timeline folders are not changed.
 - **SH-9** **Activity in shared albums**, without server changes: every listing of the albums (opening Albums, and after a sync at most every 15 minutes) is compared with the stored one; an album shared with the user, or an own album shared with people, that has more photos than before, and an album newly shared with the user, become an entry of a local activity list ("New in shared albums" row above the albums, list with "Mark all as seen"; opening the album marks it seen). Photos added in this app are not reported (the outbox raises the stored count first). Found by a background refresh while the app is not in front, it is also announced with a local notification (Settings › Shared albums, only if notifications are allowed; opens Shared albums). Instant push ("Anna added 12 photos") needs the server to send it (companion S5); the Photos server reports no adder either.
 
 ### 7.7 Search, filters and smart albums — M4 (basic filter bar in M1)
@@ -1163,7 +1163,8 @@ another frame, and it goes back. A spatial photo (HEIC with a stereo pair) broug
 
 ### 15.5 Feel and craft: zoom levels, haptics, no spinners, similar photos [feel]
 
-**Zoom levels (Library, all four filters).** Years › Months › Days › All Photos, as in Apple Photos.
+**Zoom levels (Library, all four filters).** Years › Months › Days › All, as in Apple Photos. (The last level was called
+"All Photos" until that became the name of a view of the Library, §23.)
 - *Ladder.* A pinch moves along one ladder (`LibraryZoomLadder`): years, months, days, then the grid from its densest
   step to its largest tiles. Days sits before the densest grid: it shows a few photos of each day, the grid all of them.
 - *Years and months* are cards with a key photo and the date over it (year: large title and count; month: month and
@@ -1182,11 +1183,11 @@ another frame, and it goes back. A spatial photo (HEIC with a stereo pair) broug
   each further factor of 3 is one more step (at most three), and the pinch's speed is carried on for 0.12 s (adding at most a factor of 1.42), so a
   quick pinch goes further (`LibraryZoomGesture`). The photo or card under the fingers stays under them: zooming into
   a month shows that month's days, out of the grid shows the day of the photo that was under the fingers. A pinch in
-  on the days goes to All Photos at the step the user had before (the default step when that was the densest one).
-- *Taps.* A year opens its months, a month its days, a day's photo All Photos at that photo, a day's date All Photos
+  on the days goes to All at the step the user had before (the default step when that was the densest one).
+- *Taps.* A year opens its months, a month its days, a day's photo All at that photo, a day's date All
   at the day.
-- *Back to the newest.* Tapping Library while the Library is shown, or All while All Photos is shown, scrolls to the
-  newest photos (from Years, Months or Days, Library goes to them in All Photos); Mac and iPad keyboards: Go › Newest
+- *Back to the newest.* Tapping Library while the Library is shown, or All while All is shown, scrolls to the
+  newest photos (from Years, Months or Days, Library goes to them in All); Mac and iPad keyboards: Go › Newest
   Photos ⌥⌘↓.
 - *Order.* Like the grid, the summary levels show their cards oldest first with the newest at the bottom and open at
   the newest ones; choosing a level from the grid while it is at its bottom opens that level at its newest cards too.
@@ -1197,9 +1198,8 @@ another frame, and it goes back. A spatial photo (HEIC with a stereo pair) broug
   imports bring the native tab bar and its accessory back while they run.
   iPad with a sidebar and Vision Pro: a compact capsule floating at the bottom
   (hidden while selecting), like the view picker of Apple Photos (issue #46): short labels keep it narrow over the
-  photos; the chosen level sits in a soft pill, VoiceOver and the UI tours still call the last level "All Photos". Mac: the
-  Years · Months · Days · All Photos picker in the toolbar, as in Photos for Mac; the zoom slider is for All Photos
-  only. ⌘+/⌘− (View menu) move along the same ladder; ⌘− at the densest step goes to the days. Trackpad pinch on the Mac
+  photos; the chosen level sits in a soft pill. Mac: the
+  Years · Months · Days · All picker in the toolbar, as in Photos for Mac. ⌘+/⌘− (View menu) move along the same ladder; ⌘− at the densest step goes to the days. Trackpad pinch on the Mac
   steps through the grid while the fingers move (one step per 0.22 of magnification), anchored on the photo under the
   pointer, and on to the days. The level is remembered on the device (`libraryZoomLevel`).
 - Transitions grow out of (or shrink into) the point the pinch started at; short cross-fades with Reduce Motion.
@@ -2376,7 +2376,7 @@ Pro the push is the system's `.crossFade`; on the Mac, whose stacks have no tran
 
 ### 17.5 Zoom levels that morph, typography [levels]
 
-**Zoom levels that morph (idea 13).** The Library's Years › Months › Days › All Photos (§15.5) no longer only
+**Zoom levels that morph (idea 13).** The Library's Years › Months › Days › All (§15.5) no longer only
 cross-fade: the photos shown on both levels travel and scale from where they were to where they are on the new level.
 - *What travels.* A year's key photo is also the key photo of the month and the day it was taken in (`KeyPhoto` picks
   the first best photo of a range), and a day's highlights are tiles of the grid, so photos are matched by their id:
@@ -2846,9 +2846,9 @@ Fewer buttons, the same reach: every removed button keeps its menu command, key 
    iPad, Vision Pro): it is in Search, not the Library's bar, and is the only way to the palette without a keyboard.
 2. **One filter menu** (`LibraryFilterMenu`, all platforms, the Library only): Show (All Items, Photos, Videos,
    Favorites), a "Ratings and Flags" submenu (today's culling filter with Auto-Advance and Delete Rejected…, with system
-   tags), "Hide partner photos" (with partner folders; it is the account’s setting, SH-8) and "Clear all filters". While a
+   tags) and "Clear all filters". Whose photos are shown is not a filter but the view at the title (§23). While a
    filter is on, the symbol is filled and the button carries the number of active filters (badge; VoiceOver "Filter, 2
-   active"), and chips under the title (`LibraryFilterChips`: "Favorites ✕", "Picks ✕", "Without partner photos ✕")
+   active"), and chips under the title (`LibraryFilterChips`: "Favorites ✕", "Picks ✕")
    clear one filter each: a row above the grid on the Mac, floating under the navigation bar elsewhere (a
    `safeAreaBar` did not draw them and a horizontal scroll view there crashed SwiftUI on iOS 27.2).
    `LibraryFilters` is the model (chips, count, clearing). *Decided:* no further filters — the grid query
@@ -2856,9 +2856,9 @@ Fewer buttons, the same reach: every removed button keeps its menu command, key 
    conditions, which is not "cheap", so they are left for later. Contract with §19.1: `TimelineScreen(initialKind:)`
    opens the Library with that kind set (Photos, Videos, Favorites from links and menus); `TimelineScreen(filter:)` still
    makes a timeline of its own.
-3. **One zoom control.** Years · Months · Days · All Photos stays (the Mac's toolbar, the floating picker elsewhere). The
+3. **One zoom control.** Years · Months · Days · All stays (the Mac's toolbar, the floating picker elsewhere). The
    Mac's zoom slider and its two step buttons are gone; ⌘+/⌘−, View ▸ Zoom In/Out and a pinch step the grid. *Decided:* no
-   slider in All Photos either — it duplicated ⌘+/⌘− and the pinch and took the most toolbar room.
+   slider in All either — it duplicated ⌘+/⌘− and the pinch and took the most toolbar room.
 4. **Upload when needed.** No upload button in the Library's toolbar. Mac: File ▸ Upload Photos… (now ⌘U, was ⇧⌘U),
    dropping files on the Library, File ▸ Import from iPhone or iPad. iPhone, iPad, Vision Pro: the account button's
    Upload submenu and the Collections tab's "+" (New album…, Upload) — from Photos, files, the camera or the scanner
@@ -3230,7 +3230,7 @@ keeps one tab per page, as Mac apps do (no search; the command palette finds the
 |---|---|---|
 | Accounts (the account shown, as the first row) | Accounts | accounts, log out, add; server version, Photos features, Server features, Sync now, sync state, certificate and logged-out state |
 | Library | General | timeline folders, upload folder, import from other services, Library display (memories, moments, square tiles, stacks), Appearance, Lock Screen album, Show Tips |
-| Sharing & family | Sharing | partner sharing, family library (whose photos come into the library, and the folder a family shares; terms in [GLOSSARY.md](GLOSSARY.md)) |
+| Sharing & family | Sharing | My Photos and All Photos (§23), partner sharing, family library (whose photos come into the library, and the folder a family shares; terms in [GLOSSARY.md](GLOSSARY.md)) |
 | Notifications | General | notifications, On this day, new photos in shared albums, Photo of the Day, weekly prompts |
 | Backup | Backup | the backup screen |
 | Storage & cache | Storage | preview cache, Cache performance, thumbnails of the whole library, smart offline, available offline |
@@ -4280,6 +4280,69 @@ Recipes of photos that are **gone for good** are removed (`EditLibrary.removeOrp
   meantime stays; then the recipe is dropped on the device, the edited tiles show the original (nothing to show).
 - *Decision*: no shorter path through Nextcloud's trash retention setting (not readable by the user): the trash bin
   check plus the 30 days cover `trashbin_retention_obligation` "auto" (30 days) and longer retention alike.
+
+## 23. My Photos and All Photos
+
+Issue #47. The Library has two views, one tap apart, and everything built from it follows: **My Photos**, what is the
+user's own, and **All Photos**, that and the shared folders they want in it. Switching changes a local query and nothing
+else: one index, one set of thumbnails and prepared tiles, no request, no sync.
+
+### 23.1 What belongs to a view
+
+| | My Photos | All Photos |
+|---|---|---|
+| Without set-up | everything indexed on the user's own storage (`nc:mount-type` empty), not in a folder shared with them | the whole index: the timeline folders (§5.4) |
+| With set-up | only the chosen personal folders with their subfolders; folders shared with the user further down only when chosen themselves | also the picked shared folders, or all of them |
+
+- *One rule* (`LibraryScopeFilter`), as SQL for the queries and as `contains(path:mountType:)` for one photo; tests hold
+  the two against each other on random paths. Paths are compared byte by byte as a range (`>= '/Ann/' AND < '/Ann0'`):
+  "/Ann" is neither "/Anna" nor "/ann", and `%`, `_` and `'` in names mean nothing.
+- *The top folder* as a personal folder stands for "everything on my own storage"; it is never a reason to read all files.
+- *Photos of this device* that are not backed up (§21.1) are in both views.
+- *Follow the view:* the grid with its filters and zoom levels, moments, On this day, memories, trips, recaps and the
+  year in review, Then and now, travel, the map, Places (the server's places are counted anew from the index), Favorites,
+  Photos, Videos, search with its suggestions, the Library's slideshow, the menu bar panel, Quick Actions.
+- *The same in both:* albums and shared albums, a search within an album, people, tags, folders, Shared with you, the
+  archive, Recently deleted, duplicates and clean up, Insights, backup, offline files, the background caches (they serve
+  both views), and Shortcuts, which work with the whole library.
+- Photos only known from albums (§7.7) are found by a search in All Photos, not in My Photos.
+
+### 23.2 The folders
+
+- *Personal folders* inside the timeline folders cost nothing. One outside of them is read into the index by itself when
+  it is chosen (that folder only) and kept by the normal sync (`SyncEngine.setPersonalFolders`, `extraScopes`); its photos
+  are in All Photos too. Nested folders are read once; a folder leaves the index when neither view wants it any more.
+- *"Include all folders shared with me"* (off by default) follows the received shares of people, groups and teams after
+  every sync: new ones come, ended ones leave the index. The folders picked one by one are kept apart and are what is left
+  when it is turned off. A list that cannot be read changes nothing.
+- A running sync is paused for a change of folders and goes on afterwards: otherwise its walk would take a new folder for
+  deleted photos.
+- *A chosen folder that is gone* (404 at a sync: renamed, moved, deleted) is remembered. Its photos leave the index; My
+  Photos says "Folder not found" with its name instead of just being empty, Settings marks it. It comes back by itself
+  when the folder does. A storage that is only away answers with an error, and its photos stay.
+- *Where it is kept:* the account's database, so it goes with the account and survives a new index. The personal folders
+  and the switch follow the user to their other devices (`library.personalFolders`, `library.includesAllShared` in
+  `settings.json`, §22.5); the picked shared folders and the view shown stay on the device.
+- *Coming from "Hide partner photos":* who had it on starts in My Photos. The filter and its chip are gone.
+
+### 23.3 In the app
+
+- *iPhone, iPad, Vision Pro:* the Library's title says the view and is the system's title menu: My Photos and All Photos
+  with a checkmark, and "Choose My Photos folder…". No button in the toolbar. *Mac*, whose window title is no menu: a
+  small menu beside the title, and View ▸ My Photos ⌥⌘1, All Photos ⌥⌘2 (the keys also work on the iPad). *Everywhere:*
+  "Show All Photos" / "Show My Photos" in Quick Actions (⌘K). From a place that is the same in both views, the menu and
+  Quick Actions go to the Library.
+- *Only where it means something:* while the views cannot differ (no personal folder, no shared folder, no photo of
+  another storage in the index) the title is "Library" and there is no menu.
+- Favorites, Photos and Videos as pages of their own say "My Photos" under their title while that view is shown.
+- *Settings › Sharing & family* (Mac: Sharing): the section **My Photos** ("Everything in my own storage", the folders,
+  Add folder…) and the section **All Photos** (the switch, below it every shared folder with a switch of its own).
+- *Switching* keeps the photo at the top, or the one closest in time when it is not in the other view; at the newest
+  photos the grid stays there. The grid shows the old view until the new one is ready, no skeleton.
+- *The first frame* after a launch already has the view the user left (`LibraryLaunchPrefetch.Key.scope`).
+- *Empty My Photos* says why (nothing on the own storage, nothing in the folders, folder gone) and offers "Show All
+  Photos" and "Choose folder…".
+- `LibraryScopeModel.didChange` tells what is outside the app's windows (widgets, the watch).
 
 ## 14. Prerequisites and open items (need Nextcloud GmbH)
 
