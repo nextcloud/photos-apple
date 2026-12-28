@@ -45,6 +45,7 @@ public enum PhotoDescriptions {
         guard !enabled, let services else { return }
         try? PhotoDescriptionStore(database: services.database).deleteAll()
         services.descriptions.invalidate()
+        services.images.cache.work.reset([.descriptions])
     }
 
     /// Describes the cached previews of `services` in small batches while the Library is on screen and the device

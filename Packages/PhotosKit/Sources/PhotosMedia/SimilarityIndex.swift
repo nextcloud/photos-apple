@@ -66,14 +66,14 @@ public struct SimilarityIndexer: Sendable {
     public func run(batchSize: Int = 32, pause: Duration = .zero, shouldContinue: @escaping @Sendable () -> Bool = { true }) async throws
         -> Int
     {
-        var cursor: FileID?
+        var walk = PreviewWalk<SimilarityStore.Candidate>(.similar, cache: cache, fileId: \.fileId) { try store.candidates(among: $0) }
+        defer { walk.finish() }
         var indexed = 0
         var failures = 0
         let sketchers = SketcherCache()
         while shouldContinue(), !Task.isCancelled, failures < 3 {
-            let batch = try store.candidates(limit: batchSize, before: cursor)
-            guard let last = batch.last else { break }
-            cursor = last.fileId
+            let batch = try walk.next(batchSize)
+            guard !batch.isEmpty else { break }
             var results: [(candidate: SimilarityStore.Candidate, analysis: SimilarityStore.Analysis)] = []
             for candidate in batch {
                 guard shouldContinue(), !Task.isCancelled, failures < 3 else { break }
@@ -81,7 +81,10 @@ public struct SimilarityIndexer: Sendable {
                 guard
                     let url = cache.cachedPreviewURL(
                         fileId: candidate.fileId, etag: candidate.etag, buckets: SimilarityAnalysis.buckets)
-                else { continue }
+                else {
+                    walk.done(candidate)
+                    continue
+                }
                 guard let image = ImageDecoding.decode(url: url, maxPixelSize: SimilarityAnalysis.decodeSize) else {
                     results.append((candidate, .failed))
                     continue
@@ -94,6 +97,7 @@ public struct SimilarityIndexer: Sendable {
                 }
             }
             try store.save(results)
+            for result in results { walk.done(result.candidate) }
             await index?.add(results)
             indexed += results.count
             // Rests only after real work: a batch of uncached photos costs a few file lookups.

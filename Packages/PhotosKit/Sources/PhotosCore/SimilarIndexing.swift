@@ -80,6 +80,8 @@ public enum SimilarIndexing {
         let indexer = SimilarityIndexer(database: services.database, cache: services.images.cache, index: services.similarity)
         // Starts after the screen has settled; then a batch whenever the conditions allow, with pauses between.
         try? await Task.sleep(for: .seconds(3))
+        // Finding the series reads every feature print: only after there is something new to compare or to choose from.
+        var analysedPreviews: Int?
         while !Task.isCancelled {
             let allowed = Conditions.current.allowsForegroundWork && isEnabled()
             if allowed {
@@ -95,12 +97,17 @@ public enum SimilarIndexing {
                 } onCancel: {
                     work.cancel()
                 }
+                if done > 0 { analysedPreviews = nil }
                 if done == 0 {
                     // Everything cached is compared: the best shots of the series found are analysed next (SPEC §21.4),
                     // then it looks again later, when more previews may have been loaded.
-                    await analyseBestShots(services, priority: .background) {
-                        let info = ProcessInfo.processInfo
-                        return !info.isLowPowerModeEnabled && info.thermalState.rawValue <= ProcessInfo.ThermalState.fair.rawValue
+                    let previews = services.images.cache.work.largePreviews
+                    if previews != analysedPreviews {
+                        await analyseBestShots(services, priority: .background) {
+                            let info = ProcessInfo.processInfo
+                            return !info.isLowPowerModeEnabled && info.thermalState.rawValue <= ProcessInfo.ThermalState.fair.rawValue
+                        }
+                        analysedPreviews = previews
                     }
                     try? await Task.sleep(for: .seconds(180))
                 }

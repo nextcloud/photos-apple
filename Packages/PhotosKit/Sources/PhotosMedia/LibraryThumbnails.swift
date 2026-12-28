@@ -47,6 +47,7 @@ extension PreviewCache {
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: url, options: .atomic)
+            work.note(fileId, bucket: bucket)
             return true
         } catch {
             return false

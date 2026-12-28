@@ -64,7 +64,7 @@ import Testing
         struct Unavailable: Error {}
         let indexer = PhotoDescriptionIndexer(database: database, cache: cache)
         #expect(try await indexer.run(describe: { _ in throw Unavailable() }) == 0)
-        #expect(try PhotoDescriptionStore(database: database).candidates(limit: 10).count == 3)
+        #expect(try PhotoDescriptionStore(database: database).candidates(among: Array(1...10)).count == 3)
     }
 
     /// Real Vision on the Mac: a plain picture is analysed without error (it shows nothing worth a sentence).

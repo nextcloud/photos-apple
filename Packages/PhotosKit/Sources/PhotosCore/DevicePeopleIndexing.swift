@@ -76,6 +76,7 @@ public enum DevicePeopleIndexing {
         schedule()
         guard !enabled, let services else { return }
         try? DeviceFaceStore(database: services.database).deleteAll()
+        services.images.cache.work.reset([.faces])
     }
 
     // MARK: Runs
@@ -86,6 +87,9 @@ public enum DevicePeopleIndexing {
         shouldContinue: @escaping @Sendable () -> Bool
     ) async -> Int {
         let api = services.api
+        // Photos that show a face wait for a preview large enough to compare it, which is asked for here.
+        let network = NetworkCost.shared.current
+        if !network.isExpensive && !network.isConstrained { services.images.cache.work.unpark(.faces) }
         let indexer = FaceIndexer(
             database: services.database, cache: services.images.cache,
             fetchPreview: { fileId, etag in

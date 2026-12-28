@@ -60,6 +60,9 @@ extension SessionModel {
         if !status.isWorking {
             refreshCertificateProblem()
         }
+        // The index was read anew (first sync, other timeline folders): what was worked out for its photos went with it, and
+        // their previews may be on the device already.
+        if case .initialSync = previous, status.logName != "initialSync" { services?.images.cache.work.reset() }
         // The server answered this account: queued changes that waited for the login or the certificate go on.
         if case .idle(.some) = status, previous?.isWorking == true, let outbox = services?.outbox {
             Task { await outbox.accessRestored() }

@@ -95,6 +95,7 @@ struct SearchAndActivitySettings: View {
             if !enabled, let services = session.services {
                 try? SimilarityStore(database: services.database).deleteAll()
                 try? BestShotStore(database: services.database).deleteAll()
+                services.images.cache.work.reset([.similar])
                 Task { await services.similarity.reset() }
             }
             loadSimilarProgress()
