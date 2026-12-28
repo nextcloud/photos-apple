@@ -55,11 +55,11 @@ extension SessionModel {
         return (try? await FamilyStore(database: services.database).photosTaken(in: prompt.week, excludedFolders: excludedFolders)) ?? []
     }
 
-    /// The prompt's album, if the user has one (an own album of that name).
+    /// The prompt's album, if the user has one (an own album of that name, in any language of the app).
     public func promptAlbum(_ prompt: WeeklyPrompt) -> Album? {
-        guard let services else { return nil }
+        guard let services, let albums = try? services.collections.albums(.own) else { return nil }
         let name = prompt.albumName
-        return (try? services.collections.albums(.own))?.first { $0.name == name }
+        return albums.first { $0.name == name } ?? albums.first { prompt.isAlbum(named: $0.name) }
     }
 
     /// The prompt with its album and how many of the week's photos are in it.
