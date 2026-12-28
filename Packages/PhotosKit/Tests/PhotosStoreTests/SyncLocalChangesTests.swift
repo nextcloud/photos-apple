@@ -43,7 +43,11 @@ import Testing
         server.gate.withLock { gate in
             gate = { request in
                 guard case .byIds(let ids) = request.kind, ids.contains(1) else { return }
-                guard ran.withLock({ ran in defer { ran = true }; return !ran }) else { return }
+                guard
+                    ran.withLock({ ran in
+                        defer { ran = true }; return !ran
+                    })
+                else { return }
                 await change()
             }
         }

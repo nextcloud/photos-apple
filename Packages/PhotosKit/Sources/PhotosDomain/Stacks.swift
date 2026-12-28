@@ -210,7 +210,9 @@ public enum Duplicates {
         let file = (normalized as NSString).pathExtension
         var stem = file.isEmpty ? normalized : String(normalized.dropLast(file.count + 1))
         var isOriginal = true
-        while let suffix = stem.firstMatch(of: /(?:\ ?\((?:(?:copy|kopie|copie|copia)\ ?)?\d*\)|[\ _-]+(?:copy|kopie|copie|copia)(?:\ \d+)?)$/),
+        // " (2)", "(copy 2)", or " copy 2", "- Kopie".
+        let copyMark = /(?:\ ?\((?:(?:copy|kopie|copie|copia)\ ?)?\d*\)|[\ _-]+(?:copy|kopie|copie|copia)(?:\ \d+)?)$/
+        while let suffix = stem.firstMatch(of: copyMark),
             suffix.range.lowerBound > stem.startIndex
         {
             stem = String(stem[..<suffix.range.lowerBound])

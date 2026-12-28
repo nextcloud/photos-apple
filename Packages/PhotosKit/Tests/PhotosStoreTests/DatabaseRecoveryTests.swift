@@ -35,13 +35,19 @@ import Testing
             }
             for n in 0..<ledger {
                 try db.execute(
-                    sql: "INSERT INTO backupAsset(localIdentifier, resourceKind, state, serverPath, updatedAt) VALUES (?, 'photo', 'done', ?, 0)",
+                    sql: """
+                        INSERT INTO backupAsset(localIdentifier, resourceKind, state, serverPath, updatedAt)
+                        VALUES (?, 'photo', 'done', ?, 0)
+                        """,
                     arguments: ["asset-\(n)", "/Photos/\(String(repeating: "x", count: 200))/\(n).jpg"])
             }
             try db.execute(sql: "INSERT INTO offlinePin(id, title, createdAt) VALUES ('file:1', 'One', 0)")
             try db.execute(sql: "INSERT INTO offlineFile(fileId, etag, localPath, bytes, downloadedAt) VALUES (1, 'e', 'p', 1, 0)")
             try db.execute(
-                sql: "INSERT INTO smartOfflineFile(fileId, etag, quality, localPath, bytes, keptAt, reason) VALUES (1, 'e', 'q', 'p', 1, 0, 'r')")
+                sql: """
+                    INSERT INTO smartOfflineFile(fileId, etag, quality, localPath, bytes, keptAt, reason)
+                    VALUES (1, 'e', 'q', 'p', 1, 0, 'r')
+                    """)
             try db.execute(sql: "INSERT INTO smartAlbum(id, name, filters, isLocal) VALUES ('s', 'Smart', '{}', 1)")
             try db.execute(sql: "INSERT INTO familyDecision(fileId, decision, decidedAt) VALUES (1, 'moved', 0)")
             try db.execute(sql: "INSERT INTO deviceMirror(fileId, etag, localIdentifier) VALUES (1, 'e', 'l')")

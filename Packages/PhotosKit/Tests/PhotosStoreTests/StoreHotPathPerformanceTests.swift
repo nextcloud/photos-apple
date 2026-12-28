@@ -54,7 +54,10 @@ struct StoreHotPathPerformanceTests {
             try await database.writer.write { db in
                 for id in start..<min(start + 5000, count) {
                     try db.execute(
-                        sql: "INSERT INTO similarity(fileId, etag, print, sketch, quality, isUtility, indexedAt) VALUES (?, 'e', ?, ?, 0.5, 0, 1)",
+                        sql: """
+                            INSERT INTO similarity(fileId, etag, print, sketch, quality, isUtility, indexedAt)
+                            VALUES (?, 'e', ?, ?, 0.5, 0, 1)
+                            """,
                         arguments: [id + 1, print, sketch])
                 }
             }

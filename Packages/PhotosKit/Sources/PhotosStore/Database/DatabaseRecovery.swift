@@ -96,7 +96,8 @@ public enum DatabaseRecovery {
     }
 
     static func rebuild(_ url: URL, now: Date, open: (URL) throws -> AccountDatabase) throws -> Outcome {
-        let stamp = now.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false).dateSeparator(.omitted).timeSeparator(.omitted))
+        let stamp = now.formatted(
+            .iso8601.year().month().day().time(includingFractionalSeconds: false).dateSeparator(.omitted).timeSeparator(.omitted))
         var aside = url.deletingLastPathComponent().appending(path: "library-damaged-\(stamp).sqlite")
         var attempt = 2
         while FileManager.default.fileExists(atPath: aside.path(percentEncoded: false)) {
@@ -209,7 +210,8 @@ public enum DatabaseRecovery {
         }
         try? source.read { db in
             let cursor = try Row.fetchCursor(
-                db, sql: "SELECT rowid AS salvageRowID, * FROM \(table) WHERE rowid > ? ORDER BY rowid DESC", arguments: [last ?? Int64.min])
+                db, sql: "SELECT rowid AS salvageRowID, * FROM \(table) WHERE rowid > ? ORDER BY rowid DESC", arguments: [last ?? Int64.min]
+            )
             while let row = try cursor.next() { rows.append(row.copy()) }
         }
         return (rows, false)

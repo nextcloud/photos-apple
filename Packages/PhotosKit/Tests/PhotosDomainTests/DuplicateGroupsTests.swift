@@ -72,8 +72,8 @@ import Testing
     }
 
     @Test(arguments: [
-        "IMG_1 (1).jpg", "IMG_1 (12).JPG", "img_1 copy.jpeg", "IMG_1 copy 2.jpg", "IMG_1 - Kopie.jpg", "IMG_1 - Copy (2).jpg", "IMG_1(1).jpg",
-        "IMG_1 (copy 3).jpg", "IMG_1_copy.jpg", "IMG_1.jpg",
+        "IMG_1 (1).jpg", "IMG_1 (12).JPG", "img_1 copy.jpeg", "IMG_1 copy 2.jpg", "IMG_1 - Kopie.jpg", "IMG_1 - Copy (2).jpg",
+        "IMG_1(1).jpg", "IMG_1 (copy 3).jpg", "IMG_1_copy.jpg", "IMG_1.jpg",
     ])
     func namesOfCopies(_ name: String) {
         #expect(Duplicates.isCopyName("IMG_1.JPG", name), "\(name)")

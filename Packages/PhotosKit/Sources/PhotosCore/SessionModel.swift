@@ -107,7 +107,7 @@ public final class SessionModel {
             if rebuildsDatabase { rebuiltDatabase = try DatabaseRecovery.rebuild(file) }
             do {
                 services = try open()
-            } catch where DatabaseProblem(error) == .damaged && !rebuildsDatabase {
+            } catch  where DatabaseProblem(error) == .damaged && !rebuildsDatabase {
                 logger.error("the account's database is damaged: \(error.localizedDescription, privacy: .public)")
                 rebuiltDatabase = try DatabaseRecovery.rebuild(file)
                 services = try open()

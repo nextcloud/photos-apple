@@ -27,7 +27,8 @@ extension DatabaseProblem {
             String(
                 localized:
                     "The library on this device could not be read. If trying again doesn’t help, rebuild it: it is loaded from the server again. Changes that were not uploaded yet and the record of backed up photos are kept as far as possible. Your photos on the server are not affected.",
-                bundle: .module, comment: "Why the library cannot be opened: its database is damaged. The buttons are Try Again and Rebuild Library.")
+                bundle: .module,
+                comment: "Why the library cannot be opened: its database is damaged. The buttons are Try Again and Rebuild Library.")
         }
     }
 
