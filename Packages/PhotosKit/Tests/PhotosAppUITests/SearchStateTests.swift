@@ -114,6 +114,16 @@ import Testing
         #expect(SearchLanding.sections(vocabulary: SearchSuggestions.Vocabulary(), labels: [], peopleAsChips: true).isEmpty)
     }
 
+    /// The most photographed places, not the first of the alphabet, and no one hidden on this device.
+    @Test func offersTopPlacesAndNoHiddenPeople() {
+        let vocabulary = SearchSuggestions.Vocabulary(places: ["Aachen", "Berlin", "Lisbon"], people: ["Ada", "Ben"])
+        let offered = SearchLanding.offered(vocabulary, topPlaces: ["Lisbon", "Berlin"], hiddenPeople: ["Ada"])
+        #expect(offered.places == ["Lisbon", "Berlin"])
+        #expect(offered.people == ["Ben"])
+        // Places known only from albums still show when no photo has one.
+        #expect(SearchLanding.offered(vocabulary, topPlaces: [], hiddenPeople: []).places == vocabulary.places)
+    }
+
     @Test func quickFiltersAndEmptyLanding() {
         let quick: [SearchFilter] = [.favorites, .videos]
         #expect(SearchLanding.quick.map { $0.filter } == quick)
@@ -138,6 +148,8 @@ import Testing
         // Unnamed clusters stay off the start screen; more photos first, then by name.
         #expect(SearchLanding.people(people).map { $0.name } == ["Ada", "Ben", "Cyd"])
         #expect(SearchLanding.people(people, limit: 1).map { $0.name } == ["Ada"])
+        // People hidden on this device are not offered, as portraits or as chips.
+        #expect(SearchLanding.people(people, hidden: ["Ada"]).map { $0.name } == ["Ben", "Cyd"])
         let albums = [Album(kind: .own, name: "Trip"), Album(kind: .shared, name: "Sea", title: "Sea")]
         #expect(SearchLanding.albums(albums).map { $0.id } == ["own:Trip", "shared:Sea"])
         #expect(SearchLanding.albums(albums, limit: 1).map { $0.id } == ["own:Trip"])

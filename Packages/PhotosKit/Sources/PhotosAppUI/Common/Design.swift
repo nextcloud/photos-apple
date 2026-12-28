@@ -650,11 +650,16 @@ struct CaptionPlate<Content: View>: View {
     }
 }
 
-/// A small round badge on a card's picture (shared, smart album): glass, or a solid circle with Reduce Transparency.
+/// A small round badge on a card's picture (shared, smart album): glass, or a solid circle with Reduce Transparency. Its
+/// circle has a fixed size, so its symbol stops growing before it would stick out.
 struct GlassCircle: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
+        badge(content.dynamicTypeSize(...DynamicTypeSize.xxLarge))
+    }
+
+    @ViewBuilder func badge(_ content: some View) -> some View {
         if reduceTransparency {
             content.background(.background, in: .circle)
         } else {

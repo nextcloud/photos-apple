@@ -128,7 +128,7 @@ struct AlbumsScreen: View {
                         Button(String(localized: "New album", bundle: .module), systemImage: "rectangle.stack.badge.plus") {
                             creating = true
                         }
-                        Button(String(localized: "New Smart Album", bundle: .module), systemImage: "wand.and.stars") {
+                        Button(String(localized: "New smart album", bundle: .module), systemImage: "wand.and.stars") {
                             creatingSmartAlbum = true
                         }
                     } label: {
@@ -240,7 +240,8 @@ struct AlbumCard: View {
                         .accessibilityHidden(true)
                 }
             }
-            if !drawsTitleOnCover {
+            // At the accessibility sizes the lines below carry the title too: the one on the photo does not grow.
+            if !drawsTitleOnCover || dynamicTypeSize.isAccessibilitySize {
                 Text(album.title)
                     .cardTitleStyle()
                     .foregroundStyle(.primary)

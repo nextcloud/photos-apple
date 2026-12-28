@@ -97,6 +97,10 @@ struct EditorView: View {
     @State private var userPresets: [EditPreset] = []
     /// Small previews of the photo with each preset, by preset id (made off the main thread when the tool opens).
     @State private var presetThumbnails: [String: CGImage] = [:]
+    #if os(iOS)
+        /// The iPhone's narrow navigation bar has no room for the title.
+        @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
     /// Small previews of the photo with each filter (made the same way when the Filters tool opens).
     @State private var filterThumbnails: [PhotoEdits.Filter: CGImage] = [:]
     @State private var namingPreset = false
@@ -187,7 +191,7 @@ struct EditorView: View {
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
                 // Cancel, undo, redo, More and Done leave no room for a title on the iPhone: the system cut it to "E…".
-                .toolbar(removing: .title)
+                .toolbar(removing: sizeClass == .compact ? .title : nil)
             #endif
             .toolbar { toolbar }
             .overlay {

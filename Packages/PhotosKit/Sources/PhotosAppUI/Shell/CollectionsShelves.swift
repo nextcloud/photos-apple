@@ -143,7 +143,9 @@ enum CollectionsOverview {
         static func people(session: SessionModel) async -> [Person]? {
             guard let directory = session.peopleDirectory else { return nil }
             guard let all = try? await directory.people() else { return nil }
-            return CollectionsOverview.shelfPeople(all)
+            // As the People screen: the ones hidden on this device stay out.
+            let hidden = session.hiddenPeopleFile.map { HiddenPeople.load(from: $0).names } ?? []
+            return CollectionsOverview.shelfPeople(all.filter { !hidden.contains($0.name) })
         }
 
         static func mapSummary(_ library: LibraryStore) async -> MapSummary? {

@@ -118,10 +118,21 @@ struct SearchLanding {
         return sections
     }
 
-    /// Named people for the portraits row: the ones with more photos first.
-    static func people(_ people: [Person], limit: Int = 20) -> [Person] {
+    /// What the library knows, as the start screen offers it: the places with the most photos instead of the first of the
+    /// alphabet, and no one the user hid on this device (typing their name still finds them).
+    static func offered(
+        _ vocabulary: SearchSuggestions.Vocabulary, topPlaces: [String], hiddenPeople: Set<String>
+    ) -> SearchSuggestions.Vocabulary {
+        var offered = vocabulary
+        if !topPlaces.isEmpty { offered.places = topPlaces }
+        offered.people.removeAll { hiddenPeople.contains($0) }
+        return offered
+    }
+
+    /// Named people for the portraits row, without the ones hidden on this device: the ones with more photos first.
+    static func people(_ people: [Person], hidden: Set<String> = [], limit: Int = 20) -> [Person] {
         Array(
-            people.filter { !$0.isUnnamed && !$0.name.isEmpty }.sorted {
+            people.filter { !$0.isUnnamed && !$0.name.isEmpty && !hidden.contains($0.name) }.sorted {
                 $0.itemCount != $1.itemCount
                     ? $0.itemCount > $1.itemCount
                     : $0.name.localizedStandardCompare($1.name) == .orderedAscending
@@ -192,10 +203,10 @@ struct SearchLandingView: View {
                     .accessibilityLabel(Text("Clear recent searches", bundle: .module))
             }
             VStack(spacing: 0) {
-                let entries = recents.entries
-                ForEach(Array(entries.enumerated()), id: \.offset) { index, search in
-                    if index > 0 {
-                        Divider().padding(.leading, 36)
+                let entries: [[SearchFilter]] = recents.entries
+                ForEach(entries, id: \.self) { (search: [SearchFilter]) in
+                    if search != entries.first {
+                        Divider().padding(.leading, 32)
                     }
                     recentRow(search)
                 }
@@ -251,7 +262,7 @@ struct SearchLandingView: View {
                 String(
                     localized: "Find", bundle: .module,
                     comment: "Search start screen: heading of the quick filters Favorites and Videos."))
-            HStack(spacing: 10) {
+            FlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(SearchLanding.quick) { chip in
                     chipButton(chip)
                 }
@@ -299,7 +310,6 @@ struct SearchLandingView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(albumLabel(album))
     }
 
@@ -353,7 +363,6 @@ struct SearchLandingView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             AccessibilityText.collection(
                 title: person.name, kind: String(localized: "person", bundle: .module), detail: AccessibilityText.photos(person.itemCount)))
