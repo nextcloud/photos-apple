@@ -246,6 +246,28 @@ import Testing
 
     func albumFiles() throws -> [FileID] { try collections.albumItems(albumId: album.id).map(\.fileId) }
 
+    /// A photo the server always fails on (500) must not hold back the changes to the others.
+    @Test func aServerErrorForOneFileHoldsBackOnlyThatFile() async throws {
+        let outbox = outbox(concurrency: 1)
+        server.statusOverride.withLock { $0 = { $0.path.hasSuffix("/1.jpg") ? 500 : nil } }
+        try await outbox.enqueue((FileID(1)...8).map { .favorite(fileId: $0, path: "/Photos/\($0).jpg", value: true) })
+        await outbox.waitUntilIdle()
+        #expect(try await outbox.pendingCount() == 1)
+        for id in FileID(2)...8 { #expect(server.file(id)?.favorite == true) }
+        #expect(server.file(1)?.favorite != true)
+        #expect(try await outbox.nextRetryDate() != nil)
+    }
+
+    /// Several files in a row: the server is in trouble, and is not asked about hundreds more.
+    @Test func serverErrorsForSeveralFilesPauseTheQueue() async throws {
+        let outbox = outbox(concurrency: 1)
+        server.statusOverride.withLock { $0 = { _ in 500 } }
+        try await outbox.enqueue((FileID(1)...8).map { .favorite(fileId: $0, path: "/Photos/\($0).jpg", value: true) })
+        await outbox.waitUntilIdle()
+        #expect(server.requests(.proppatch).count == Outbox.maxServerFailures)
+        #expect(try await outbox.pendingCount() == 8)
+    }
+
     // MARK: Bulk actions
 
     @Test func independentOperationsRunSideBySide() async throws {
