@@ -422,7 +422,7 @@ private struct KeeperRow: View {
             Gauge(value: rate.rate) {
                 EmptyView()
             } currentValueLabel: {
-                Text(rate.rate, format: .percent.precision(.fractionLength(0))).fontDesign(.rounded)
+                Text(rate.rate, format: .percent.precision(.fractionLength(0)))
             }
             .gaugeStyle(.accessoryCircularCapacity)
             .tint(Design.accent)

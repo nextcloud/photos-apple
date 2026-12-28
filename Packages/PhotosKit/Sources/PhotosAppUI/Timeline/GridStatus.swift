@@ -20,7 +20,7 @@ enum GridBanner: Equatable {
     case loading(Int)
 
     /// - Parameter hasItems: the grid shows photos. Without any, the screen's empty state says what is wrong
-    ///   ("Signed out", the sync error) and a banner would say it twice.
+    ///   ("Logged out", the sync error) and a banner would say it twice.
     static func resolve(
         isSignedOut: Bool, certificateHost: String?, failedChanges: Int, status: SyncStatus, hasItems: Bool
     ) -> GridBanner? {
@@ -74,7 +74,7 @@ struct GridStatusBanner: View {
             switch banner {
             case .signedOut:
                 bar(
-                    String(localized: "Signed out – showing saved photos", bundle: .module),
+                    String(localized: "Logged out – showing saved photos", bundle: .module),
                     systemImage: "person.crop.circle.badge.exclamationmark"
                 ) {
                     Button(String(localized: "Log in again", bundle: .module)) { relogin = true }
@@ -163,7 +163,7 @@ enum ChangeNoticeText {
         let count = notice.change.count
         if notice.isReverted {
             if notice.failures > 0 {
-                return String(localized: "\(notice.failures) items couldn't be restored from the trash bin.", bundle: .module)
+                return String(localized: "\(notice.failures) items couldn't be restored from Recently deleted.", bundle: .module)
             }
             switch notice.change.kind {
             case .delete: return String(localized: "Restored \(count) items", bundle: .module)
@@ -178,7 +178,7 @@ enum ChangeNoticeText {
         case .removeFromAlbum: return String(localized: "Removed \(count) items from the album", bundle: .module)
         case .delete:
             return trashbin
-                ? String(localized: "Moved \(count) items to the trash bin", bundle: .module)
+                ? String(localized: "Moved \(count) items to Recently deleted", bundle: .module)
                 : String(localized: "Deleted \(count) items", bundle: .module)
         case .addToAlbum, .edit, .rotate, .revertEdit:
             return ChangeWording.title(notice.change)

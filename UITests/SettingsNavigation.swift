@@ -38,7 +38,7 @@ extension XCUIApplication {
             buttons["settings-done"].firstMatch.waitForExistence(timeout: 10), "Settings did not open", file: file, line: line)
     }
 
-    /// Opens a page of Settings (SPEC §20.4): `accounts`, `library`, `notifications`, `backup`, `storage`, `privacy`,
+    /// Opens a page of Settings (SPEC §20.4): `accounts`, `library`, `sharing`, `notifications`, `backup`, `storage`, `privacy`,
     /// `advanced` or `about`.
     @MainActor func openSettings(page: String, file: StaticString = #filePath, line: UInt = #line) {
         openSettings(file: file, line: line)

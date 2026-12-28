@@ -96,9 +96,9 @@ public enum NetworkError: Error, Sendable, Equatable, LocalizedError {
             String(localized: "\(host) requires a client certificate.", bundle: .module)
         case .redirected(let address):
             String(
-                localized: "The server redirects to another address (\(address)). Sign in with that address if it is your server.",
+                localized: "The server redirects to another address (\(address)). Log in with that address if it is your server.",
                 bundle: .module, comment: "Error; the placeholder is a server address such as https://cloud.example.com")
-        case .unauthorized: String(localized: "Your login is no longer valid. Please sign in again.", bundle: .module)
+        case .unauthorized: String(localized: "Your login is no longer valid. Please log in again.", bundle: .module)
         case .forbidden(let message): message ?? String(localized: "You don't have permission to do this.", bundle: .module)
         case .notFound: String(localized: "The item no longer exists on the server.", bundle: .module)
         case .conflict: String(localized: "The item already exists or its folder is missing.", bundle: .module)

@@ -144,7 +144,7 @@ private struct FreeUpHeadline: View {
     var body: some View {
         VStack(spacing: 4) {
             Text(Formatters.bytes(bytes))
-                .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                .font(.system(.largeTitle, weight: .bold))
                 .contentTransition(reduceMotion ? .identity : .numericText())
                 .animation(reduceMotion ? nil : .snappy, value: bytes)
             Text(FreeUpWording.headline(count: count))

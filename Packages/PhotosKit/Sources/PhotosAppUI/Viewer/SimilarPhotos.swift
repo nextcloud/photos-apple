@@ -255,7 +255,7 @@ struct SimilarPhotosScreen: View {
             Button(String(localized: "Delete", bundle: .module), role: .destructive) { keepBest(result) }
         } message: {
             Text(
-                "The best shot is kept. The others are moved to the trash bin of your Nextcloud, where they can be restored.",
+                "The best shot is kept. The others are moved to Recently deleted, where they can be restored.",
                 bundle: .module)
         }
     }

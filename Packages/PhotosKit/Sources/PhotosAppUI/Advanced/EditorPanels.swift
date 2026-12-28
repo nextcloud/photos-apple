@@ -478,3 +478,57 @@ struct PresetsPanel: View {
         EditPreset.BuiltIn.allCases.map(\.preset) + user
     }
 }
+
+// MARK: - Filters
+
+/// The Filters tool: each filter as a small preview of this photo with its name below (like the Presets tool); the
+/// chosen filter has an accent ring. Tapping one applies it.
+struct FiltersPanel: View {
+    let filters: [PhotoEdits.Filter]
+    let title: (PhotoEdits.Filter) -> String
+    /// A small rendition of the photo with the filter applied.
+    let thumbnail: (PhotoEdits.Filter) -> CGImage?
+    let selected: PhotoEdits.Filter
+    let apply: (PhotoEdits.Filter) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 10) {
+                ForEach(filters, id: \.self) { filter in
+                    Button {
+                        apply(filter)
+                    } label: {
+                        VStack(spacing: 4) {
+                            Group {
+                                if let image = thumbnail(filter) {
+                                    Image(decorative: image, scale: 1).resizable().scaledToFill()
+                                } else {
+                                    Color.secondary.opacity(0.2)
+                                }
+                            }
+                            .frame(width: 72, height: 72)
+                            .clipShape(.rect(cornerRadius: 8))
+                            .overlay {
+                                if selected == filter {
+                                    RoundedRectangle(cornerRadius: 8)
+                                        .strokeBorder(Color.accentColor, lineWidth: 2.5)
+                                }
+                            }
+                            Text(title(filter))
+                                .font(.caption)
+                                .fontWeight(selected == filter ? .semibold : .regular)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.center)
+                                .frame(width: 80)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(title(filter))
+                    .accessibilityAddTraits(selected == filter ? [.isButton, .isSelected] : .isButton)
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 4)
+        }
+    }
+}

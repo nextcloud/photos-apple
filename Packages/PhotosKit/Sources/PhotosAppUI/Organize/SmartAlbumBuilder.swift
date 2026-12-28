@@ -54,7 +54,7 @@ struct SmartAlbumBuilder: View {
             .formStyle(.grouped)
             .navigationTitle(
                 album == nil
-                    ? String(localized: "New Smart Album", bundle: .module) : String(localized: "Edit Smart Album", bundle: .module)
+                    ? String(localized: "New smart album", bundle: .module) : String(localized: "Edit smart album", bundle: .module)
             )
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)

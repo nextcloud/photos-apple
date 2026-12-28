@@ -62,13 +62,13 @@ enum WatchTogetherText {
         if audience.blind == 1 {
             return String(
                 localized:
-                    "Someone can't see these photos. Share the album with them on Nextcloud, or ask them to sign in to it.",
+                    "Someone can't see these photos. Share the album with them on Nextcloud, or ask them to log in to it.",
                 bundle: .module, comment: "SharePlay banner: one participant sees none of the photos.")
         }
         if audience.blind > 1 {
             return String(
                 localized:
-                    "\(audience.blind) people can't see these photos. Share the album with them on Nextcloud, or ask them to sign in to it.",
+                    "\(audience.blind) people can't see these photos. Share the album with them on Nextcloud, or ask them to log in to it.",
                 bundle: .module, comment: "SharePlay banner: some participants see none of the photos. The argument is a number.")
         }
         if audience.partial == 1 {
@@ -163,9 +163,9 @@ struct WatchTogetherProblemView: View {
                         comment: "SharePlay: the film is on a Nextcloud where the user has another account. Arguments: server, user name.")
                 } else {
                     Text(
-                        "This film is on \(film.serverName), and you're not signed in to it in Nextcloud Photos. Sign in with an account the photos are shared with, then join again.",
+                        "This film is on \(film.serverName), and you're not logged in to it in Nextcloud Photos. Log in with an account the photos are shared with, then join again.",
                         bundle: .module,
-                        comment: "SharePlay: the film is on a Nextcloud the user is not signed in to. The argument is the server.")
+                        comment: "SharePlay: the film is on a Nextcloud the user is not logged in to. The argument is the server.")
                 }
             } actions: {
                 if let otherAccount {

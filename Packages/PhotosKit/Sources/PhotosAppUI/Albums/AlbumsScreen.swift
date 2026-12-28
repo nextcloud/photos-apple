@@ -52,7 +52,7 @@ struct AlbumsScreen: View {
             if kind == .own { SmartAlbumsStrip() }
             // The files and folders others share with the user: the other half of the Shared row.
             if kind == .shared { SharedWithYouLink() }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 160, maximum: 240), spacing: 16)], spacing: 20) {
+            LazyVGrid(columns: Design.cardColumns, spacing: 20) {
                 ForEach(sorted) { album in
                     // By value: the stack's path (MainView) knows which album is open.
                     NavigationLink(value: AppRoute.album(id: album.id)) {
@@ -128,7 +128,7 @@ struct AlbumsScreen: View {
                         Button(String(localized: "New album", bundle: .module), systemImage: "rectangle.stack.badge.plus") {
                             creating = true
                         }
-                        Button(String(localized: "New Smart Album", bundle: .module), systemImage: "wand.and.stars") {
+                        Button(String(localized: "New smart album", bundle: .module), systemImage: "wand.and.stars") {
                             creatingSmartAlbum = true
                         }
                     } label: {
@@ -205,22 +205,22 @@ struct SharedWithYouLink: View {
     }
 }
 
-/// Cover, title and count of an album: the title and count on a glass plate over the cover (SPEC §17.4), below it at
-/// the accessibility text sizes. An album without a cover photo shows a gradient made from its name.
+/// Cover, title and count of an album as in Photos (SPEC §17.4): the cover, the title in bold below it and the count
+/// (owner, place) in the secondary colour. An album without a cover photo shows a gradient made from its name.
 struct AlbumCard: View {
     let album: Album
     @Environment(SessionModel.self) private var session
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// A depth cover draws the title on the photo itself: the plate then only says the count.
-    var showsTitleOnPlate: Bool {
-        guard let services = session.services else { return true }
+    /// A depth cover draws the title on the photo itself: the lines under the cover then only say the count.
+    var drawsTitleOnCover: Bool {
+        guard let services = session.services else { return false }
         let looks = AlbumLookStore.store(for: services)
-        return !(looks.effect(for: album) == .depth && looks.coverFileId(for: album) != nil)
+        return looks.effect(for: album) == .depth && looks.coverFileId(for: album) != nil
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             // The gradient stays behind the cover: an album without photos, or whose cover has no preview, is not blank.
             ZStack {
                 AlbumGradientView(name: album.title)
@@ -230,19 +230,6 @@ struct AlbumCard: View {
             .scrollParallax()
             .aspectRatio(1, contentMode: .fit)
             .clipShape(.rect(cornerRadius: Design.coverCornerRadius))
-            .overlay(alignment: .bottom) {
-                if !dynamicTypeSize.isAccessibilitySize {
-                    CaptionPlate(cornerRadius: Design.coverCornerRadius - 3) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            if showsTitleOnPlate { Text(album.title).font(Typography.cardTitle).lineLimit(1) }
-                            // In the text colour, not the secondary one: the glass draws that too faint over light
-                            // photos (accessibility audit, SPEC §20.3); the smaller type sets it apart.
-                            Text(subtitle).font(Typography.cardSubtitle).lineLimit(1)
-                        }
-                    }
-                    .padding(6)
-                }
-            }
             .overlay(alignment: .topTrailing) {
                 if album.publicLink != nil || !album.collaborators.isEmpty {
                     Image(systemName: album.publicLink != nil ? "link" : "person.2.fill")
@@ -250,13 +237,20 @@ struct AlbumCard: View {
                         .frame(width: 26, height: 26)
                         .modifier(GlassCircle())
                         .padding(6)
+                        .accessibilityHidden(true)
                 }
             }
-            if dynamicTypeSize.isAccessibilitySize {
-                // Large text does not fit on the cover: below it, wrapped instead of cut off (SPEC §17.4, §17.5).
-                Text(album.title).cardTitleStyle()
-                Text(subtitle).font(Typography.cardSubtitle).foregroundStyle(.secondary).lineLimit(3)
+            // At the accessibility sizes the lines below carry the title too: the one on the photo does not grow.
+            if !drawsTitleOnCover || dynamicTypeSize.isAccessibilitySize {
+                Text(album.title)
+                    .cardTitleStyle()
+                    .foregroundStyle(.primary)
+                    .padding(.top, 2)
             }
+            Text(subtitle)
+                .font(Typography.cardSubtitle)
+                .foregroundStyle(.secondary)
+                .lineLimit(Typography.cardTitleLines(dynamicTypeSize))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)

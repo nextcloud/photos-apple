@@ -12,8 +12,10 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable, Identifiable
     case all
     /// Accounts, the server and the sync.
     case accounts
-    /// Timeline folders, upload folder, display, appearance, partner and family sharing (iPhone, iPad, Vision Pro).
+    /// Timeline folders, upload folder, display, appearance, Lock Screen album (iPhone, iPad, Vision Pro).
     case library
+    /// Partner sharing and the family library.
+    case sharing
     /// Notifications, photo of the day, weekly prompts (iPhone, iPad, Vision Pro).
     case notifications
     /// Library and Notifications together: the Mac's General tab.
@@ -33,12 +35,14 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable, Identifiable
     public var id: String { rawValue }
 
     /// The pages the first screen of Settings lists, in its groups (iPhone, iPad, Vision Pro).
-    static let listed: [[SettingsPage]] = [[.accounts], [.library, .notifications, .backup, .storage, .privacy], [.advanced, .about]]
+    static let listed: [[SettingsPage]] = [
+        [.accounts], [.library, .sharing, .notifications, .backup, .storage, .privacy], [.advanced, .about],
+    ]
 
     /// The pages of this platform, in order: what the first screen lists, or the Mac's tabs.
     static var shown: [SettingsPage] {
         #if os(macOS)
-            [.general, .accounts, .backup, .storage, .privacy, .desktop, .advanced, .about]
+            [.general, .accounts, .sharing, .backup, .storage, .privacy, .desktop, .advanced, .about]
         #else
             listed.flatMap { $0 }
         #endif
@@ -49,6 +53,12 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable, Identifiable
         case .all: String(localized: "Settings", bundle: .module)
         case .accounts: String(localized: "Accounts", bundle: .module)
         case .library: String(localized: "Library", bundle: .module)
+        case .sharing:
+            PlatformWording.title(
+                mac: LocalizedStringResource(
+                    "Sharing", bundle: .module, comment: "Settings tab (Mac): partner sharing and the family library."),
+                other: LocalizedStringResource(
+                    "Sharing & family", bundle: .module, comment: "Settings page: partner sharing and the family library."))
         case .notifications: String(localized: "Notifications", bundle: .module)
         case .general: String(localized: "General", bundle: .module)
         case .backup: String(localized: "Backup", bundle: .module)
@@ -74,6 +84,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable, Identifiable
         case .all, .general: "gearshape"
         case .accounts: "person.crop.circle"
         case .library: "photo.on.rectangle"
+        case .sharing: "person.2"
         case .notifications: "bell.badge"
         case .backup: "icloud.and.arrow.up"
         case .storage: "internaldrive"
@@ -135,8 +146,8 @@ struct SettingsIndex {
             entry(String(localized: "Stack copies of a photo", bundle: .module), .library, ["duplicates", "raw", "heic", "jpeg"]),
             entry(
                 String(localized: "Appearance", bundle: .module), .library, ["viewer background", "colors", "tint", "live photo covers"]),
-            entry(String(localized: "Partner sharing", bundle: .module), .library, ["partner", "share my photos"]),
-            entry(FamilyWording.title, .library, ["family", "shared library"]),
+            entry(String(localized: "Partner sharing", bundle: .module), .sharing, ["partner", "share my photos", "shared with you"]),
+            entry(FamilyWording.title, .sharing, ["family", "shared library", "shared folder"]),
             entry(String(localized: "Notifications", bundle: .module), .notifications, ["push", "alerts"]),
             entry(String(localized: "On this day", bundle: .module), .notifications, ["memories", "years ago"]),
             entry(String(localized: "New photos in shared albums", bundle: .module), .notifications, ["activity", "shared albums"]),
@@ -166,7 +177,7 @@ struct SettingsIndex {
         } else {
             result.append(
                 entry(
-                    String(localized: "Import from Other Services…", bundle: .module), .library,
+                    String(localized: "Import from other services…", bundle: .module), .library,
                     ["google photos", "takeout", "icloud", "facebook", "instagram"]))
             result.append(entry(LockScreenWording.title, .library, ["lock screen", "wallpaper", "shuffle"]))
         }

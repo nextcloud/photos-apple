@@ -101,7 +101,7 @@ public enum MenuBarExtraSettings {
                 case .signedOut:
                     VStack(spacing: 12) {
                         Text(
-                            "Sign in to Nextcloud Photos to upload from here.", bundle: .module,
+                            "Log in to Nextcloud Photos to upload from here.", bundle: .module,
                             comment: "Menu bar panel without an account."
                         )
                         .multilineTextAlignment(.center)

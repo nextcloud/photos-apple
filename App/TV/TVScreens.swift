@@ -146,7 +146,7 @@ struct TVAlbumsView: View {
                     .frame(maxWidth: .infinity, minHeight: 500)
                 }
                 section(Text("My Albums", comment: "TV: heading of the user's own albums."), library.albums)
-                section(Text("Shared with You", comment: "TV: heading of the albums others shared with the user."), library.sharedAlbums)
+                section(Text("Shared Albums", comment: "TV: title of the shelf of albums shared with the user."), library.sharedAlbums)
             }
             .padding(.vertical, 40)
         }

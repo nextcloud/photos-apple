@@ -23,7 +23,7 @@ enum OrganizeIntentError: Error, CustomLocalizedStringResourceConvertible {
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .signedOut: "Sign in to Nextcloud Photos first."
+        case .signedOut: "Log in to Nextcloud Photos first."
         case .albumNotFound: "The album was not found in the account shown in Nextcloud Photos."
         case .nothingFound: "No photos were found."
         case .locked: "Nextcloud Photos is locked. Open the app and unlock it, then try again."

@@ -39,7 +39,7 @@ struct SmartAlbumsLibraryScreen: View {
                     .foregroundStyle(.secondary)
                     .help(error)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160, maximum: 240), spacing: 16)], spacing: 20) {
+                LazyVGrid(columns: Design.cardColumns, spacing: 20) {
                     ForEach(albums) { album in
                         NavigationLink {
                             SmartAlbumScreen(albumId: album.id)
@@ -93,7 +93,7 @@ struct SmartAlbumsLibraryScreen: View {
                         "Describe the photos you want — people, places, ratings, cameras, dates — and the album fills itself.",
                         bundle: .module)
                 } actions: {
-                    Button(String(localized: "New Smart Album", bundle: .module)) { editing = EditRequest() }
+                    Button(String(localized: "New smart album", bundle: .module)) { editing = EditRequest() }
                         .buttonStyle(.borderedProminent)
                 }
             }
@@ -104,9 +104,9 @@ struct SmartAlbumsLibraryScreen: View {
                 Button {
                     editing = EditRequest()
                 } label: {
-                    Label(String(localized: "New Smart Album", bundle: .module), systemImage: "plus")
+                    Label(String(localized: "New smart album", bundle: .module), systemImage: "plus")
                 }
-                .help(String(localized: "New Smart Album", bundle: .module))
+                .help(String(localized: "New smart album", bundle: .module))
             }
         }
         .sheet(item: $editing) { request in SmartAlbumBuilder(album: request.album) }
@@ -130,7 +130,8 @@ struct SmartAlbumsLibraryScreen: View {
     }
 }
 
-/// A smart album's cover (its first photo), name and count.
+/// A smart album's cover (its first photo), name and count, with the lines under the cover as album cards have them
+/// (SPEC §17.4).
 struct SmartAlbumCard: View {
     let album: SmartAlbumDefinition
     var compact = false
@@ -140,7 +141,7 @@ struct SmartAlbumCard: View {
     @State private var count: Int?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             ZStack {
                 // A gradient from the name until the first photo is there (SPEC §17.4).
                 AlbumGradientView(name: album.name)
@@ -157,24 +158,14 @@ struct SmartAlbumCard: View {
                     .padding(6)
                     .accessibilityHidden(true)
             }
-            .overlay(alignment: .bottom) {
-                if !dynamicTypeSize.isAccessibilitySize {
-                    CaptionPlate(cornerRadius: Design.coverCornerRadius - 3) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(album.name).font(compact ? .footnote.weight(.semibold) : .subheadline.weight(.semibold)).lineLimit(1)
-                            // The text colour: the glass draws the secondary one too faint over light photos (SPEC §20.3).
-                            Text(count.map(AccessibilityText.items) ?? " ").font(compact ? .caption2 : .caption).lineLimit(1)
-                        }
-                    }
-                    .padding(compact ? 4 : 6)
-                    // A narrow card in the strip: the plate keeps to the size its text fits at.
-                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                }
-            }
-            if dynamicTypeSize.isAccessibilitySize {
-                Text(album.name).font(.headline).lineLimit(3)
-                Text(count.map(AccessibilityText.items) ?? " ").font(.caption).foregroundStyle(.secondary)
-            }
+            Text(album.name)
+                .cardTitleStyle()
+                .foregroundStyle(.primary)
+                .padding(.top, 2)
+            Text(count.map(AccessibilityText.items) ?? " ")
+                .font(Typography.cardSubtitle)
+                .foregroundStyle(.secondary)
+                .lineLimit(Typography.cardTitleLines(dynamicTypeSize))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
@@ -233,7 +224,7 @@ struct SmartAlbumsStrip: View {
         if !albums.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Smart Albums", bundle: .module).font(.title3.weight(.semibold))
+                    Text("Smart albums", bundle: .module).font(.title3.weight(.semibold))
                     Spacer()
                     NavigationLink {
                         SmartAlbumsLibraryScreen()

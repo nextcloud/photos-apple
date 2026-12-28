@@ -101,7 +101,7 @@ struct YearCard: View {
         switch card {
         case .intro:
             VStack(alignment: .leading, spacing: 8) {
-                Text(yearText).font(.system(size: 104, weight: .heavy, design: .rounded)).minimumScaleFactor(0.5).lineLimit(1)
+                Text(yearText).font(.system(size: 104, weight: .heavy)).minimumScaleFactor(0.5).lineLimit(1)
                 Text("Your year in photos", bundle: .module, comment: "Year in review, first card: under the big year number.")
                     .font(.system(size: 26, weight: .bold))
                 Text(
@@ -178,7 +178,7 @@ struct YearCard: View {
         case .bestOf:
             VStack(alignment: .leading, spacing: 14) {
                 Text("Best of \(yearText)", bundle: .module, comment: "Year in review: the last card, a grid of the year's best photos.")
-                    .font(.system(size: 34, weight: .heavy, design: .rounded))
+                    .font(.system(size: 34, weight: .heavy))
                 grid(review.bestOf)
             }
         }
@@ -204,7 +204,7 @@ struct YearCard: View {
                         Measurement(value: review.travel.kilometres.rounded(), unit: UnitLength.kilometers).formatted(
                             .measurement(width: .abbreviated, usage: .road))
                     )
-                    .font(.system(size: 40, weight: .heavy, design: .rounded))
+                    .font(.system(size: 40, weight: .heavy))
                     Text(
                         "between the places you photographed, as the crow flies", bundle: .module,
                         comment: "Year in review: under the distance travelled."
@@ -240,7 +240,7 @@ struct YearCard: View {
     func headline(_ title: String, value: Int, unit: String, detail: String?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.system(size: 26, weight: .bold))
-            CountUp(value: value, animated: animated).font(.system(size: 96, weight: .heavy, design: .rounded))
+            CountUp(value: value, animated: animated).font(.system(size: 96, weight: .heavy))
             Text(unit).font(.system(size: 19, weight: .semibold))
             if let detail { Text(detail).font(.system(size: 16, weight: .medium)).opacity(0.85).padding(.top, 4) }
         }
@@ -249,14 +249,14 @@ struct YearCard: View {
     func headline(_ title: String, text: String, detail: String?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.system(size: 26, weight: .bold))
-            Text(text).font(.system(size: 56, weight: .heavy, design: .rounded)).minimumScaleFactor(0.5).lineLimit(1)
+            Text(text).font(.system(size: 56, weight: .heavy)).minimumScaleFactor(0.5).lineLimit(1)
             if let detail { Text(detail).font(.system(size: 17, weight: .semibold)).opacity(0.9) }
         }
     }
 
     func stat(_ value: Int, _ label: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            CountUp(value: value, animated: animated).font(.system(size: 52, weight: .heavy, design: .rounded))
+            CountUp(value: value, animated: animated).font(.system(size: 52, weight: .heavy))
             Text(label).font(.system(size: 20, weight: .semibold))
         }
     }

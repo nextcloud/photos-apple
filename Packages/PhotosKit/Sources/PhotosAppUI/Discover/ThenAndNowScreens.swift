@@ -582,7 +582,7 @@ struct TimeLapsePlayer: View {
         let year = spot.years.indices.contains(index) ? String(spot.years[index].year) : ""
         return VStack(alignment: .leading, spacing: 2) {
             Text(year)
-                .font(.system(size: max(44, min(size.width, size.height) * 0.12), weight: .bold, design: .rounded))
+                .font(.system(size: max(44, min(size.width, size.height) * 0.12), weight: .bold))
                 .monospacedDigit()
                 .contentTransition(.numericText())
             Text(title).font(.title3.weight(.semibold))

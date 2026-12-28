@@ -2190,43 +2190,40 @@ Pro, iPad Pro 13-inch) against 8089; shots and accessibility trees in `~/aloha-w
   committed).
 
 ## Frontend pass 2026-12-20 — Library picker and library scope (issues #46, #47)
-- ✅ **Compact view picker** (issue #46, `d73fc32`): iPhone, iPad and Vision Pro show the Library's zoom levels as a
+- ✅ **Compact view picker** (issue #46, #49): iPhone, iPad and Vision Pro show the Library's zoom levels as a
   compact capsule with short labels (Years · Months · Days · All) instead of the wide segmented control; the chosen
   level has a soft pill, VoiceOver and the UI tours keep "All Photos", and the capsule falls back to a solid surface
   with Reduce Transparency or Increase Contrast (`chromeGlass`). The Mac keeps its segmented toolbar picker. Unit-tested
-  short labels (`LibraryToolbarTests`); macOS, generic iOS and generic visionOS builds succeed. 🟡 Not viewed in a
-  simulator or on a device (none available in this session).
-- ✅ **"My Photos" / "All Photos" switch** (issue #47, `d73fc32`): while partner folders are in the timeline, the
-  Library's toolbar offers a scope menu; "My Photos" leaves partner photos out, "All Photos" shows them again. It
-  uses the account-scoped partner setting (`showInTimeline`) and the existing timeline folders, so switching needs no
-  fetch and the index is unchanged. Limitation: "All Photos" covers the folders added under Settings › Partner sharing
-  (the app does not index arbitrary received shares); shared albums stay in Shared. Unit-tested the scope mapping
-  (`LibraryToolbarTests`) and the hidden-partner query (`PartnerTimelineTests`). 🟡 UI not viewed.
+  short labels (`LibraryToolbarTests`); macOS, generic iOS and generic visionOS builds succeed. On the iPhone the
+  picker has since become part of the scrolled bar ("Native tab bar at the bottom" above).
+- ⬜ **"My Photos" / "All Photos" switch** (issue #47): not in the code. A first version was made on a local branch and
+  never reached the repository; it is being built in round 13. Until then "Hide partner photos" in the Library's filter
+  menu leaves the partner folders out.
 
 ## Frontend pass 2026-12-21 — iPhone Photos look (search, editor, album cards)
-No iOS simulator runtime, device or test server was available in this session, so nothing here was viewed on a screen;
-the checks are unit tests, the package-level UI suites, lint and the macOS, generic iOS and generic visionOS builds.
-- ✅ **Search tab start screen** (`ad455f5`, `273fb4d`): in place of the short hint (now only for a library with nothing to
+This work was missing from #49 and came back with round 13, which reviewed it and looked at it in the iPhone and iPad
+simulators (see "Round 13 — looks"). The checks named here are those of the first session.
+- ✅ **Search tab start screen** (round 13): in place of the short hint (now only for a library with nothing to
   suggest yet), the start screen offers recent searches as removable rows with Clear, the quick filters Favorites and
   Videos, people as circular face portraits, album covers, and wrapping chips for Places, Categories (on-device labels),
   Tags, Cameras and Lenses; one tap starts the search with that filter. Suggestion rows have a tinted icon tile, the
   name and their kind; a filter change ticks with the selection haptic. Unit-tested (`SearchLandingTests`: section order
-  and limits, label clean-up, people and album ordering, empty landing). 🟡 UI not viewed.
-- ✅ **Editor chrome and Filters** (`4cc8474`): the iPhone editor no longer shows a title cut to "E…" beside Cancel,
-  undo, redo, More and Done (`.toolbar(removing: .title)` on iOS; the Mac keeps its window title). The Filters tool
+  and limits, label clean-up, people and album ordering, empty landing).
+- ✅ **Editor chrome and Filters** (round 13): the iPhone editor no longer shows a title cut to "E…" beside Cancel,
+  undo, redo, More and Done (`.toolbar(removing: .title)` in the narrow layout; iPad and Mac keep it). The Filters tool
   shows thumbnails of the photo per filter with the name below, made off the main thread at 160 px when the tool opens;
-  the chosen filter has an accent ring. 🟡 UI not viewed.
-- ✅ **Album cards, typography, Collections** (`870c47c`, `36893e3`): album, smart album and Favorites cards put the
+  the chosen filter has an accent ring.
+- ✅ **Album cards, typography, Collections** (round 13): album, smart album and Favorites cards put the
   title and count (owner, place) below the cover as in Apple Photos; a depth cover keeps its title on the artwork and
   shows only the count; Favorites marks the cover with a heart badge. Shared `Typography` figures, years and counts and
   the bespoke big numbers (year in review, then and now, free up space, import summary) use SF Pro instead of rounded
-  numerals. Collections puts Utilities and Backup into one grouped card. 🟡 UI not viewed.
+  numerals. Collections puts Utilities and Backup into one grouped card.
 - Checks: `swift-format lint --strict` clean on changed files, `xcstrings-comments.py --check` clean,
   `swift build --build-tests`, `PhotosAppUITests` 344 tests / 62 suites passed (incl. 3 new `SearchLandingTests`),
   unsigned macOS, generic iOS and generic visionOS builds succeeded.
 
 ## Native pass 2026-12-21 — Apple Photos order, system surfaces, speed, video export
-- ✅ **Apple Photos order** (working tree, uncommitted): the grid shows oldest first with the newest photos at the bottom
+- ✅ **Apple Photos order** (#49): the grid shows oldest first with the newest photos at the bottom
   (`GridModel` reverses the newest-first query results once); it opens at the bottom, stays there while new photos arrive
   and keeps the top photo on zoom, resize and rotation (`GridCore`, `PhotoGridScrolling+UIKit/AppKit`,
   `PhotoGridUpdates+UIKit/AppKit`, `PhotoGridHeader+UIKit`). The skeleton puts placeholder tiles before the loaded items
@@ -2244,12 +2241,11 @@ the checks are unit tests, the package-level UI suites, lint and the macOS, gene
   appended with the polled `appendImmediately` (20 s bound) and finishing is bounded (30 s) in `VideoWriting` — a
   stalled encoder now fails the export instead of hanging it. Applies to memory films, then-and-now clips and Live
   Photo effects. The intermittently hanging film tests in `PhotosMediaTests` now pass reliably (3 focused runs).
-- ✅ **Crash and login fixes** (earlier in this branch, uncommitted): `LockedClosure` replaces closure-carrying locks in
+- ✅ **Crash and login fixes** (#49): `LockedClosure` replaces closure-carrying locks in
   the image pipeline and caches (Swift runtime crash with many image reads; regression test with 300,000 reads); the
   keychain falls back to and migrates from the debug file store and removes stale copies, so the debug login survives
   (`MissingLoginTests`, `KeychainFallbackTests`).
-- ✅ **Upstream**: PR #48 (GRDB 7.12.1) merged as `9d75c9c` and `origin/main` merged into `fix/audit-r13` (`a0f1961`);
-  issues #46 and #47 stay open upstream (implemented locally, nothing pushed).
+- ✅ **Upstream**: PR #48 (GRDB 7.12.1) merged as `9d75c9c`. Issue #46 is implemented in #49, #47 is being built in round 13.
 - Checks: full `swift test` with `PHOTOS_SKIP_PERFORMANCE=1`: 1,905 tests in 365 suites passed; focused film suites
   3 × 23 tests in 5 suites passed; `swift-format lint --strict` clean on all changed files;
   `xcstrings-comments.py --check` clean; generic iOS Simulator build and simulator launch in the report.
@@ -2297,6 +2293,26 @@ SPEC §8 has the rules these follow. Every point has a test unless it says other
   is turned off, "Backup is off" in the account menu, `BackupReminderNotice` for the Library.
 - 🟡 Not checked on a device: bursts and unusual PhotoKit resources, the upload extension, the new screens with a real
   photo library.
+
+## Round 13 — looks (2026-12-28)
+- ✅ **The lost frontend work is back** (search start screen, filter thumbnails, captions below album covers, system
+  numerals, grouped utilities; made on 2026-12-21, missing from #49) and reviewed. Fixed in the review: people hidden on
+  this device were offered on the search start screen and shown on the People shelf of Collections; places were the first
+  twelve of the alphabet instead of the most photographed; albums were read on the main thread; the hint of an empty
+  library flashed before the vocabulary was there; cards lost their button trait for VoiceOver; the quick filters did not
+  wrap and the badges on covers outgrew their circle at the accessibility text sizes; the iPad's editor lost its title
+  though it has room; a tap on an album nobody had opened on this device found nothing (its photos are now read first,
+  for the album chip of a typed search too); album covers next to a longer caption hung lower; the album cards ignored
+  which albums were used last; the empty People and Shared shelves of Collections said nothing useful;
+  the question before logging out pointed at the top of the sheet on the iPad.
+- ✅ **Documents match the code**: the engineering report, this file and SPEC SH-8 no longer name commits that do not exist
+  or call issue #47 done.
+- ✅ **One wording** ([GLOSSARY.md](GLOSSARY.md)): log in / log out ("Log out of *name*?" instead of "Remove this
+  account?"), Recently deleted, Smart albums, Family library. UI tours follow the new texts.
+- ✅ **Settings › Sharing & family** (Mac: the tab Sharing): partner sharing and the family library left Settings › Library.
+- ✅ **Video exports survive a pause** (`VideoWriting`, `RunningTime`): the time limits count only while the app runs. The
+  system may still stop the encoder of a suspended app itself; the export then ends with the system's error.
+- Tour: `UITests/StartScreensTourTests` (iPhone and iPad, standard and accessibility text size).
 
 ## Prerequisites from SPEC §14 still open
 App Group / keychain group provisioning and the Push Notifications capability (table in the README), Apple's notification

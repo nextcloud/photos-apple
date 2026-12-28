@@ -176,8 +176,8 @@ final class FamilyTourTests: XCTestCase {
         func testFamilyLibrary() throws {
             app.launch()
             waitForTimeline()
-            app.openSettings(page: "library")
-            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Family Library")).firstMatch
+            app.openSettings(page: "sharing")
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Family library")).firstMatch
             scroll(to: row)
             shot("20-settings-family-rows")
             row.tap()

@@ -182,8 +182,8 @@ struct TVSharedFilmView: View {
                     Label(film.title, systemImage: "shareplay")
                 } description: {
                     Text(
-                        "This film is on \(film.serverName). Sign in to that Nextcloud on this Apple TV with an account the photos are shared with, then join again.",
-                        comment: "TV SharePlay: the film is on a Nextcloud this TV is not signed in to. The argument is the server.")
+                        "This film is on \(film.serverName). Log in to that Nextcloud on this Apple TV with an account the photos are shared with, then join again.",
+                        comment: "TV SharePlay: the film is on a Nextcloud this TV is not logged in to. The argument is the server.")
                 }
             }
             if showsInfo || !model.isPlaying { banner.transition(.opacity) }

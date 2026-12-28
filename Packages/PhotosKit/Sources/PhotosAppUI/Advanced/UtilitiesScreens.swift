@@ -87,7 +87,7 @@ struct RecentlyDeletedScreen: View {
             }
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: { _ in
-            Text("It is removed from the trash bin of your Nextcloud and cannot be restored.", bundle: .module)
+            Text("It is deleted from your Nextcloud for good and cannot be restored.", bundle: .module)
         }
         .alert(
             String(localized: "Something went wrong", bundle: .module),
@@ -189,7 +189,7 @@ enum ServerDeleteWording {
     static func keepInAlbumsButton(count: Int, trashbin: Bool) -> String {
         trashbin
             ? String(
-                localized: "Keep in albums and move \(count) items to the trash bin", bundle: .module,
+                localized: "Keep in albums and move \(count) items to Recently deleted", bundle: .module,
                 comment: "Duplicates: add the kept copy to the deleted copies' albums, then delete them.")
             : String(
                 localized: "Keep in albums and delete \(count) items permanently", bundle: .module,
@@ -198,7 +198,7 @@ enum ServerDeleteWording {
 
     static func button(count: Int, trashbin: Bool) -> String {
         trashbin
-            ? String(localized: "Move \(count) items to the trash bin", bundle: .module)
+            ? String(localized: "Move \(count) items to Recently deleted", bundle: .module)
             : String(localized: "Delete \(count) items permanently", bundle: .module)
     }
 }

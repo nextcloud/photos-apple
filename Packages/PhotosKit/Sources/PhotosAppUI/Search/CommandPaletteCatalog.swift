@@ -139,7 +139,7 @@ enum PaletteDestinations {
 #if os(macOS)
     /// The tabs of the Mac's Settings window, which the palette can open (`MacSettingsView`).
     enum MacSettingsPage: String, CaseIterable {
-        case general, accounts, backup, storage, privacy, desktop, advanced, about
+        case general, accounts, sharing, backup, storage, privacy, desktop, advanced, about
 
         /// `@AppStorage` key of the selected tab.
         static let storageKey = "macSettingsTab"
@@ -154,6 +154,7 @@ enum PaletteDestinations {
             switch self {
             case .general: .general
             case .accounts: .accounts
+            case .sharing: .sharing
             case .backup: .backup
             case .storage: .storage
             case .privacy: .privacy
@@ -169,6 +170,8 @@ enum PaletteDestinations {
                 String(localized: "General Settings", bundle: .module, comment: "Command palette: opens Settings › General (Mac).")
             case .accounts:
                 String(localized: "Accounts Settings", bundle: .module, comment: "Command palette: opens Settings › Accounts (Mac).")
+            case .sharing:
+                String(localized: "Sharing Settings", bundle: .module, comment: "Command palette (Mac): opens Settings › Sharing.")
             case .backup: String(localized: "Backup Settings", bundle: .module, comment: "Command palette: opens Settings › Backup (Mac).")
             case .storage:
                 String(localized: "Storage Settings", bundle: .module, comment: "Command palette: opens Settings › Storage (Mac).")
@@ -187,8 +190,9 @@ enum PaletteDestinations {
 
         var keywords: [String] {
             switch self {
-            case .general: ["library", "folders", "notifications", "appearance", "partner", "family"]
+            case .general: ["library", "folders", "notifications", "appearance"]
             case .accounts: ["login", "logout", "sign in", "sign out", "server", "features", "nextcloud", "sync"]
+            case .sharing: ["partner", "family", "shared library"]
             case .backup: ["upload", "camera roll", "auto upload"]
             case .storage: ["cache", "offline", "space"]
             case .desktop: ["wallpaper", "desktop picture"]
