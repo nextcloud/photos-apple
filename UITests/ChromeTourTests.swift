@@ -65,6 +65,11 @@ import XCTest
             try launch()
             waitForTimeline()
             shot("chrome-01-library")
+            // Tiles in the middle of the screen, by name: a tap on one outside would scroll the grid to it.
+            let middle = app.windows.firstMatch.frame.insetBy(dx: 0, dy: 200)
+            let labels = tiles.allElementsBoundByIndex.filter { middle.contains($0.frame) }.map(\.label)
+            XCTAssertGreaterThanOrEqual(labels.count, 4, "Too few photos on screen")
+            func tile(_ index: Int) -> XCUIElement { app.collectionViews.cells[labels[index]].firstMatch }
             app.navigationBars.buttons["Select"].firstMatch.tap()
             // The tab bar turning into the bar, caught on the way.
             shot("chrome-02a-select-morphing")
@@ -73,21 +78,20 @@ import XCTest
             pause(1.2)
             shot("chrome-02-select-empty")
             XCTAssertTrue(app.otherElements["selection-action-bar"].firstMatch.exists, "No selection bar")
-            tiles.element(boundBy: 4).tap()
+            tile(0).tap()
             // The capsule splitting into Share, the count and the actions.
             shot("chrome-02c-select-splitting")
-            // The bar takes a row of the grid at some text sizes, so use tiles that are surely on screen.
-            for index in [5, 6] { tiles.element(boundBy: index).tap() }
+            for index in 1...2 { tile(index).tap() }
             pause(1)
             shot("chrome-03-select-3")
             XCTAssertTrue(app.staticTexts["3 selected"].firstMatch.exists, "No rolling count in the selection bar")
             XCTAssertTrue(app.buttons["Add to album"].firstMatch.exists, "No Add to album in the selection bar")
-            tiles.element(boundBy: 7).tap()
+            tile(3).tap()
             pause(1)
             shot("chrome-04-select-4")
             XCTAssertTrue(app.buttons["More"].firstMatch.exists, "No More menu in the selection bar")
             // Unselecting every photo melts the bar back into its one capsule.
-            for index in [4, 5, 6, 7] { tiles.element(boundBy: index).tap() }
+            for index in 0...3 { tile(index).tap() }
             pause(1.2)
             shot("chrome-05b-select-emptied")
             if app.buttons["Done"].firstMatch.exists { app.buttons["Done"].firstMatch.tap() }

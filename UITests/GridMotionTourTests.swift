@@ -150,6 +150,47 @@ final class GridMotionTourTests: XCTestCase {
         shot("43-back-in-grid")
     }
 
+    #if os(iOS)
+        /// Turning the device (on an iPad the sidebar comes and goes with it) keeps the Library where it was scrolled to, and
+        /// at the newest photos when it was there.
+        func testRotationKeepsThePlace() {
+            app.launch()
+            waitForTimeline()
+            defer { XCUIDevice.shared.orientation = .portrait }
+            // The photos on screen (the grid has cells above and below it as well).
+            // One snapshot: asking each cell for its frame takes minutes on an iPad.
+            func shown() -> Set<String> {
+                let screen = app.windows.firstMatch.frame.insetBy(dx: 0, dy: 40)
+                func labels(_ element: any XCUIElementSnapshot) -> [String] {
+                    // Not the rows of the iPad's sidebar, which are cells too.
+                    if element.elementType == .cell, element.label.hasPrefix("Photo") {
+                        return screen.intersects(element.frame) ? [element.label] : []
+                    }
+                    return element.children.flatMap(labels)
+                }
+                return Set((try? app.snapshot()).map(labels) ?? [])
+            }
+            let newest = shown()
+            XCTAssertFalse(newest.isEmpty)
+            shot("50-newest")
+            XCUIDevice.shared.orientation = .landscapeLeft
+            pause(3)
+            shot("51-newest-landscape")
+            XCTAssertFalse(shown().isDisjoint(with: newest), "Turning left the newest photos")
+            XCUIDevice.shared.orientation = .portrait
+            pause(3)
+            for _ in 0..<3 { app.collectionViews.firstMatch.swipeDown(velocity: .fast) }
+            pause(2)
+            let place = shown()
+            XCTAssertTrue(place.isDisjoint(with: newest), "The library is too short for this test")
+            shot("52-scrolled")
+            XCUIDevice.shared.orientation = .landscapeLeft
+            pause(3)
+            shot("53-scrolled-landscape")
+            XCTAssertFalse(shown().isDisjoint(with: place), "Turning lost the place")
+        }
+    #endif
+
     /// An album's grid: under the bars, with its cover's colour as a wash. It opens at its top, where its cover is, in
     /// either order: only the Library opens at the newest photos at the bottom (SPEC §17.2).
     func testAlbumGrid() {
