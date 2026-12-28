@@ -31,6 +31,7 @@ final class FakeLibrary: BackupLibrary {
         /// Whether each export was allowed to use the network.
         var networkAllowed: [Bool] = []
         var isLimited = false
+        var burstFramesLeftOut = 0
         /// Size of the file an export writes, when it is not what the resource says.
         var exportedSizes: [String: Int] = [:]
         /// Assets a scan looked at (whether their resources were read or not), per scan.
@@ -82,6 +83,8 @@ final class FakeLibrary: BackupLibrary {
         }
     }
 
+    func burstFramesLeftOut(_ settings: BackupSettings) -> Int { state.withLock { $0.burstFramesLeftOut } }
+
     func export(_ resource: BackupResource, settings: BackupSettings, allowNetwork: Bool) async throws -> URL {
         let (error, size) = state.withLock { state -> ((any Error)?, Int?) in
             state.exports.append(resource.originalName)
@@ -118,6 +121,10 @@ final class FakeRemote: BackupRemote {
         var searches = 0
         var uploadsAtSearch: [Int] = []
         var nextFileId: Int64 = 100
+        /// `nc:mount-type` of folders that are not in the user's own storage, lookups of files, and their error.
+        var folderMounts: [String: String] = [:]
+        var mountLookups = 0
+        var mountError: NetworkError?
         var cleanups = 0
         /// Uploads prepared for the system and not reported yet: size and capture time by path.
         var prepared: [String: (size: Int64, capturedAt: Date)] = [:]
@@ -169,6 +176,16 @@ final class FakeRemote: BackupRemote {
             return UploadedFile(fileId: state.nextFileId, path: path, etag: nil)
         }
     }
+
+    func mountTypes(of fileIds: [FileID]) async throws -> [FileID: String] {
+        try state.withLock { state in
+            state.mountLookups += 1
+            if let error = state.mountError { throw error }
+            return Dictionary(uniqueKeysWithValues: state.files.filter { fileIds.contains($0.fileId) }.map { ($0.fileId, $0.mountType) })
+        }
+    }
+
+    func mountType(ofFolder folder: String) async throws -> String { state.withLock { $0.folderMounts[folder] ?? "" } }
 
     func removeStaleUploads() async {
         state.withLock { $0.cleanups += 1 }

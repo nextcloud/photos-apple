@@ -44,6 +44,9 @@ public struct BackupStatus: Sendable, Equatable {
     public var pendingBytes: Int64 = 0
     /// Items left out because their original is only in iCloud and "Download originals from iCloud" is off.
     public var skipped = 0
+    /// Photos of bursts that backup does not take: of a burst it takes the key photo and those the user picked in Photos.
+    /// They are not failures and nothing waits for them, but "everything is backed up" would not be true.
+    public var burstFramesLeftOut = 0
     /// The app may only see the photos the user selected ("limited access"); everything else is not backed up.
     public var isLimitedAccess = false
     public var lastRun: Date?

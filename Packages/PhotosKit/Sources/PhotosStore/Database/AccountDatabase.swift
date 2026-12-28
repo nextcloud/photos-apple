@@ -340,6 +340,21 @@ public final class AccountDatabase: Sendable {
         migrator.registerMigration("v_r12_people_contact_birthdays") { db in try ContactBirthdayStore.migrate(db) }
         // The folder tree of the targeted sync (SPEC §22.4.2).
         migrator.registerMigration("v_r12_speed_folder_tree") { db in try FolderTree.migrate(db) }
+        // The backup's ledger (SPEC §7.18.3): the size of each resource as a column (it was read out of the stored JSON of
+        // every waiting row after every upload), whose storage the server's file is in (nil: not known yet), and indexes
+        // for its counts and for "is this server photo the backup of one of this device".
+        migrator.registerMigration("v_r13_backup_ledger") { db in
+            try db.alter(table: "backupAsset") { t in
+                t.add(column: "byteSize", .integer)
+                t.add(column: "mountType", .text)
+            }
+            try db.execute(sql: "UPDATE backupAsset SET byteSize = json_extract(resource, '$.byteSize') WHERE resource IS NOT NULL")
+            try db.execute(sql: "DROP INDEX IF EXISTS backupAsset_state")
+            try db.create(index: "backupAsset_state_size", on: "backupAsset", columns: ["state", "byteSize"])
+            try db.execute(
+                sql: "CREATE INDEX backupAsset_serverFileId ON backupAsset(serverFileId, state) WHERE serverFileId IS NOT NULL")
+            try db.execute(sql: "CREATE INDEX backupAsset_serverPath ON backupAsset(serverPath, state) WHERE serverPath IS NOT NULL")
+        }
         return migrator
     }
 }

@@ -62,6 +62,16 @@ public actor BackupEngine {
     /// Assets the user asked to back up now (a selection in the Library, SPEC §21.1): they go first, and a failed one
     /// does not wait for its next attempt. Cleared when they are on the server.
     var priority: Set<String> = []
+    /// Files the server failed on one after the other in the running pass (5xx); cleared by any other answer.
+    var serverFailures: Set<LedgerKey> = []
+    /// Files that failed or ended a pass before: they come after the others, unless the user asks for them (`priority`).
+    var troubled: Set<LedgerKey> = []
+    /// Whose storage the backup folder is in, as the running pass learnt it.
+    var folderMount: (folder: String, mountType: String)?
+    /// The ledger's counts, kept current with every recorded result; nil before the first count.
+    var counts: LedgerCounts?
+    /// How often the whole ledger was counted (tests: not once per file).
+    var ledgerCountReads = 0
     /// Uploads of the running pass's earlier rounds (`done`), and resources that later rounds check first (`later`).
     var passUploads = (done: 0, later: 0)
     /// The running pass removed what interrupted uploads left on the server.
@@ -333,6 +343,8 @@ public actor BackupEngine {
         status.isInterrupted = false
         status.uploadedThisPass = 0
         passUploads = (0, 0)
+        serverFailures = []
+        folderMount = nil
         cleanedUp = false
         missingChecked = false
         // Logged again for every pass, even when it ends as the last one did.
@@ -350,8 +362,12 @@ public actor BackupEngine {
             return
         }
         publish(.scanning)
+        await recheckMatches(settings: settings)
         do {
+            try Task.checkCancellation()
+            status.burstFramesLeftOut = library.burstFramesLeftOut(settings)
             let work = try scan(settings, retryFailed: retryFailed)
+            try refreshCounts()
             var outcome = try await process(work, settings: settings, dryRun: dryRun)
             if case .done(let held, let toUpload) = outcome, work.fullScanDue {
                 // The daily look at the whole library, after this pass did what it knew of: background time goes to uploads.

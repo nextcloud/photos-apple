@@ -31,6 +31,9 @@ protocol BackupLibrary: Sendable {
     /// cannot be told (the token is too old, or what changed concerns the selection itself): then everything is looked at.
     func changedAssets(since token: Data, settings: BackupSettings) -> Set<String>?
 
+    /// How many photos of bursts the settings leave out: those that are neither the key photo nor picked by the user.
+    func burstFramesLeftOut(_ settings: BackupSettings) -> Int
+
     /// Writes the resource into a file in a directory of its own (the engine deletes that directory afterwards).
     ///
     /// - Parameter allowNetwork: the data may be downloaded from iCloud. Without it a resource that is not on this device
@@ -63,6 +66,12 @@ public enum BackupDeviceError: Error, Sendable, Equatable, LocalizedError {
 protocol BackupRemote: Sendable {
     /// All media in the user's files whose capture time or modification time lies in the window.
     func candidates(from start: Date, to end: Date) async throws -> [RemoteCandidate]
+
+    /// `nc:mount-type` of these files; those the server does not have are left out.
+    func mountTypes(of fileIds: [FileID]) async throws -> [FileID: String]
+
+    /// `nc:mount-type` of a folder; empty when it is in the user's own storage or does not exist yet.
+    func mountType(ofFolder folder: String) async throws -> String
 
     /// Uploads a file; an existing file with the same name and size counts as uploaded (SPEC §7.18.4 layer 5).
     ///
@@ -136,7 +145,7 @@ struct PhotosBackupRemote: BackupRemote {
         let search = DAVSearch(
             select: [
                 DAVProp.fileId, DAVProp.contentType, DAVProp.size, DAVProp.lastModified, DAVProp.metadataOriginalDateTime,
-                DAVProp.metadataSize,
+                DAVProp.metadataSize, DAVProp.mountType,
             ],
             scopes: [DAVSearch.Scope(href: api.connection.filesHref("/"))],
             condition: .and([
@@ -161,7 +170,32 @@ struct PhotosBackupRemote: BackupRemote {
             return RemoteCandidate(
                 fileId: item.fileId, path: item.path, kind: item.kind, size: item.size, capturedAt: item.capturedAt,
                 modifiedAt: item.modifiedAt,
-                width: item.width, height: item.height)
+                width: item.width, height: item.height, mountType: item.mountType)
+        }
+    }
+
+    func mountTypes(of fileIds: [FileID]) async throws -> [FileID: String] {
+        var result: [FileID: String] = [:]
+        for start in stride(from: 0, to: fileIds.count, by: 50) {
+            let chunk = fileIds[start..<min(start + 50, fileIds.count)]
+            let search = DAVSearch(
+                select: [DAVProp.fileId, DAVProp.mountType], scopes: [DAVSearch.Scope(href: api.connection.filesHref("/"))],
+                condition: .or(chunk.map { .eq(DAVProp.fileId, String($0)) }))
+            for resource in try await api.dav.search(search) {
+                guard let id = resource.int64(DAVProp.fileId) else { continue }
+                result[id] = resource.string(DAVProp.mountType) ?? ""
+            }
+        }
+        return result
+    }
+
+    func mountType(ofFolder folder: String) async throws -> String {
+        do {
+            let found = try await api.dav.propfind(api.connection.filesURL(folder), depth: 0, properties: [DAVProp.mountType])
+            return found.first?.string(DAVProp.mountType) ?? ""
+        } catch NetworkError.notFound {
+            // It is created by the first upload.
+            return ""
         }
     }
 
@@ -359,12 +393,39 @@ enum BackupPolicy {
             && now.timeIntervalSince1970 < entry.updatedAt + retryDelay(attempts: entry.attempts)
     }
 
-    /// Whether an upload's failure ends the pass instead of only this file's attempt (`blocker` aside): the transient
-    /// errors that every other file would meet as well (no connection, the server is down or busy). A locked file (423)
-    /// is transient too, but it concerns this file only: it is recorded as failed, waits for its next attempt, and the
-    /// pass goes on with the others. (The outbox keeps retrying such a file; that is `NetworkError.isTransient`.)
+    /// Whether an upload's failure ends the pass instead of only this file's attempt (`blocker` aside): what every other
+    /// file would meet as well (no connection, no answer in time, the server is in maintenance or asks to slow down).
+    ///
+    /// A locked file (423) and an error of the server (5xx, `isServerError`) are transient too, but they may concern this
+    /// file only (its name, its size, a storage it goes to): it is recorded as failed, waits for its next attempt, and
+    /// the pass goes on with the others. A server that is broken for all of them ends the pass after
+    /// `maxServerFailures` files. (The outbox keeps retrying such a file; that is `NetworkError.isTransient`.)
     static func endsPass(_ error: NetworkError) -> Bool {
-        error.isTransient && error != .locked
+        switch error {
+        case .offline, .timedOut, .transport, .maintenance, .rateLimited: true
+        default: false
+        }
+    }
+
+    /// The server answered with an error of its own. 503 is `maintenance` and 507 `insufficientStorage`.
+    static func isServerError(_ error: any Error) -> Bool {
+        guard case .http(let status, _)? = error as? NetworkError else { return false }
+        return status >= 500
+    }
+
+    /// This many different files failing one after the other with an error of the server: it is the server, not the files.
+    static let maxServerFailures = 5
+
+    /// A file that ended this many passes (`endsPass`) is recorded as failed, so it waits for its next attempt like others.
+    static let maxPassStops = 3
+
+    /// `resources` with those that made trouble before at the end, each part in its order: a file the server never
+    /// answers must not hold back what is behind it.
+    static func deferring(_ keys: Set<BackupEngine.LedgerKey>, in resources: [BackupResource]) -> (first: [BackupResource], last: [BackupResource]) {
+        guard !keys.isEmpty else { return (resources, []) }
+        return (
+            resources.filter { !keys.contains(BackupEngine.LedgerKey($0)) }, resources.filter { keys.contains(BackupEngine.LedgerKey($0)) }
+        )
     }
 
     // MARK: Scan

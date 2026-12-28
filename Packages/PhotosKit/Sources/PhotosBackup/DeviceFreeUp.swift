@@ -7,6 +7,7 @@ import Photos
 import PhotosModel
 import PhotosNetworking
 import Synchronization
+import UniformTypeIdentifiers
 
 // Free up space on this device (SPEC §7.18.8, §22.1): which of the device's photos and videos may be removed because
 // they are safely on the server, which stay and why, and the removal itself (PhotoKit asks the user; Recently Deleted).
@@ -94,9 +95,15 @@ public enum FreeUpKeepReason: String, Sendable, CaseIterable, Hashable, Comparab
     /// Edited on this device, and that edit is not on the server: the backup keeps originals only, or the photo was
     /// edited again after its edit was backed up. Never removed.
     case editNotBackedUp
+    /// The key photo or a chosen frame of a burst that has more frames, and not all of them are on the server. Never
+    /// removed: the others would be lost sight of, or go with it.
+    case burst
     /// A file the backup keeps of it (original, RAW, Live Photo motion, edited version) is not on the server, or it has
-    /// a file the backup never uploads (the edited motion of a Live Photo).
+    /// a file the backup does not upload (`DeviceCleanup.hasUnbackedResource`).
     case incomplete
+    /// Its copy on the server is not in the user's own storage: a share of somebody else, a group folder, an external
+    /// storage. It can go without the user doing anything. Never removed.
+    case otherStorage
     /// The server does not list its files right now with the device's size, file id or checksum.
     case notVerified
 
@@ -179,8 +186,12 @@ public struct ServerFileInfo: Sendable, Hashable {
     public var size: Int64
     /// Lowercase hex digests by algorithm (only those the app can compute; Adler-32 is left out).
     public var checksums: [ChecksumAlgorithm: String]
+    /// The file is in the user's own storage, as the server says it (`nc:mount-type` is there and empty, and the
+    /// permissions do not say "shared"). False when the server does not say.
+    public var isOwnStorage: Bool
 
-    public init(fileId: Int64?, size: Int64, checksums: [ChecksumAlgorithm: String] = [:]) {
+    public init(fileId: Int64?, size: Int64, checksums: [ChecksumAlgorithm: String] = [:], isOwnStorage: Bool) {
+        self.isOwnStorage = isOwnStorage
         self.fileId = fileId
         self.size = size
         self.checksums = checksums
@@ -230,7 +241,10 @@ public struct DAVServerFileListing: ServerFileListing {
         do {
             resources = try await dav.propfind(
                 dav.connection.filesURL(path == "/" ? "/" : path + "/"), depth: 1,
-                properties: [DAVProp.fileId, DAVProp.size, DAVProp.contentLength, DAVProp.resourceType, Self.checksums])
+                properties: [
+                    DAVProp.fileId, DAVProp.size, DAVProp.contentLength, DAVProp.resourceType, DAVProp.mountType, DAVProp.permissions,
+                    Self.checksums,
+                ])
         } catch NetworkError.notFound {
             return [:]
         }
@@ -242,9 +256,17 @@ public struct DAVServerFileListing: ServerFileListing {
             let node = resource.node(Self.checksums)
             let values = (node?.children(Self.checksum).map(\.value) ?? []) + [node?.value ?? ""]
             files[BackupFolder.normalized(userPath)] = ServerFileInfo(
-                fileId: resource.int64(DAVProp.fileId), size: size, checksums: ServerFileInfo.parseChecksums(values))
+                fileId: resource.int64(DAVProp.fileId), size: size, checksums: ServerFileInfo.parseChecksums(values),
+                isOwnStorage: Self.isOwnStorage(resource))
         }
         return files
+    }
+
+    /// Only what the server says to be the user's own: the property is there (a server that does not have it answers
+    /// "not found" for it) and empty.
+    static func isOwnStorage(_ resource: DAVResource) -> Bool {
+        guard resource.node(DAVProp.mountType) != nil, (resource.string(DAVProp.mountType) ?? "").isEmpty else { return false }
+        return !Permissions(rawValue: resource.string(DAVProp.permissions) ?? "").isShared
     }
 }
 
@@ -350,7 +372,8 @@ final class StreamingDigest: Sendable {
 /// server, recorded in the ledger as uploaded or found there, **and** listed by the server right now with exactly the
 /// size of the device's file (and the same file id, when both are known). Anything else is never offered: a file
 /// converted to JPEG for the backup, a match by name only, a Files-app record without a server path, an edit of a Live
-/// Photo's motion, an edit made after the backup, an item of a shared album. Favourites, hidden photos and recent photos
+/// Photo's motion, an edit made after the backup, an item of a shared album, a burst with frames that are not backed up,
+/// a file in a storage that is not the user's own. Favourites, hidden photos and recent photos
 /// stay as the user chooses (`FreeUpOptions`).
 public enum DeviceCleanup {
     /// One device asset as far as the check needs it.
@@ -361,8 +384,10 @@ public enum DeviceCleanup {
         var required: [Resource]
         /// What removing the asset frees.
         var totalSize: Int64
-        /// The asset has something the backup never uploads (the edited motion of a Live Photo).
+        /// The asset has a photo, video or sound that is not among `required`: nothing says that it is on the server.
         var hasUnbackedResource = false
+        /// Other frames of its burst, by local identifier.
+        var burstSiblings: [String] = []
         var isFavorite = false
         var isHidden = false
         /// Part of the user's own library (not an iCloud shared album's item, not synced from a computer).
@@ -406,26 +431,60 @@ public enum DeviceCleanup {
         return true
     }
 
+    /// Whether an asset has media that is not among the files that must be on the server (`required`, positions in
+    /// `resources`). Whatever that is, removing the asset would lose it: the motion of a Live Photo that was switched
+    /// off, the edited motion of one, a second picture next to the photo that is not a RAW file, the base of an edit
+    /// made by another app, a kind of resource that comes with a later system.
+    ///
+    /// Only the recipe of an edit does not count (`adjustmentData`, and what is known not to be a picture, video or
+    /// sound). The original and the edited version are both on the server then; what goes is that Photos can change or
+    /// undo that edit in place.
+    static func hasUnbackedResource(_ resources: [BackupAssetInfo.Resource], required: Set<Int>) -> Bool {
+        resources.enumerated().contains { index, resource in
+            guard !required.contains(index), resource.type != .adjustmentData else { return false }
+            // Of the kinds that are media by definition the type identifier does not matter.
+            let media: Set<PHAssetResourceType> = [
+                .photo, .video, .audio, .alternatePhoto, .fullSizePhoto, .fullSizeVideo, .pairedVideo, .fullSizePairedVideo,
+                .adjustmentBasePhoto, .adjustmentBaseVideo, .adjustmentBasePairedVideo, .photoProxy,
+            ]
+            if media.contains(resource.type) { return true }
+            guard let type = UTType(resource.uniformTypeIdentifier), !type.isDynamic else { return true }
+            return type.conforms(to: .image) || type.conforms(to: .audiovisualContent)
+        }
+    }
+
     /// Why the asset stays, before the server is asked; nil when only the server's listing decides.
-    static func keepReason(_ asset: LocalAsset, entries: [BackupLedgerEntry], options: FreeUpOptions, now: Date) -> FreeUpKeepReason? {
+    ///
+    /// - Parameter isBackedUp: whether another asset (a frame of the same burst) is completely in the ledger.
+    static func keepReason(
+        _ asset: LocalAsset, entries: [BackupLedgerEntry], options: FreeUpOptions, now: Date, isBackedUp: (String) -> Bool = { _ in false }
+    ) -> FreeUpKeepReason? {
         if !asset.isInUserLibrary { return .notInLibrary }
         if asset.isHidden, options.keepHidden { return .hidden }
         if asset.isFavorite, options.keepFavorites { return .favorite }
         if isRecent(asset.createdAt, period: options.keepRecent, now: now) { return .recent }
         if asset.isUserEdited, !isEditBackedUp(asset, entries: entries) { return .editNotBackedUp }
+        if !asset.burstSiblings.allSatisfy(isBackedUp) { return .burst }
         let recorded = asset.required.allSatisfy { resource in
             entries.contains { $0.resourceKind == resource.kind.rawValue && BackupDeviceState.isComplete($0) && $0.serverPath != nil }
         }
         if asset.required.isEmpty || asset.hasUnbackedResource || !recorded { return .incomplete }
+        // As far as the ledger knows it; the server is asked anyway.
+        if entries.contains(where: { $0.mountType?.isEmpty == false }) { return .otherStorage }
         return nil
     }
 
-    /// The asset's files are each on the server with the same size (and recorded file id).
+    /// One of the asset's files is on the server, but not in the user's own storage.
+    static func isElsewhere(_ asset: LocalAsset, entries: [BackupLedgerEntry], server: [String: ServerFileInfo]) -> Bool {
+        asset.required.contains { serverFile(of: $0, entries: entries, server: server)?.isOwnStorage == false }
+    }
+
+    /// The asset's files are each in the user's own storage on the server with the same size (and recorded file id).
     static func isVerified(_ asset: LocalAsset, entries: [BackupLedgerEntry], server: [String: ServerFileInfo]) -> Bool {
         guard !asset.required.isEmpty, !asset.hasUnbackedResource else { return false }
         return asset.required.allSatisfy { resource in
             guard let file = serverFile(of: resource, entries: entries, server: server), let localSize = resource.byteSize, localSize > 0,
-                file.size == localSize
+                file.size == localSize, file.isOwnStorage
             else { return false }
             return true
         }
@@ -474,8 +533,9 @@ public enum DeviceCleanup {
     ) async throws -> FreeUpPlan {
         var plan = FreeUpPlan()
         var open: [LocalAsset] = []
+        let isBackedUp = { (id: String) in BackupDeviceState.isBackedUp(ledger[id] ?? []) }
         for asset in assets {
-            if let reason = keepReason(asset, entries: ledger[asset.localIdentifier] ?? [], options: options, now: now) {
+            if let reason = keepReason(asset, entries: ledger[asset.localIdentifier] ?? [], options: options, now: now, isBackedUp: isBackedUp) {
                 plan.kept[reason, default: FreeUpTally()].add(asset.totalSize)
             } else {
                 open.append(asset)
@@ -493,7 +553,8 @@ public enum DeviceCleanup {
             if isVerified(asset, entries: ledger[asset.localIdentifier] ?? [], server: server) {
                 verified.append(asset)
             } else {
-                plan.kept[.notVerified, default: FreeUpTally()].add(asset.totalSize)
+                let elsewhere = isElsewhere(asset, entries: ledger[asset.localIdentifier] ?? [], server: server)
+                plan.kept[elsewhere ? .otherStorage : .notVerified, default: FreeUpTally()].add(asset.totalSize)
             }
         }
         if let digester {
@@ -521,7 +582,10 @@ public enum DeviceCleanup {
         -> FreeUpEstimate
     {
         var estimate = FreeUpEstimate(count: 0, bytes: 0)
-        for asset in assets where keepReason(asset, entries: ledger[asset.localIdentifier] ?? [], options: options, now: now) == nil {
+        let isBackedUp = { (id: String) in BackupDeviceState.isBackedUp(ledger[id] ?? []) }
+        for asset in assets {
+            let entries = ledger[asset.localIdentifier] ?? []
+            guard keepReason(asset, entries: entries, options: options, now: now, isBackedUp: isBackedUp) == nil else { continue }
             estimate.count += 1
             estimate.bytes += asset.totalSize
         }
@@ -606,7 +670,21 @@ public enum DeviceCleanup {
         local.isInUserLibrary = asset.sourceType.contains(.typeUserLibrary)
         local.isUserEdited = asset.adjustmentsState == .userAdjusted
         local.editedAt = asset.adjustmentTimestamp
+        local.burstSiblings = burstSiblings(of: asset)
         return local
+    }
+
+    /// The other frames of the asset's burst, also those nobody picked.
+    static func burstSiblings(of asset: PHAsset) -> [String] {
+        guard let burst = asset.burstIdentifier else { return [] }
+        let options = PHFetchOptions()
+        options.includeAllBurstAssets = true
+        options.includeHiddenAssets = true
+        var ids: [String] = []
+        PHAsset.fetchAssets(withBurstIdentifier: burst, options: options).enumerateObjects { frame, _, _ in
+            if frame.localIdentifier != asset.localIdentifier { ids.append(frame.localIdentifier) }
+        }
+        return ids
     }
 
     /// What has to be on the server for an asset: the resources the backup uploads with originals and edits, Live
@@ -625,15 +703,20 @@ public enum DeviceCleanup {
                 type: resource.type, name: PhotoLibrarySource.fileName(of: resource), uniformTypeIdentifier: resource.uniformTypeIdentifier,
                 byteSize: PhotoLibrarySource.byteSize(of: resource))
         }
-        let required = PhotoLibrarySource.select(info, resources: described, settings: all).map {
+        return flags(of: asset, localAsset(info, resources: described, createdAt: asset.creationDate, settings: all))
+    }
+
+    /// The same from what PhotoKit says about the asset, as values.
+    static func localAsset(_ info: BackupAssetInfo, resources: [BackupAssetInfo.Resource], createdAt: Date?, settings: BackupSettings)
+        -> LocalAsset
+    {
+        let required = PhotoLibrarySource.select(info, resources: resources, settings: settings).map {
             LocalAsset.Resource(kind: $0.resource.kind, byteSize: $0.resource.byteSize, index: $0.index)
         }
-        return flags(
-            of: asset,
-            LocalAsset(
-                localIdentifier: asset.localIdentifier, createdAt: asset.creationDate, required: required,
-                totalSize: described.reduce(0) { $0 + ($1.byteSize ?? 0) },
-                hasUnbackedResource: resources.contains { $0.type == .fullSizePairedVideo }))
+        return LocalAsset(
+            localIdentifier: info.localIdentifier, createdAt: createdAt, required: required,
+            totalSize: resources.reduce(0) { $0 + ($1.byteSize ?? 0) },
+            hasUnbackedResource: hasUnbackedResource(resources, required: Set(required.compactMap(\.index))))
     }
 
     /// Removes the assets from the device's photo library. The system asks the user to confirm; they go to Recently

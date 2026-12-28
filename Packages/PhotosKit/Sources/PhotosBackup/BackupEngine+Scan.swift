@@ -141,6 +141,9 @@ extension BackupEngine {
                 }
             }
         }
+        let waiting = ledger.filter { !BackupPolicy.isComplete($0.value) }
+        troubled = Set(waiting.filter { $0.value.attempts > 0 }.keys).union(loadPassStops().keys.filter { waiting[$0] != nil })
+            .filter { !priority.contains($0.localIdentifier) }
         work.ready = prioritized(work.ready.sorted(by: BackupPolicy.isOlder))
         work.unchecked = prioritized(work.unchecked.sorted(by: BackupPolicy.isOlder))
         // Everything found gets a ledger entry now: an asset without one for each of its resources is read again next time.

@@ -246,9 +246,17 @@ extension BackupEngine {
             let name = (entry.path as NSString).lastPathComponent
             var reserved = journal.claims.paths.union(Self.appReservedPaths(appUploads))
             reserved.remove(entry.path)
-            switch try await remote.prepareJobUpload(
-                size: entry.size, fileName: name, folder: folder, capturedAt: entry.resource.createdAt, reserved: reserved)
-            {
+            let prepared: Uploader.Prepared
+            do {
+                prepared = try await remote.prepareJobUpload(
+                    size: entry.size, fileName: name, folder: folder, capturedAt: entry.resource.createdAt, reserved: reserved)
+            } catch where BackupPolicy.isServerError(error) {
+                try await uploadJobFailed(job, entry: entry)
+                journal.remove(entry.path)
+                try await service.acknowledge([job.id])
+                continue
+            }
+            switch prepared {
             case .existing(let uploaded):
                 try await completed(entry.resource, uploaded: uploaded)
                 journal.remove(entry.path)
@@ -290,7 +298,12 @@ extension BackupEngine {
         if let fileId = job.fileId {
             uploaded = UploadedFile(fileId: fileId, path: entry.path, etag: job.responseHeaders["oc-etag"])
         } else if job.state != .cancelled {
-            uploaded = try await remote.existingFile(at: entry.path, size: entry.size)
+            do {
+                uploaded = try await remote.existingFile(at: entry.path, size: entry.size)
+            } catch where BackupPolicy.isServerError(error) {
+                // The server fails on this very file: not arrived as far as anybody knows. The other jobs are settled.
+                return false
+            }
         }
         guard let uploaded else { return false }
         try await completed(entry.resource, uploaded: uploaded)
@@ -330,7 +343,7 @@ extension BackupEngine {
             try Task.checkCancellation()
             let chunk = Array(unchecked.prefix(serverCheckChunk))
             unchecked = unchecked.dropFirst(chunk.count)
-            candidates += try await reconcile(chunk).filter(eligible)
+            candidates += try await reconcile(chunk, settings: settings).filter(eligible)
         }
         candidates.sort(by: BackupPolicy.isOlder)
         var created = 0
@@ -342,9 +355,16 @@ extension BackupEngine {
                 isVideo: resource.mediaKind == .video, date: resource.createdAt, naming: settings.naming)
             let folder = BackupNaming.folder(base: settings.folder, subfolders: settings.subfolders, date: resource.createdAt)
             let reserved = journal.claims.paths.union(app.reservedPaths)
-            switch try await remote.prepareJobUpload(
-                size: size, fileName: name, folder: folder, capturedAt: resource.createdAt, reserved: reserved)
-            {
+            let prepared: Uploader.Prepared
+            do {
+                prepared = try await remote.prepareJobUpload(
+                    size: size, fileName: name, folder: folder, capturedAt: resource.createdAt, reserved: reserved)
+            } catch where BackupPolicy.isServerError(error) {
+                // This file only, until several fail in a row: it is recorded and backs off.
+                if let stop = uploadFailed(resource, error: error) { throw stop }
+                continue
+            }
+            switch prepared {
             case .existing(let uploaded):
                 try await completed(resource, uploaded: uploaded)
             case .put(let path, var request):

@@ -46,7 +46,9 @@ extension BackupEngine {
         var heldVideos: BackupPause?
         var heldForICloud = false
         let order = BackupPolicy.uploadOrder(work, backgroundLimit: background?.maxFileSize)
-        var queue = order.first + order.last
+        // What failed or ended a pass before comes after everything else.
+        let ordered = BackupPolicy.deferring(troubled, in: order.first + order.last)
+        var queue = ordered.first + ordered.last
         /// Resources the app sends itself, after everything the system can take.
         var large = Set(order.last.map { LedgerKey($0) })
         /// Exports that turned out too large for the system while smaller files were still waiting.
@@ -167,7 +169,6 @@ extension BackupEngine {
             // An upload that is with the system now is counted when the system reports it.
             if handedOver { continue }
             progress?.done += 1
-            try? refreshCounts()
         }
         try throwBackgroundStop()
         if let heldVideos { return Waiting(reason: heldVideos, videosOnly: true, needsICloud: heldForICloud) }
@@ -180,8 +181,9 @@ extension BackupEngine {
     /// The upload of a resource arrived: remembers it, links Live Photo halves, puts the file into the local index.
     func completed(_ resource: BackupResource, uploaded: UploadedFile) async throws {
         try record(resource, state: .uploaded, matchedBy: .ownUpload, serverPath: uploaded.path, serverFileId: uploaded.fileId)
-        status.uploaded += 1
         status.uploadedThisPass += 1
+        serverFailures = []
+        forgetPassStops(LedgerKey(resource))
         await linkLivePhoto(resource, uploaded: uploaded)
         await remote.didUpload(uploaded, resource: resource, metadataEditing: metadataEditing)
     }
@@ -190,7 +192,10 @@ extension BackupEngine {
     /// (the failure is then recorded and the resource backs off).
     func uploadFailed(_ resource: BackupResource, error: any Error) -> (any Error)? {
         if BackupPolicy.isCancellation(error) { return CancellationError() }
-        if let error = error as? NetworkError, BackupPolicy.endsPass(error) { return error }
+        if let error = error as? NetworkError, BackupPolicy.endsPass(error) {
+            if error != .offline { countPassStop(resource, error: error) }
+            return error
+        }
         logger.error("backup of \(resource.originalName, privacy: .private) failed: \(error.localizedDescription, privacy: .public)")
         let blocker = BackupPolicy.blocker(for: error)
         // A full quota or a refusal may concern this file only (too big, blocked type): it backs off like any
@@ -199,7 +204,52 @@ extension BackupEngine {
         if blocker != .unauthorized, blocker != .serverTrust, blocker != .deviceStorageFull {
             try? record(resource, state: .failed, error: error.localizedDescription)
         }
-        return blocker != nil ? error : nil
+        if blocker != nil { return error }
+        guard BackupPolicy.isServerError(error) else {
+            // The server answered about this file: it works.
+            serverFailures = []
+            return nil
+        }
+        serverFailures.insert(LedgerKey(resource))
+        return serverFailures.count >= BackupPolicy.maxServerFailures ? error : nil
+    }
+
+    // MARK: Files that end the pass
+
+    static let passStopsKey = "backup.passStops"
+
+    /// How many passes each file ended with an error that looks like the connection or the server as a whole
+    /// (`BackupPolicy.endsPass`). It may be the file after all (a proxy that gives up on it): it goes last from then on.
+    func loadPassStops() -> [LedgerKey: Int] {
+        guard let json = try? database.syncValue(Self.passStopsKey),
+            let stops = try? JSONDecoder().decode([LedgerKey: Int].self, from: Data(json.utf8))
+        else { return [:] }
+        return stops
+    }
+
+    func savePassStops(_ stops: [LedgerKey: Int]) {
+        let json = stops.isEmpty ? nil : (try? JSONEncoder().encode(stops)).map { String(decoding: $0, as: UTF8.self) }
+        try? database.setSyncValue(Self.passStopsKey, json)
+    }
+
+    private func countPassStop(_ resource: BackupResource, error: any Error) {
+        let key = LedgerKey(resource)
+        var stops = loadPassStops()
+        let count = (stops[key] ?? 0) + 1
+        if count >= BackupPolicy.maxPassStops {
+            stops[key] = nil
+            try? record(resource, state: .failed, error: error.localizedDescription)
+        } else {
+            stops[key] = count
+        }
+        troubled.insert(key)
+        savePassStops(stops)
+    }
+
+    private func forgetPassStops(_ key: LedgerKey) {
+        guard troubled.remove(key) != nil else { return }
+        var stops = loadPassStops()
+        if stops.removeValue(forKey: key) != nil { savePassStops(stops) }
     }
 
     static func size(of file: URL) -> Int64 {
