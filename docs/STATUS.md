@@ -2351,7 +2351,7 @@ SPEC §8 has the rules these follow. Every point has a test unless it says other
 
 ## Round 13 — scope (2026-12-28)
 "My Photos" and "All Photos" (issue #47, SPEC §23), against a stock Photos app on Nextcloud 35 with a second user who shares
-a folder. UI tour: `ScopeTourTests` on an iPhone 18 Pro (light and dark) and an iPad Pro 11-inch, all screenshots looked at.
+a folder. UI tour: `ScopeTourTests` on an iPhone 18 Pro (light, dark, accessibility text size "large") and an iPad Pro 11-inch, screenshots looked at.
 - ✅ **One rule, everywhere:** `LibraryScopeFilter` for the grid, zoom levels, moments, memories, map, places, travel and
   search; checked against each other in SQL and Swift on random paths (`LibraryScopeTests`). The views on Apple TV, Apple
   Watch and in widgets have their own section.
@@ -2366,7 +2366,7 @@ a folder. UI tour: `ScopeTourTests` on an iPhone 18 Pro (light and dark) and an 
   settings page and the shortcuts were not looked at (the screen was locked).
 - 🟡 **Vision Pro:** builds; not looked at. Places there have no "My Photos" under their title.
 - 🟡 Only by reading or unit tests: the cross-fade itself, Quick Actions entries, app lock and Guest Mode (the switch is off
-  there), switching accounts, VoiceOver, very large text and long translations.
+  there), switching accounts, VoiceOver and long translations.
 
 ## Prerequisites from SPEC §14 still open
 App Group / keychain group provisioning and the Push Notifications capability (table in the README), Apple's notification
