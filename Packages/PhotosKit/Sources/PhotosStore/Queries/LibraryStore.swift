@@ -35,8 +35,11 @@ public struct LibraryStore: Sendable {
     static let displayOrder = "ORDER BY \(timestamp) DESC, media.fileId DESC"
 
     /// SQL for a filter; visible items exclude Live Photo videos and (unless asked) archived items.
+    ///
+    /// - Parameter among: only these items, if they are in the filter at all (what an observation reads again).
     static func sql(
-        for filter: MediaFilter, excludedPrefixes: [String], columns: String = gridColumns, culling: CullingFilter = .all
+        for filter: MediaFilter, excludedPrefixes: [String], columns: String = gridColumns, culling: CullingFilter = .all,
+        among: Set<FileID>? = nil
     ) -> (String, StatementArguments) {
         var conditions = ["media.isLivePhotoVideo = 0"]
         var arguments: StatementArguments = []
@@ -71,6 +74,9 @@ public struct LibraryStore: Sendable {
         if let (condition, values) = CullingStore.condition(for: culling) {
             conditions.append(condition)
             arguments += values
+        }
+        if let among {
+            conditions.append("media.fileId IN (\(among.map { String($0) }.joined(separator: ",").ifEmpty("-1")))")
         }
         let sql = "SELECT \(columns) FROM media WHERE \(conditions.joined(separator: " AND ")) \(displayOrder)"
         return (sql, arguments)
@@ -123,7 +129,9 @@ public struct LibraryStore: Sendable {
     ) -> AsyncThrowingStream<[GridMedia], any Error> {
         let (sql, arguments) = Self.sql(for: filter, excludedPrefixes: excludedFolders, culling: culling)
         if interval > .zero {
-            return observeCoalesced(sql: sql, arguments: arguments, interval: interval) { db in
+            return observeCoalesced(interval: interval) { among in
+                Self.sql(for: filter, excludedPrefixes: excludedFolders, culling: culling, among: among)
+            } fetch: { db, sql, arguments in
                 try Self.fetchGrid(db, sql: sql, arguments: arguments)
             }
         }
@@ -156,8 +164,9 @@ public struct LibraryStore: Sendable {
     public func observeTimeline(
         _ filter: MediaFilter = .all, excludedFolders: [String] = [], coalescing interval: Duration = .milliseconds(300)
     ) -> AsyncThrowingStream<[TimelineRow], any Error> {
-        let (sql, arguments) = Self.sql(for: filter, excludedPrefixes: excludedFolders, columns: Self.timelineColumns)
-        return observeCoalesced(sql: sql, arguments: arguments, interval: interval) { db in
+        observeCoalesced(interval: interval) { among in
+            Self.sql(for: filter, excludedPrefixes: excludedFolders, columns: Self.timelineColumns, among: among)
+        } fetch: { db, sql, arguments in
             try Self.fetchTimeline(db, sql: sql, arguments: arguments)
         }
     }
@@ -184,21 +193,32 @@ public struct LibraryStore: Sendable {
     static let busyWindow = Duration.seconds(5)
     static let busyRefetches = 3
 
-    /// Observes the tables `sql` reads and refetches with `fetch` when they change, at most once per `interval` during a
-    /// burst, and at most once per `busyInterval` while the burst goes on. Equal values are not delivered twice.
-    func observeCoalesced<Value: Sendable & Equatable>(
-        sql: String, arguments: StatementArguments, interval: Duration, fetch: @escaping @Sendable (Database) throws -> Value
-    ) -> AsyncThrowingStream<Value, any Error> {
+    /// Observes what a query reads and brings its rows up to date when that changes, at most once per `interval` during
+    /// a burst, and at most once per `busyInterval` while the burst goes on. Equal values are not delivered twice.
+    ///
+    /// Of a change of single photos (a favourite, a rotation, a few uploads) only those rows are read again and put in
+    /// place (`RowPatch`); a change of another table the query reads, or of very many photos, reads the whole query.
+    ///
+    /// - Parameter query: the query, or the same one narrowed to some items.
+    func observeCoalesced<Item: DisplayOrderedRow>(
+        interval: Duration, query: @escaping @Sendable (_ among: Set<FileID>?) -> (String, StatementArguments),
+        fetch: @escaping @Sendable (Database, String, StatementArguments) throws -> [Item]
+    ) -> AsyncThrowingStream<[Item], any Error> {
         let writer = database.writer
         return AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             // One pending signal is enough: whatever was committed before a fetch starts is seen by that fetch.
             let (changes, changed) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
-            let observation = DatabaseRegionObservation(tracking: SQLRequest<Row>(sql: sql, arguments: arguments))
-            let cancellable = observation.start(
-                in: writer, onError: { error in continuation.finish(throwing: error) }, onChange: { _ in changed.yield() })
+            let (sql, arguments) = query(nil)
             let task = Task {
                 do {
-                    var last = try await writer.read(fetch)
+                    let region = try await writer.read { db in
+                        try SQLRequest<Row>(sql: sql, arguments: arguments).databaseRegion(db)
+                    }
+                    let observer = RowChangeObserver(region: region) { changed.yield() }
+                    // Before the first fetch, so that nothing is missed in between. The database holds it weakly.
+                    try await writer.writeWithoutTransaction { db in db.add(transactionObserver: observer) }
+                    defer { writer.asyncWriteWithoutTransaction { db in db.remove(transactionObserver: observer) } }
+                    var last = try await writer.read { db in try fetch(db, sql, arguments) }
                     var fetchedAt = ContinuousClock.now
                     var recent: [ContinuousClock.Instant] = []
                     continuation.yield(last)
@@ -207,11 +227,21 @@ public struct LibraryStore: Sendable {
                         let wait = (busy ? max(interval, Self.busyInterval) : interval) - (ContinuousClock.now - fetchedAt)
                         if wait > .zero { try await Task.sleep(for: wait) }
                         try Task.checkCancellation()
-                        let value = try await writer.read(fetch)
+                        let value: [Item]?
+                        switch observer.take() {
+                        case .none: continue
+                        case .media(let ids):
+                            let (sql, arguments) = query(ids)
+                            let rows = try await writer.read { db in try fetch(db, sql, arguments) }
+                            value = RowPatch.apply(last, changed: ids, current: rows)
+                        case .everything:
+                            let rows = try await writer.read { db in try fetch(db, sql, arguments) }
+                            value = rows == last ? nil : rows
+                        }
                         fetchedAt = .now
                         recent.append(fetchedAt)
                         if recent.count > Self.busyRefetches { recent.removeFirst(recent.count - Self.busyRefetches) }
-                        if value != last {
+                        if let value {
                             last = value
                             continuation.yield(value)
                         }
@@ -225,7 +255,6 @@ public struct LibraryStore: Sendable {
             }
             continuation.onTermination = { _ in
                 task.cancel()
-                cancellable.cancel()
                 changed.finish()
             }
         }

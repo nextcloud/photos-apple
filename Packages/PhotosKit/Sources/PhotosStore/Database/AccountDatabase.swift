@@ -9,6 +9,14 @@ import PhotosModel
 public final class AccountDatabase: Sendable {
     public let writer: DatabasePool
     public let url: URL
+    private let revisionObserver = LibraryRevisionObserver()
+
+    /// Goes up with every committed change of the photos, who is in them, or what this device recognised in them. Work
+    /// that reads the whole library is done again only when it differs. Not stored: it starts at 0 with every launch.
+    public var libraryRevision: Int { revisionObserver.revision }
+
+    /// Another process (an extension) may have written to the database: its changes are not noticed here.
+    public func noteExternalChanges() { revisionObserver.bump() }
 
     public init(url: URL, readOnly: Bool = false) throws {
         self.url = url
@@ -29,6 +37,7 @@ public final class AccountDatabase: Sendable {
         writer = try DatabasePool(path: url.path(percentEncoded: false), configuration: configuration)
         if !readOnly {
             try Self.migrator.migrate(writer)
+            writer.add(transactionObserver: revisionObserver)
             try? FileManager.default.setAttributes(
                 [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: url.path(percentEncoded: false))
         }
@@ -346,6 +355,8 @@ public final class AccountDatabase: Sendable {
         migrator.registerMigration("v_r12_speed_folder_tree") { db in try FolderTree.migrate(db) }
         // Which files the outbox changed last, for answers that were asked for before that (SPEC §5.4.5).
         migrator.registerMigration("v_r13_store_finished_operations") { db in try FinishedOperations.migrate(db) }
+        // The aesthetics scores without the feature prints next to them (SPEC §15.5).
+        migrator.registerMigration("v_r13_store_similarity_quality") { db in try SimilarityStore.migrateQualityIndex(db) }
         return migrator
     }
 }

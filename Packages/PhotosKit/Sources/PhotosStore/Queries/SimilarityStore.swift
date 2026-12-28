@@ -38,6 +38,11 @@ public struct SimilarityStore: Sendable {
                 """)
     }
 
+    /// The scores alone: a row is 3 KB of feature print, and reading the scores of the library read all of them.
+    static func migrateQualityIndex(_ db: Database) throws {
+        try db.execute(sql: "CREATE INDEX similarity_quality ON similarity(fileId, quality, isUtility) WHERE quality IS NOT NULL")
+    }
+
     /// A photo that can be indexed.
     public struct Candidate: Sendable, Hashable {
         public var fileId: FileID
@@ -147,14 +152,16 @@ public struct SimilarityStore: Sendable {
         }
     }
 
-    /// Aesthetics scores of the indexed photos (key photos of the zoom levels).
+    /// Aesthetics scores of the indexed photos (key photos of the zoom levels), from the `similarity_quality` index alone.
+    static let qualitiesSQL = "SELECT fileId, quality, isUtility FROM similarity WHERE quality IS NOT NULL"
+
     public func qualities() throws -> [FileID: (quality: Float, isUtility: Bool)] {
         try database.writer.read { db in
             var result: [FileID: (Float, Bool)] = [:]
-            let rows = try Row.fetchCursor(db, sql: "SELECT fileId, quality, isUtility FROM similarity WHERE quality IS NOT NULL")
+            let rows = try Row.fetchCursor(db, sql: Self.qualitiesSQL)
             while let row = try rows.next() {
-                let quality: Double = row["quality"]
-                result[row["fileId"]] = (Float(quality), row["isUtility"])
+                let quality: Double = row[1]
+                result[row[0]] = (Float(quality), row[2])
             }
             return result
         }
