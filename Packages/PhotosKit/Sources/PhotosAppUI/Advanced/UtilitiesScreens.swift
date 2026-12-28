@@ -99,7 +99,7 @@ struct RecentlyDeletedScreen: View {
         .task { await unlock() }
         .refreshable { await load() }
         // As the Archive: left, or the app sent to the background, it asks again.
-        .onChange(of: scenePhase) { _, phase in lock.sceneChanged(to: phase) }
+        .onChange(of: scenePhase) { _, phase in lock.sceneChanged(to: phase, isAsking: confirmEmpty || confirmDelete != nil) }
         .onDisappear { lock.close() }
         .onChange(of: lock.isOpen) { _, isOpen in
             guard !isOpen else { return }

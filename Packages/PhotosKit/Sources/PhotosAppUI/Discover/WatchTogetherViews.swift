@@ -290,7 +290,7 @@ private struct WatchTogetherReceiver: ViewModifier {
                 backing: .buffered, defer: false)
             let controller = Controller(window: window, closed: closed)
             // The main window's content, which closes this one when the app locks, is itself gone by then.
-            let player = AppLockGate(inPlace: true) {
+            let player = AppLockGate(inPlace: true) { [weak window] in
                 MemoryFilmPlayer(shared: film) { [weak window] in
                     DispatchQueue.main.async { window?.close() }
                 }

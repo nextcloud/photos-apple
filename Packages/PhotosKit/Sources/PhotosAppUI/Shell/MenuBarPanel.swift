@@ -133,15 +133,19 @@ public enum MenuBarExtraSettings {
                 super.viewDidMoveToWindow()
                 NotificationCenter.default.removeObserver(self)
                 if let window {
-                    NotificationCenter.default.addObserver(
-                        self, selector: #selector(report), name: NSWindow.didChangeOcclusionStateNotification, object: window)
+                    // Opening the panel makes it the key window, closing it changes only what can be seen of it.
+                    for name in [
+                        NSWindow.didChangeOcclusionStateNotification, NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
+                    ] {
+                        NotificationCenter.default.addObserver(self, selector: #selector(report), name: name, object: window)
+                    }
                 }
                 // Not during the view update that brought the view here.
                 DispatchQueue.main.async { [weak self] in self?.report() }
             }
 
             @objc private func report() {
-                let visible = window?.occlusionState.contains(.visible) == true
+                let visible = window.map { $0.isKeyWindow || $0.occlusionState.contains(.visible) } ?? false
                 guard visible != wasVisible else { return }
                 wasVisible = visible
                 changed(visible)

@@ -139,8 +139,10 @@ struct SectionLock: Equatable {
     mutating func close() { self = SectionLock() }
 
     /// The system's prompt makes the scene inactive too; that is before `startOpening`, so closing then changes nothing.
-    mutating func sceneChanged(to phase: ScenePhase) {
-        if phase != .active { close() }
+    /// - Parameter isAsking: a question of the section itself is on the screen. On the Mac it is a window of its own, which
+    ///   may make the scene inactive: the section stays for the answer, unless the app goes to the background.
+    mutating func sceneChanged(to phase: ScenePhase, isAsking: Bool = false) {
+        if phase == .background || (phase == .inactive && !isAsking) { close() }
     }
 }
 

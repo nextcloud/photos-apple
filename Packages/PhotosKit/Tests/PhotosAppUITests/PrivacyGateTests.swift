@@ -24,6 +24,17 @@ import Testing
         }
     }
 
+    /// "Delete permanently?" must not close the list it asks about.
+    @Test func aQuestionOfTheSectionKeepsItOpenUntilTheAppIsGone() {
+        var lock = SectionLock()
+        lock.startOpening()
+        lock.finishOpening()
+        lock.sceneChanged(to: .inactive, isAsking: true)
+        #expect(lock.isOpen)
+        lock.sceneChanged(to: .background, isAsking: true)
+        #expect(!lock.isOpen)
+    }
+
     @Test func leavingDuringTheAnimationKeepsItClosed() {
         var lock = SectionLock()
         lock.startOpening()
