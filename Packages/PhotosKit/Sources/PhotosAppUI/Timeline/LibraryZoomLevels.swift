@@ -571,7 +571,7 @@ struct LibraryZoomSegments: View {
 
     /// The segments of the iPhone's bar. The days have none, there is little room; while they are shown (a pinch leads
     /// there) theirs is there too, so that the pill always says which level is on screen.
-    static func barLevels(showing level: LibraryZoomLevel) -> [LibraryZoomLevel] {
+    nonisolated static func barLevels(showing level: LibraryZoomLevel) -> [LibraryZoomLevel] {
         level == .days ? LibraryZoomLevel.allCases : [.years, .months, .all]
     }
 
