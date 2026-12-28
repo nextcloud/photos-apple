@@ -327,7 +327,9 @@ struct MainView: View {
             openLink: { open($0) },
             search: { filters in showSearch(filters) },
             editSidebar: editSidebarAction,
-            scope: session.libraryScope.flatMap { $0.offersSwitch ? $0.scope : nil },
+            // Nothing is switched from behind the app lock or by a guest.
+            scope: lock.requiresUnlock || GuestMode.shared.isActive
+                ? nil : session.libraryScope.flatMap { $0.offersSwitch ? $0.scope : nil },
             showScope: { showScope($0) }
         )
     }

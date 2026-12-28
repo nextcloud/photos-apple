@@ -4343,6 +4343,7 @@ else: one index, one set of thumbnails and prepared tiles, no request, no sync.
 - *The first frame* after a launch already has the view the user left (`LibraryLaunchPrefetch.Key.scope`).
 - *Empty My Photos* says why (nothing on the own storage, nothing in the folders, folder gone) and offers "Show All
   Photos" and "Choose folder…".
+- While the app is locked or in Guest Mode, the menu bar, the keys and Quick Actions do not switch the view.
 - `LibraryScopeModel.didChange` tells what is outside the app's windows (§23.4).
 
 ### 23.4 Apple TV, Apple Watch, widgets
