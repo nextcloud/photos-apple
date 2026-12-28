@@ -101,7 +101,7 @@ struct TimelineScreen: View {
     /// grid and its year index reach back to the oldest photo before it is loaded. Only for the unfiltered library,
     /// which is what the counts are of. Stock servers have no counts: the grid shows what is loaded.
     var skeleton: TimelineSkeleton? {
-        guard mediaKind == .all, cullingFilter == .all, case .initialSync = session.syncStatus else { return nil }
+        guard mediaKind == .all, cullingFilter == .all, session.libraryLoad == .firstSync else { return nil }
         return session.initialSyncSkeleton
     }
 
@@ -410,9 +410,9 @@ struct TimelineScreen: View {
 
     var emptyTitle: String {
         // While the first sync runs the grid shows a skeleton; these are for a library that could not be loaded.
-        switch session.syncStatus {
-        case .offline(lastSync: nil): return String(localized: "You're offline", bundle: .module)
-        case .failed(_, lastSync: nil): return String(localized: "Couldn't load your library", bundle: .module)
+        switch session.libraryLoad {
+        case .offline: return String(localized: "You're offline", bundle: .module)
+        case .failed: return String(localized: "Couldn't load your library", bundle: .module)
         default: break
         }
         if cullingFilter != .all {
@@ -427,10 +427,10 @@ struct TimelineScreen: View {
     }
 
     var emptyMessage: String {
-        switch session.syncStatus {
-        case .offline(lastSync: nil):
+        switch session.libraryLoad {
+        case .offline:
             return String(localized: "Your library is loaded as soon as the server can be reached.", bundle: .module)
-        case .failed(let message, lastSync: nil): return message
+        case .failed(let message): return message
         default: break
         }
         if cullingFilter != .all {
@@ -452,10 +452,10 @@ struct TimelineScreen: View {
 
     /// Nothing in "My Photos": the other view, and the folders it is made of.
     var emptyAction: GridEmptyAction? {
-        switch session.syncStatus {
+        switch session.libraryLoad {
         // The library itself is not there yet: only the sync helps.
-        case .offline(lastSync: nil), .failed(_, lastSync: nil): return nil
-        default: break
+        case .offline, .failed: return nil
+        case .loaded, .firstSync: break
         }
         guard let model = session.libraryScope, model.offersSwitch, model.scope == .mine else { return nil }
         let chooses = GridEmptyAction(title: Self.chooseFolderTitle) { choosesFolders = true }

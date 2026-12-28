@@ -126,10 +126,7 @@ extension MediaGridScreen {
     }
 
     /// The first sync is running: its total is asked for once ("N of M").
-    var isInitialSync: Bool {
-        if case .initialSync = session.syncStatus { return true }
-        return false
-    }
+    var isInitialSync: Bool { session.libraryLoad == .firstSync }
 
     var selectionTitle: String {
         selection.isEmpty

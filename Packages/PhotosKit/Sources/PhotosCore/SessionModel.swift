@@ -17,6 +17,8 @@ public final class SessionModel {
     public private(set) var services: AccountServices?
     public internal(set) var features: ServerFeatures
     public private(set) var syncStatus: SyncStatus = .idle(lastSync: nil)
+    /// What `syncStatus` means for a screen that shows the library; the screens read this one (`LibraryLoadState`).
+    public internal(set) var libraryLoad: LibraryLoadState = .loaded
     public private(set) var failedOperations: [FailedOperation] = []
     public private(set) var featureDetectionError: String?
     /// The account's database cannot be used: the user is signed in, but there is nothing to show (`DatabaseProblem`).
