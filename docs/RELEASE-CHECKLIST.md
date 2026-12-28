@@ -9,16 +9,16 @@ are. Tick them in a GitHub issue ("Release 1.0") rather than in this file.
 
 The full table with the reasons is in the README, "Release builds". In short:
 
-- [ ] **App IDs** (explicit): `com.nextcloud.photos` and its extensions `.share`, `.notification-service`, `.widgets`,
+- [ ] **App IDs** (explicit): `com.nextcloud.ncphotos` and its extensions `.share`, `.notification-service`, `.widgets`,
       `.background-upload`; the Watch app `.watchkitapp` and `.watchkitapp.widgets`; the Apple TV app `.tv` and
       `.tv.topshelf`. The app ID is shared by iOS, macOS and visionOS (one multiplatform target, universal purchase).
-- [ ] **App Group** `group.com.nextcloud.photos` on all nine App IDs.
-- [ ] **App Groups of the Files app** `group.com.nextcloud.apps` and `group.it.twsweb.Crypto-Cloud` on `com.nextcloud.photos`
+- [ ] **App Group** `group.com.nextcloud.ncphotos` on all nine App IDs.
+- [ ] **App Groups of the Files app** `group.com.nextcloud.apps` and `group.it.twsweb.Crypto-Cloud` on `com.nextcloud.ncphotos`
       (the backup reads what the Files app uploaded, SPEC §7.18.5). These groups belong to the Files app's App IDs in the
       same team; check that the portal allows a second App ID in them.
 - [ ] **Keychain Sharing**: nothing to register; all targets signed by the same team.
-- [ ] **Push Notifications** on `com.nextcloud.photos`; an APNs auth key (`.p8`) for the push proxy (step 4).
-- [ ] **Group Activities** (`com.apple.developer.group-session`, SharePlay films) on `com.nextcloud.photos` and `.tv`.
+- [ ] **Push Notifications** on `com.nextcloud.ncphotos`; an APNs auth key (`.p8`) for the push proxy (step 4).
+- [ ] **Group Activities** (`com.apple.developer.group-session`, SharePlay films) on `com.nextcloud.ncphotos` and `.tv`.
 - [ ] **PhotoKit background uploads** (`com.apple.photos.background-upload`) on `.background-upload`. Ask Apple if the
       portal does not offer it. Without it the backup still works, but only through the app's own background session.
 - [ ] **Notification filtering** (`com.apple.developer.usernotifications.filtering`) for `.notification-service`:
@@ -27,7 +27,7 @@ The full table with the reasons is in the README, "Release builds". In short:
       are shown too (DEVICE-TEST-PLAN D5).
 - [ ] **Background tasks**: nothing to register, but the identifiers are fixed in `project.yml`
       (`BGTaskSchedulerPermittedIdentifiers`): `com.nextcloud.photos.refresh`, `.processing`, `.labels`, `.similar`,
-      `.describe`, `.meaning`, `.offline`, and the wildcard `com.nextcloud.photos.backup.*` (continued processing of a backup or an
+      `.describe`, `.meaning`, `.offline`, and the wildcard `com.nextcloud.ncphotos.backup.*` (continued processing of a backup or an
       import). Background modes in Info.plist: `fetch`, `processing`, `remote-notification`. If the bundle id ever
       changes, the fixed identifiers must change with it (`App/Shared/BackgroundTasks.swift`, `PhotosCore`).
 - [ ] **Mac**: App Sandbox with outgoing network, user-selected files, the photo library, USB (camera import),
@@ -49,7 +49,7 @@ The full table with the reasons is in the README, "Release builds". In short:
 ## 3. App Store Connect record
 
 - [ ] New app "Nextcloud Photos" (check the name is free; fallback "Nextcloud Photos – Gallery"), platforms iOS, macOS,
-      visionOS, bundle id `com.nextcloud.photos`, SKU e.g. `nextcloud-photos`. A second record for the Apple TV app.
+      visionOS, bundle id `com.nextcloud.ncphotos`, SKU e.g. `nextcloud-photos`. A second record for the Apple TV app.
 - [ ] Category **Photo & Video**, secondary **Productivity**. Price free. Age rating: no objectionable content (the app
       shows the user's own photos; answer "no" to all content questions, "unrestricted web access: no").
 - [ ] Texts from [APP-STORE-METADATA.md](APP-STORE-METADATA.md): subtitle, description, keywords, promotional text,
@@ -65,7 +65,7 @@ The full table with the reasons is in the README, "Release builds". In short:
 
 ## 4. Push proxy
 
-- [ ] `push-notifications.nextcloud.com` must accept the APNs topic `com.nextcloud.photos` (development and production)
+- [ ] `push-notifications.nextcloud.com` must accept the APNs topic `com.nextcloud.ncphotos` (development and production)
       with the APNs key of step 1. This is a change in the proxy's configuration, the same as for the Files and Talk apps.
 - [ ] Notifications app: decide whether it gets an app filter so that only `photos` notifications reach this client
       (alternative to the filtering entitlement). SPEC §14 item 4.

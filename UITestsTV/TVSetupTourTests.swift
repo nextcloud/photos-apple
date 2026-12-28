@@ -18,7 +18,7 @@ final class TVSetupTourTests: XCTestCase {
         let environment = ProcessInfo.processInfo.environment
         try XCTSkipUnless(environment["PHOTOS_UITEST_TV_SETUP"] == "1", "Set PHOTOS_UITEST_TV_SETUP=1 (needs the iPhone simulator).")
         try XCTSkipIf(
-            (Bundle.main.bundleIdentifier ?? "").hasPrefix("com.nextcloud.photos.tv.uitests"),
+            (Bundle.main.bundleIdentifier ?? "").hasPrefix("com.nextcloud.ncphotos.tv.uitests"),
             "Build the UI tests with a bundle id of your own (PHOTOS_BUNDLE_ID).")
         app = XCUIApplication()
         app.launchEnvironment["PHOTOS_DEBUG_TV_SETUP"] = "bonjour"

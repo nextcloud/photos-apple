@@ -17,7 +17,7 @@ import XCTest
 @MainActor
 final class SmokeTests: XCTestCase {
     /// The official bundle id: its container may hold a real account, which the debug login would not replace.
-    static let officialBundleId = "com.nextcloud.photos"
+    static let officialBundleId = "com.nextcloud.ncphotos"
     static let wait: TimeInterval = 60
     /// The first photos of a run: a fresh test server (CI) makes their previews on the first request.
     static let firstPhotosWait: TimeInterval = 180

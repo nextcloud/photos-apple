@@ -43,7 +43,7 @@ cd "$ROOT" || exit 1
 mkdir -p "$DIR"
 
 # The owner's installations hold a real account (the debug login only signs in when there is none).
-if [[ $BUNDLE == com.nextcloud.photos || $BUNDLE == com.karlitschek.nextcloudphotos ]]; then
+if [[ $BUNDLE == com.nextcloud.ncphotos || $BUNDLE == com.nextcloud.photos || $BUNDLE == com.karlitschek.nextcloudphotos ]]; then
     echo "Refusing $BUNDLE: use a bundle id of your own."
     exit 2
 fi

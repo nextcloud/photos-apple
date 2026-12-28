@@ -38,7 +38,7 @@ final class WatchStore: NSObject {
 
     /// The App Group's folder (shared with the complication); the app's own when there is no App Group (unsigned builds).
     nonisolated static var directory: URL {
-        let group = Bundle.main.object(forInfoDictionaryKey: "PhotosAppGroup") as? String ?? "group.com.nextcloud.photos"
+        let group = Bundle.main.object(forInfoDictionaryKey: "PhotosAppGroup") as? String ?? "group.com.nextcloud.ncphotos"
         let base =
             FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

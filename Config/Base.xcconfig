@@ -5,7 +5,7 @@
 // Config/Local.xcconfig.example to Config/Local.xcconfig (git-ignored) and set your team and a bundle id of your own there.
 
 DEVELOPMENT_TEAM = NKUJUXUJ3B
-PHOTOS_BUNDLE_ID = com.nextcloud.photos
+PHOTOS_BUNDLE_ID = com.nextcloud.ncphotos
 
 // Version of the app and all its extensions. The build number is set per build in CI
 // (`xcodebuild … PHOTOS_BUILD_NUMBER=123`, see .github/workflows/release.yml).
