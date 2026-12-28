@@ -96,19 +96,21 @@ struct WelcomeTiming: Equatable {
         took > step * 3 ? 0 : calm + took
     }
 
-    /// Waits until the welcome has been shown undisturbed for `hold` seconds, at most `limit` seconds in all.
-    static func holdCalmly(_ hold: Double, limit: Double = 3) async {
+    /// Waits until the welcome has been shown undisturbed for `hold` seconds, at most `limit` seconds in all. The tests
+    /// bring their own `clock`.
+    static func holdCalmly(
+        _ hold: Double, limit: Double = 3, clock: some Clock<Duration> = ContinuousClock()
+    ) async {
         let step = 0.05
-        let clock = ContinuousClock()
         let start = clock.now
         var calm = 0.0
         while calm < hold, !Task.isCancelled {
             let before = clock.now
-            try? await Task.sleep(for: .seconds(step))
-            let elapsed = (clock.now - before).components
+            try? await clock.sleep(for: .seconds(step))
+            let elapsed = before.duration(to: clock.now).components
             let took = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
             calm = calmTime(after: calm, step: step, took: took)
-            if clock.now - start > .seconds(limit) { return }
+            if start.duration(to: clock.now) > .seconds(limit) { return }
         }
     }
 
