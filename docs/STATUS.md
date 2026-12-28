@@ -2397,6 +2397,15 @@ a folder. UI tour: `ScopeTourTests` on an iPhone 18 Pro (light, dark, accessibil
   watch afterwards, because the 27.2 and 27.3 simulators report the watch app as not installed; device test plan D9.
 - Tour: `UITestsTV/TVTourTests/testLibraryScope`.
 
+## Round 13 — German (2026-12-28)
+
+- ✅ **Every text in German**: all 13 catalogs (iPhone, iPad, Mac, Vision Pro, TV, Watch, widgets, Siri phrases, permission
+  texts), one word list ([GLOSSARY-DE.md](GLOSSARY-DE.md)). `scripts/xcstrings-translations.py de` compares the placeholders,
+  also in CI.
+- ✅ **Prompt albums** are found in whichever language of the app they were made, so changing the language makes no second
+  album (`promptAlbumsAreFoundInEveryLanguage`).
+- 🟡 Not read by a second person yet. Transifex is not set up (LOCALIZATION.md).
+
 ## Prerequisites from SPEC §14 still open
 App Group / keychain group provisioning and the Push Notifications capability (table in the README), Apple's notification
 filtering entitlement, push proxy topic, notification routing in the notifications app, app icon artwork,

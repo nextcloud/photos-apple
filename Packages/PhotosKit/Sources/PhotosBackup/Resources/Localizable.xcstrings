@@ -2,11 +2,37 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@: the copy on the server differs from the card." : {
-      "comment" : "Card import failure: the file name. The file is not deleted from the card."
+      "comment" : "Card import failure: the file name. The file is not deleted from the card.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: Die Kopie auf dem Server unterscheidet sich von der auf der Speicherkarte."
+          }
+        }
+      }
     },
     "%lld albums" : {
       "comment" : "Import summary: number of albums. Has plural forms.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Album"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Alben"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -30,6 +56,24 @@
     "%lld items were not imported (see below)." : {
       "comment" : "Import report: some photos did not arrive. Has plural forms.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Objekt wurde nicht importiert (siehe unten)."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Objekte wurden nicht importiert (siehe unten)."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -53,6 +97,24 @@
     "%lld photos and videos" : {
       "comment" : "Import summary: how many photos and videos are now on the server. Has plural forms.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Foto oder Video"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Fotos und Videos"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -74,151 +136,543 @@
       }
     },
     "- Not reached yet (the import was stopped; resume it to continue): %lld" : {
-      "comment" : "Import report line."
+      "comment" : "Import report line.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Noch nicht erreicht (der Import wurde angehalten; setze ihn fort, um weiterzumachen): %lld"
+          }
+        }
+      }
     },
     "A file type Nextcloud Photos cannot show" : {
-      "comment" : "Why files were not imported (list in the import summary)."
+      "comment" : "Why files were not imported (list in the import summary).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Dateityp, den Nextcloud Photos nicht anzeigen kann"
+          }
+        }
+      }
     },
     "Already on your Nextcloud: %lld" : {
-      "comment" : "Import report line: not uploaded twice."
+      "comment" : "Import report line: not uploaded twice.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereits in deiner Nextcloud: %lld"
+          }
+        }
+      }
     },
     "Camera" : {
-      "comment" : "Import folder name part when the camera has no name."
+      "comment" : "Import folder name part when the camera has no name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera"
+          }
+        }
+      }
     },
     "Captions kept as comments: %lld" : {
-      "comment" : "Import report line."
+      "comment" : "Import report line.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Kommentare behaltene Bildunterschriften: %lld"
+          }
+        }
+      }
     },
     "Copies in the exports, imported once: %lld" : {
-      "comment" : "Import report line: the same photo in several album folders or exports."
+      "comment" : "Import report line: the same photo in several album folders or exports.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopien in den Exporten, einmal importiert: %lld"
+          }
+        }
+      }
     },
     "Destination: %@" : {
-      "comment" : "Import report line: the server folder."
+      "comment" : "Import report line: the server folder.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziel: %@"
+          }
+        }
+      }
     },
     "Facebook" : {
-      "comment" : "An import source."
+      "comment" : "An import source.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facebook"
+          }
+        }
+      }
     },
     "Favourites: %lld" : {
-      "comment" : "Import report line."
+      "comment" : "Import report line.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten: %lld"
+          }
+        }
+      }
     },
     "Google Photos" : {
-      "comment" : "An import source: the Google service."
+      "comment" : "An import source: the Google service.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Fotos"
+          }
+        }
+      }
     },
     "Hidden photos put into the archive: %lld" : {
-      "comment" : "Import report line."
+      "comment" : "Import report line.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeblendete Fotos, ins Archiv gelegt: %lld"
+          }
+        }
+      }
     },
     "Import report %@.txt" : {
-      "comment" : "File name of the report an import writes. The value is a date and time such as 2026-11-24 18.30."
+      "comment" : "File name of the report an import writes. The value is a date and time such as 2026-11-24 18.30.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importbericht %@.txt"
+          }
+        }
+      }
     },
     "In the trash or recently deleted in the service" : {
-      "comment" : "Why photos were not imported (list in the import summary)."
+      "comment" : "Why photos were not imported (list in the import summary).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Dienst im Papierkorb oder zuletzt gelöscht"
+          }
+        }
+      }
     },
     "Instagram" : {
-      "comment" : "An import source."
+      "comment" : "An import source.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instagram"
+          }
+        }
+      }
     },
     "Left out" : {
-      "comment" : "Import report: heading of the skipped items."
+      "comment" : "Import report: heading of the skipped items.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgelassen"
+          }
+        }
+      }
     },
     "Listed by Apple without the photo itself (with Advanced Data Protection, Apple's export leaves photos out)" : {
-      "comment" : "Why photos were not imported from an iCloud data export."
+      "comment" : "Why photos were not imported from an iCloud data export.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Apple aufgeführt, aber ohne das Foto selbst (mit dem erweiterten Datenschutz lässt Apples Export Fotos aus)"
+          }
+        }
+      }
     },
     "Listed in the export, but in none of the chosen files: choose all parts of the export" : {
-      "comment" : "Why photos were not imported: a ZIP part of the export was not chosen."
+      "comment" : "Why photos were not imported: a ZIP part of the export was not chosen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Export aufgeführt, aber in keiner der gewählten Dateien: Wähle alle Teile des Exports"
+          }
+        }
+      }
     },
     "Nextcloud Photos import report" : {
-      "comment" : "Title of the import report file."
+      "comment" : "Title of the import report file.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importbericht von Nextcloud Photos"
+          }
+        }
+      }
     },
     "Not imported" : {
-      "comment" : "Import report: heading of the failed items."
+      "comment" : "Import report: heading of the failed items.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht importiert"
+          }
+        }
+      }
     },
     "Nothing lost." : {
-      "comment" : "Import report: every photo arrived."
+      "comment" : "Import report: every photo arrived.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts verloren."
+          }
+        }
+      }
     },
     "Other files" : {
-      "comment" : "An import source: photos not from a known service."
+      "comment" : "An import source: photos not from a known service.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Dateien"
+          }
+        }
+      }
     },
     "Part of the export's description could not be read" : {
-      "comment" : "Why photos were not imported: an index or JSON file of the export is damaged."
+      "comment" : "Why photos were not imported: an index or JSON file of the export is damaged.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Teil der Beschreibung des Exports konnte nicht gelesen werden"
+          }
+        }
+      }
     },
     "Paused" : {
-      "comment" : "Backup status: the user paused the backup."
+      "comment" : "Backup status: the user paused the backup.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert"
+          }
+        }
+      }
     },
     "Paused in Low Data Mode" : {
-      "comment" : "Backup status: the backup waits because the device's Low Data Mode is on. Use the name of the setting as it appears in the system's Settings."
+      "comment" : "Backup status: the backup waits because the device's Low Data Mode is on. Use the name of the setting as it appears in the system's Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Datensparmodus pausiert"
+          }
+        }
+      }
     },
     "Paused in Low Power Mode" : {
-      "comment" : "Backup status: the backup waits because the device's Low Power Mode is on. Use the name of the setting as it appears in the system's Settings."
+      "comment" : "Backup status: the backup waits because the device's Low Power Mode is on. Use the name of the setting as it appears in the system's Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Stromsparmodus pausiert"
+          }
+        }
+      }
     },
     "Photo" : {
-      "comment" : "First word of the file name given to a backed-up photo when file names start with the kind of file, followed by date and number, e.g. \"Photo 26-05-01 12-30-00 1234.jpg\". Keep it short and usable in a file name."
+      "comment" : "First word of the file name given to a backed-up photo when file names start with the kind of file, followed by date and number, e.g. \"Photo 26-05-01 12-30-00 1234.jpg\". Keep it short and usable in a file name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto"
+          }
+        }
+      }
     },
     "Photos Library" : {
-      "comment" : "An import source: the Photos app's library on this Mac."
+      "comment" : "An import source: the Photos app's library on this Mac.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotomediathek"
+          }
+        }
+      }
     },
     "Photos given back their date, place or caption: %lld" : {
-      "comment" : "Import report line: the import wrote the capture date, location or caption into these files."
+      "comment" : "Import report line: the import wrote the capture date, location or caption into these files.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos, die Datum, Ort oder Bildunterschrift zurückbekommen haben: %lld"
+          }
+        }
+      }
     },
     "Sent or received in conversations" : {
-      "comment" : "Why photos were not imported: they are photos from Facebook or Instagram messages."
+      "comment" : "Why photos were not imported: they are photos from Facebook or Instagram messages.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Unterhaltungen gesendet oder empfangen"
+          }
+        }
+      }
     },
     "Sources" : {
-      "comment" : "Import report: heading of the list of sources."
+      "comment" : "Import report: heading of the list of sources.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quellen"
+          }
+        }
+      }
     },
     "The ZIP archive is encrypted." : {
-      "comment" : "Google Takeout import: a ZIP file that is protected by a password cannot be read."
+      "comment" : "Google Takeout import: a ZIP file that is protected by a password cannot be read.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ZIP-Archiv ist verschlüsselt."
+          }
+        }
+      }
     },
     "The ZIP archive uses a compression this app cannot read." : {
-      "comment" : "Google Takeout import: a ZIP file uses an unknown compression method."
+      "comment" : "Google Takeout import: a ZIP file uses an unknown compression method.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ZIP-Archiv verwendet eine Komprimierung, die diese App nicht lesen kann."
+          }
+        }
+      }
     },
     "The file is not a complete ZIP archive." : {
-      "comment" : "Google Takeout import: the file is not a ZIP archive or it is cut off (download not finished)."
+      "comment" : "Google Takeout import: the file is not a ZIP archive or it is cut off (download not finished).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei ist kein vollständiges ZIP-Archiv."
+          }
+        }
+      }
     },
     "The files could not be deleted from the card: %@" : {
-      "comment" : "Card import failure: the reason (from the system)."
+      "comment" : "Card import failure: the reason (from the system).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Dateien konnten nicht von der Speicherkarte gelöscht werden: %@"
+          }
+        }
+      }
     },
     "The original is only in iCloud, and downloading from iCloud is turned off." : {
-      "comment" : "Why a photo or video was not backed up (error shown for the item on the Backup screen): its original is stored only in iCloud and the option \"Download originals from iCloud\" is off."
+      "comment" : "Why a photo or video was not backed up (error shown for the item on the Backup screen): its original is stored only in iCloud and the option \"Download originals from iCloud\" is off.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Original ist nur in iCloud, und das Laden aus iCloud ist ausgeschaltet."
+          }
+        }
+      }
     },
     "The system could not upload the file." : {
-      "comment" : "Backup: why an item was not backed up, when the system's background upload of the photo library reported a failure without a reason."
+      "comment" : "Backup: why an item was not backed up, when the system's background upload of the photo library reported a failure without a reason.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das System konnte die Datei nicht hochladen."
+          }
+        }
+      }
     },
     "There is not enough free space on this Mac to prepare the upload." : {
-      "comment" : "Why a photo or video could not be backed up (Mac): the app copies each photo before uploading it and the Mac's disk has no room for the copy."
+      "comment" : "Why a photo or video could not be backed up (Mac): the app copies each photo before uploading it and the Mac's disk has no room for the copy.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Mac ist nicht genug Speicherplatz frei, um das Hochladen vorzubereiten."
+          }
+        }
+      }
     },
     "There is not enough free space on this device for the next file (%@ needed)." : {
-      "comment" : "Why an import stopped: the device's storage is full. The value is a size such as 1.2 GB."
+      "comment" : "Why an import stopped: the device's storage is full. The value is a size such as 1.2 GB.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Gerät ist nicht genug Speicherplatz für die nächste Datei frei (%@ benötigt)."
+          }
+        }
+      }
     },
     "There is not enough free space on this device to prepare the upload." : {
-      "comment" : "Why a photo or video could not be backed up (iPhone, iPad): the app copies each photo before uploading it and the device has no room for the copy."
+      "comment" : "Why a photo or video could not be backed up (iPhone, iPad): the app copies each photo before uploading it and the device has no room for the copy.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Gerät ist nicht genug Speicherplatz frei, um das Hochladen vorzubereiten."
+          }
+        }
+      }
     },
     "Unknown date" : {
-      "comment" : "Import folder name for files without a date."
+      "comment" : "Import folder name for files without a date.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekanntes Datum"
+          }
+        }
+      }
     },
     "Uploaded: %lld" : {
-      "comment" : "Import report line."
+      "comment" : "Import report line.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hochgeladen: %lld"
+          }
+        }
+      }
     },
     "Video" : {
-      "comment" : "First word of the file name given to a backed-up video when file names start with the kind of file, followed by date and number, e.g. \"Video 26-05-01 12-30-00 1234.mov\". Keep it short and usable in a file name."
+      "comment" : "First word of the file name given to a backed-up video when file names start with the kind of file, followed by date and number, e.g. \"Video 26-05-01 12-30-00 1234.mov\". Keep it short and usable in a file name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        }
+      }
     },
     "Waiting for Wi-Fi" : {
-      "comment" : "Backup status: the backup is set to Wi-Fi only and the device is on another kind of network."
+      "comment" : "Backup status: the backup is set to Wi-Fi only and the device is on another kind of network.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten auf WLAN"
+          }
+        }
+      }
     },
     "Waiting for Wi-Fi to download originals from iCloud" : {
-      "comment" : "Backup status: everything else is uploaded; the photos whose originals are only in iCloud wait until the device is on Wi-Fi to download them."
+      "comment" : "Backup status: everything else is uploaded; the photos whose originals are only in iCloud wait until the device is on Wi-Fi to download them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten auf WLAN, um Originale aus iCloud zu laden"
+          }
+        }
+      }
     },
     "Waiting for a network connection" : {
-      "comment" : "Backup status: the device is offline."
+      "comment" : "Backup status: the device is offline.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten auf eine Netzwerkverbindung"
+          }
+        }
+      }
     },
     "from %@" : {
-      "comment" : "Import summary: the year of the photos."
+      "comment" : "Import summary: the year of the photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aus %@"
+          }
+        }
+      }
     },
     "from %@ to %@" : {
-      "comment" : "Import summary: the years of the oldest and newest photo."
+      "comment" : "Import summary: the years of the oldest and newest photo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "von %@ bis %@"
+          }
+        }
+      }
     },
     "iCloud Photos" : {
-      "comment" : "An import source: Apple's service."
+      "comment" : "An import source: Apple's service.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-Fotos"
+          }
+        }
+      }
     },
     "“%@” in the ZIP archive is damaged." : {
-      "comment" : "Google Takeout import: one file inside the ZIP archive failed its checksum. The argument is its name."
+      "comment" : "Google Takeout import: one file inside the ZIP archive failed its checksum. The argument is its name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ im ZIP-Archiv ist beschädigt."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

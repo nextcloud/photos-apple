@@ -35,6 +35,14 @@ jobs:
           FILES=$(git ls-files '*.swift')
           xcrun swift-format lint --strict --configuration .swift-format $FILES
 
+  translations:
+    # A translation whose placeholders differ from the English text shows garbage or crashes.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Placeholders of the German texts
+        run: python3 scripts/xcstrings-translations.py de
+
   reuse:
     runs-on: ubuntu-latest
     steps:

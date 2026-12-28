@@ -253,8 +253,8 @@ the next.
 
 Photos, cards and controls have VoiceOver labels, text grows to the largest accessibility sizes, and the app follows
 Reduce Motion, Reduce Transparency and Increase Contrast. Every main screen passes Apple's accessibility audit, at the
-default and at the largest text size, in our UI tests. The app is in English today, and every text is ready for
-translation ([docs/LOCALIZATION.md](docs/LOCALIZATION.md)).
+default and at the largest text size, in our UI tests. The app speaks English and German, and every text is ready for more
+languages ([docs/LOCALIZATION.md](docs/LOCALIZATION.md)).
 
 ## Requirements
 

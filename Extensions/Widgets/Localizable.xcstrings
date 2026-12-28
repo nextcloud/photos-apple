@@ -8,6 +8,12 @@
     "%lld of %lld" : {
       "comment" : "Backup Live Activity: uploaded of all in this pass.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -19,6 +25,24 @@
     "%lld waiting" : {
       "comment" : "Backup widget: items not uploaded yet. Plural variations in the catalog.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Objekt wartet"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Objekte warten"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -42,6 +66,24 @@
     "%lld years ago" : {
       "comment" : "Widget title; plural variations in the catalog.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vor %lld Jahr"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vor %lld Jahren"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -63,151 +105,543 @@
       }
     },
     "Album" : {
-      "comment" : "Photo frame widget setting and source: one album of the user."
+      "comment" : "Photo frame widget setting and source: one album of the user.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album"
+          }
+        }
+      }
     },
     "All Photos" : {
-      "comment" : "Widget setting: the view of the library with own photos and those shared with the user."
+      "comment" : "Widget setting: the view of the library with own photos and those shared with the user.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Fotos"
+          }
+        }
+      }
     },
     "As in the app" : {
-      "comment" : "Widget setting: the widget shows the photos of the view chosen in the app, My Photos or All Photos."
+      "comment" : "Widget setting: the widget shows the photos of the view chosen in the app, My Photos or All Photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie in der App"
+          }
+        }
+      }
     },
     "Back Up Now" : {
-      "comment" : "Shortcuts/Control Center: title of the action that starts a photo backup."
+      "comment" : "Shortcuts/Control Center: title of the action that starts a photo backup.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt sichern"
+          }
+        }
+      }
     },
     "Backed up" : {
-      "comment" : "Backup widget and Live Activity: everything is on the server."
+      "comment" : "Backup widget and Live Activity: everything is on the server.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesichert"
+          }
+        }
+      }
     },
     "Backup" : {
-      "comment" : "Control Center control: photo backup on or off.\nWidget name: the photo backup's status."
+      "comment" : "Control Center control: photo backup on or off.\nWidget name: the photo backup's status.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung"
+          }
+        }
+      }
     },
     "Backup is off" : {
-      "comment" : "Backup widget: backup is not set up or turned off."
+      "comment" : "Backup widget: backup is not set up or turned off.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung ist aus"
+          }
+        }
+      }
     },
     "Change Photo" : {
-      "comment" : "Photo frame widget setting: how often the photo changes."
+      "comment" : "Photo frame widget setting: how often the photo changes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto wechseln"
+          }
+        }
+      }
     },
     "Choose the photos the frame shows and how often they change." : {
-      "comment" : "Description of the photo frame widget's settings."
+      "comment" : "Description of the photo frame widget's settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle aus, welche Fotos der Rahmen zeigt und wie oft sie wechseln."
+          }
+        }
+      }
     },
     "Choose whose photos the widget shows." : {
-      "comment" : "Description of the settings of the On this day and Favorites widgets."
+      "comment" : "Description of the settings of the On this day and Favorites widgets.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle aus, wessen Fotos das Widget zeigt."
+          }
+        }
+      }
     },
     "Continues in the background" : {
-      "comment" : "Backup Live Activity: the app is suspended, uploads go on."
+      "comment" : "Backup Live Activity: the app is suspended, uploads go on.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird im Hintergrund fortgesetzt"
+          }
+        }
+      }
     },
     "Every 15 Minutes" : {
-      "comment" : "Photo frame widget setting \"Change Photo\"."
+      "comment" : "Photo frame widget setting \"Change Photo\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle 15 Minuten"
+          }
+        }
+      }
     },
     "Every 3 Hours" : {
-      "comment" : "Photo frame widget setting \"Change Photo\"."
+      "comment" : "Photo frame widget setting \"Change Photo\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle 3 Stunden"
+          }
+        }
+      }
     },
     "Every Day" : {
-      "comment" : "Photo frame widget setting \"Change Photo\"."
+      "comment" : "Photo frame widget setting \"Change Photo\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeden Tag"
+          }
+        }
+      }
     },
     "Every Hour" : {
-      "comment" : "Photo frame widget setting \"Change Photo\"."
+      "comment" : "Photo frame widget setting \"Change Photo\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Stunde"
+          }
+        }
+      }
     },
     "Favorites" : {
-      "comment" : "Name of the widget that shows favorite photos, in the widget gallery and as the widget's title."
+      "comment" : "Name of the widget that shows favorite photos, in the widget gallery and as the widget's title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten"
+          }
+        }
+      }
     },
     "From" : {
-      "comment" : "Photo frame's setting: from which view of the library the photos are, As in the app, My Photos or All Photos."
+      "comment" : "Photo frame's setting: from which view of the library the photos are, As in the app, My Photos or All Photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansicht"
+          }
+        }
+      }
     },
     "Hide While Locked" : {
-      "comment" : "Photo frame widget setting: the photo is hidden until the iPhone or iPad is unlocked."
+      "comment" : "Photo frame widget setting: the photo is hidden until the iPhone or iPad is unlocked.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei Sperre ausblenden"
+          }
+        }
+      }
     },
     "How the backup of your photos is doing." : {
-      "comment" : "Widget description."
+      "comment" : "Widget description.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie es um die Sicherung deiner Fotos steht."
+          }
+        }
+      }
     },
     "Last backup %@" : {
-      "comment" : "Backup widget: when the last backup ran, e.g. “Last backup 5 minutes ago”."
+      "comment" : "Backup widget: when the last backup ran, e.g. “Last backup 5 minutes ago”.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Sicherung %@"
+          }
+        }
+      }
     },
     "Library" : {
-      "comment" : "Photo frame widget source: the whole photo library."
+      "comment" : "Photo frame widget source: the whole photo library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediathek"
+          }
+        }
+      }
     },
     "Locked" : {
-      "comment" : "Widget: shown instead of the photo while app lock is on or the device is locked; also the VoiceOver label of the lock symbol."
+      "comment" : "Widget: shown instead of the photo while app lock is on or the device is locked; also the VoiceOver label of the lock symbol.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesperrt"
+          }
+        }
+      }
     },
     "Memories" : {
-      "comment" : "Photo frame widget source: On this day and the other memories."
+      "comment" : "Photo frame widget source: On this day and the other memories.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückblicke"
+          }
+        }
+      }
     },
     "My Photos" : {
-      "comment" : "Widget setting: the view of the library with the user's own photos."
+      "comment" : "Widget setting: the view of the library with the user's own photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Fotos"
+          }
+        }
+      }
     },
     "Nextcloud Photos" : {
-      "comment" : "The app's name, shown in a widget that has no photo to show. Do not translate."
+      "comment" : "The app's name, shown in a widget that has no photo to show. Do not translate.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud Photos"
+          }
+        }
+      }
     },
     "No photos in %@ yet" : {
-      "comment" : "Photo frame widget: the chosen source has no photos."
+      "comment" : "Photo frame widget: the chosen source has no photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Fotos in „%@“"
+          }
+        }
+      }
     },
     "No photos yet" : {
-      "comment" : "Text in a widget when there is no photo to show."
+      "comment" : "Text in a widget when there is no photo to show.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Fotos"
+          }
+        }
+      }
     },
     "Off" : {
-      "comment" : "Backup control: value."
+      "comment" : "Backup control: value.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        }
+      }
     },
     "On" : {
-      "comment" : "Backup control: value."
+      "comment" : "Backup control: value.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein"
+          }
+        }
+      }
     },
     "On this day" : {
-      "comment" : "Name of the widget that shows photos taken on today's date in earlier years, in the widget gallery and as the widget's title."
+      "comment" : "Name of the widget that shows photos taken on today's date in earlier years, in the widget gallery and as the widget's title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An diesem Tag"
+          }
+        }
+      }
     },
     "Open Nextcloud Photos" : {
-      "comment" : "Title of the action of the Control Center control that opens the app."
+      "comment" : "Title of the action of the Control Center control that opens the app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nextcloud Photos öffnen"
+          }
+        }
+      }
     },
     "Open the app to log in" : {
-      "comment" : "Text in a widget when no account is logged in in the app."
+      "comment" : "Text in a widget when no account is logged in in the app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne die App, um dich anzumelden"
+          }
+        }
+      }
     },
     "Opens your photo library." : {
-      "comment" : "Control description."
+      "comment" : "Control description.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet deine Fotomediathek."
+          }
+        }
+      }
     },
     "Pause" : {
-      "comment" : "Backup Live Activity button."
+      "comment" : "Backup Live Activity button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        }
+      }
     },
     "Pause Backup" : {
-      "comment" : "Title of the action behind the Pause button of the backup's Live Activity."
+      "comment" : "Title of the action behind the Pause button of the backup's Live Activity.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung pausieren"
+          }
+        }
+      }
     },
     "Photo Backup" : {
-      "comment" : "Control name in the controls gallery."
+      "comment" : "Control name in the controls gallery.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotosicherung"
+          }
+        }
+      }
     },
     "Photo Frame" : {
-      "comment" : "Widget name: rotating photos for StandBy and the Home Screen."
+      "comment" : "Widget name: rotating photos for StandBy and the Home Screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotorahmen"
+          }
+        }
+      }
     },
     "Photos" : {
-      "comment" : "Photo frame widget setting: which photos it shows.\nSettings of the On this day and Favorites widgets: title and the choice As in the app, My Photos, All Photos."
+      "comment" : "Photo frame widget setting: which photos it shows.\nSettings of the On this day and Favorites widgets: title and the choice As in the app, My Photos, All Photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos"
+          }
+        }
+      }
     },
     "Photos from this day in past years." : {
-      "comment" : "Description of the \"On this day\" widget in the widget gallery."
+      "comment" : "Description of the \"On this day\" widget in the widget gallery.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos von diesem Tag in vergangenen Jahren."
+          }
+        }
+      }
     },
     "Resume" : {
-      "comment" : "Backup Live Activity button."
+      "comment" : "Backup Live Activity button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortsetzen"
+          }
+        }
+      }
     },
     "Shuffle" : {
-      "comment" : "Photo frame widget setting: the photos come in a random order."
+      "comment" : "Photo frame widget setting: the photos come in a random order.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufällige Reihenfolge"
+          }
+        }
+      }
     },
     "Turn Backup On or Off" : {
-      "comment" : "Shortcuts action and Control Center switch: turns the photo backup on or off."
+      "comment" : "Shortcuts action and Control Center switch: turns the photo backup on or off.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung ein- oder ausschalten"
+          }
+        }
+      }
     },
     "Turn it on in the app" : {
-      "comment" : "Backup widget, below \"Backup is off\"."
+      "comment" : "Backup widget, below \"Backup is off\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schalte sie in der App ein"
+          }
+        }
+      }
     },
     "Turns the backup of this device's photos to your Nextcloud on or off." : {
-      "comment" : "Description of the Shortcuts action \"Turn Backup On or Off\"."
+      "comment" : "Description of the Shortcuts action \"Turn Backup On or Off\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet die Sicherung der Fotos dieses Geräts in deiner Nextcloud ein oder aus."
+          }
+        }
+      }
     },
     "Turns the backup to your Nextcloud on or off." : {
-      "comment" : "Control description."
+      "comment" : "Control description.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet die Sicherung in deiner Nextcloud ein oder aus."
+          }
+        }
+      }
     },
     "Uploads new photos of this device to your Nextcloud." : {
-      "comment" : "Description of the \"Back Up Now\" action and control."
+      "comment" : "Description of the \"Back Up Now\" action and control.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lädt neue Fotos dieses Geräts in deine Nextcloud hoch."
+          }
+        }
+      }
     },
     "Uploads new photos to your Nextcloud." : {
-      "comment" : "Control description."
+      "comment" : "Control description.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lädt neue Fotos in deine Nextcloud hoch."
+          }
+        }
+      }
     },
     "Your favourite photos." : {
-      "comment" : "Description of the \"Favorites\" widget in the widget gallery."
+      "comment" : "Description of the \"Favorites\" widget in the widget gallery.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Lieblingsfotos."
+          }
+        }
+      }
     },
     "Your photos, one after another. Made for StandBy." : {
-      "comment" : "Widget description."
+      "comment" : "Widget description.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Fotos, eins nach dem anderen. Gemacht für StandBy."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
