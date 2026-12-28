@@ -19,6 +19,10 @@ public final class AccountDatabase: Sendable {
         // More than one connection pool can be open on an account's database: the app and its extensions share it, and
         // the backup may run on services of its own. A writer waits for the other one instead of failing with SQLITE_BUSY.
         configuration.busyMode = .timeout(5)
+        // The database is in the App Group: iOS ends an app that is suspended while it holds a lock on a file there
+        // (0xdead10cc). `DatabaseSuspension` (PhotosCore) says when that may happen; from then on until the app runs again
+        // the connections take no locks, and writes fail with an interruption (`isInterruption`).
+        configuration.observesSuspensionNotifications = true
         configuration.prepareDatabase { db in
             try db.execute(sql: "PRAGMA synchronous = NORMAL")
         }

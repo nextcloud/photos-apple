@@ -33,11 +33,13 @@
 
         @MainActor static func runRefresh() async {
             schedule()
-            await run()
-            // With what the sync brought: the first screens, today's memories and recent albums (SPEC §18.3.2).
-            await SmartOfflineScheduling.prepareForNextOpen(model: AppHost.model)
-            // A new day: the watch gets its photos without the app being opened.
-            await WatchBridge.shared.update()
+            await DatabaseSuspension.shared.whileAwake {
+                await run()
+                // With what the sync brought: the first screens, today's memories and recent albums (SPEC §18.3.2).
+                await SmartOfflineScheduling.prepareForNextOpen(model: AppHost.model)
+                // A new day: the watch gets its photos without the app being opened.
+                await WatchBridge.shared.update()
+            }
         }
 
         /// Stops the backup pass because the background time is over. Not while the app is in front: there the pass may go on.
@@ -91,7 +93,7 @@
             // Today's photos for the Apple Watch app (SPEC §15.3).
             WatchBridge.shared.start(app: AppHost.model)
             BGTaskScheduler.shared.register(forTaskWithIdentifier: BackgroundTasks.processing, using: nil) { task in
-                let work = Task { @MainActor in await BackgroundTasks.run() }
+                let work = Task { @MainActor in await DatabaseSuspension.shared.whileAwake { await BackgroundTasks.run() } }
                 task.expirationHandler = { work.cancel() }
                 Task {
                     await work.value

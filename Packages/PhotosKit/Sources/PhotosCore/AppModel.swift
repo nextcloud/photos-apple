@@ -72,6 +72,10 @@ public final class AppModel {
         // pictures go on rotating (SPEC §15.4).
         if Bundle.main.bundleURL.pathExtension == "app" {
             BackupPresence.shared.start(backup)
+            DatabaseSuspension.shared.start { [weak self] in
+                guard let self else { return false }
+                return self.backup.status.isRunning || self.session?.syncStatus.isWorking == true
+            }
             #if os(macOS)
                 DesktopPictures.shared.attach(self)
             #endif
