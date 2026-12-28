@@ -2240,7 +2240,7 @@ effect has its Reduce Motion / Reduce Transparency form.
   pinned section headers and their material band are gone (see the date pill). Nothing stands above
   the oldest photo any more: the Library opens at the newest, so memories are the first shelf of Collections (§20.4.1; Memories in the sidebar),
   and what the Library has to say (a tip, "Backup is off") is a compact notice under the newest photos
-  (`LibraryNotices`). Albums and memories with a cover colour (§16.8.1): the solid tinted bar is replaced by a wash of that
+  (`LibraryNotices`); the grid ends above it, and above the selection's actions (`gridBottomClearance`). Albums and memories with a cover colour (§16.8.1): the solid tinted bar is replaced by a wash of that
   colour that runs from the top of the screen to 36 pt below the bar and fades out, over the photos scrolling under it;
   with Reduce Transparency the solid bar stays. The Mac keeps its own toolbar idiom (memories above the grid, the tinted
   window toolbar, pinned headers in the window's header material).

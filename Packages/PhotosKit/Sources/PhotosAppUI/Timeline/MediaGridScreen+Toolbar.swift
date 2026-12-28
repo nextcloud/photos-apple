@@ -184,10 +184,12 @@ extension MediaGridScreen {
     }
 
     #if !os(macOS)
+        var showsNotice: Bool { newestNotice != nil && feed.model.hasTiles && !isSelecting }
+
         /// The notices under the newest photos, like a last row: the photos stay clear of them. Their room stays while the
         /// grid is scrolled away (only the notices fade), so that nothing moves when they come back.
         @ViewBuilder var noticeUnderNewest: some View {
-            if let newestNotice, feed.model.hasTiles, !isSelecting {
+            if let newestNotice, showsNotice {
                 let isShown: Bool = libraryZoom?.gridIsAtBottom ?? true
                 newestNotice
                     .padding(.bottom, floatingBottomInset)

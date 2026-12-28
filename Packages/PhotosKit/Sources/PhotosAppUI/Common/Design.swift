@@ -787,4 +787,7 @@ extension EnvironmentValues {
     /// Height of a control floating over the bottom of a screen (the Library's zoom picker): notices of the screen
     /// underneath stand above it.
     @Entry var floatingBottomInset: CGFloat = 0
+    /// Height of what a screen has in front of the end of its photo grid: a notice, the selection's actions. The grid goes
+    /// edge to edge (SPEC §17.2), and then only the system's bars reach UIKit as safe area, not SwiftUI's own insets.
+    @Entry var gridBottomClearance: CGFloat = 0
 }
