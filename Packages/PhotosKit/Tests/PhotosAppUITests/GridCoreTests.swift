@@ -176,6 +176,36 @@ import Testing
         #expect(GridAnchor.first(of: [GridAnchor.Candidate(section: 0, item: 0, maxY: 161)], top: 100, headerHeight: header) == nil)
     }
 
+    /// Before another width the anchor comes from the old width's numbers: asked for it, the collection view laid itself out
+    /// for the new width first and moved (an iPad that is turned lost its place and showed the newest photos).
+    @Test func theAnchorBeforeResizingIsTheOneTheLayoutHas() {
+        let core = core()
+        _ = core.begin(update(model, revision: 1, change: .structure), zoomStep: 3, showsHeaders: true)
+        core.show(model, relayout: true)
+        #expect(core.anchorBeforeResizing(isAtBottom: false, top: 0) == nil, "Not laid out yet")
+        core.noteLayout(width: 390)
+        let geometry = core.geometry(width: 390)
+        let sections = core.model.sections
+        let offsets = geometry.sectionOffsets(
+            itemCounts: sections.map(\.tileCount), headerHeights: sections.indices.map { core.headerHeight(section: $0) })
+        var candidates: [GridAnchor.Candidate] = []
+        for section in sections.indices {
+            for item in 0..<sections[section].tileCount {
+                let row = Double(item / geometry.columns)
+                let top = offsets[section] + core.headerHeight(section: section) + row * (geometry.side + geometry.spacing)
+                candidates.append(GridAnchor.Candidate(section: section, item: item, maxY: top + geometry.side))
+            }
+        }
+        var seen: Set<FileID> = []
+        for top in stride(from: 0.0, to: offsets.last! - geometry.side - 60, by: 7) {
+            let expected = core.anchorItem(isAtBottom: false, top: top) { candidates }
+            #expect(core.anchorBeforeResizing(isAtBottom: false, top: top) == expected, "At \(top)")
+            if let expected { seen.insert(expected) }
+        }
+        #expect(seen.count > 2)
+        #expect(core.anchorBeforeResizing(isAtBottom: true, top: 100) == nil)
+    }
+
     @Test func theGridStaysAtTheTopAndKeepsAnAnchorWhileItIsRestored() async {
         let core = core()
         _ = core.begin(update(model, revision: 1, change: .structure), zoomStep: GridColumns.default, showsHeaders: true)

@@ -20,7 +20,8 @@ public protocol CardImportSource: Sendable {
 public enum CardVerification: Equatable, Sendable {
     /// The server has the file with the SHA-256 the app computed from the card's bytes.
     case checksum
-    /// The server has the file with the same size (it keeps no checksum).
+    /// The server has a file with the same size (it keeps no checksum). Enough for a file this run sent, not for one that
+    /// was there before.
     case size
     /// Size or checksum differ: the file is not deleted from the card.
     case mismatch
@@ -215,7 +216,8 @@ public actor CardImporter {
         return progress
     }
 
-    /// Uploads one file and checks it on the server. True when it is verified there (uploaded now or before).
+    /// Uploads one file and checks it on the server. True when it is safe to delete it from the card: this run uploaded
+    /// it, or the copy that was there has its checksum.
     func importItem(_ item: CardItem, folder: String, temporary: URL, onProgress: @escaping @Sendable (CardImportProgress) -> Void)
         async throws -> Bool
     {
@@ -238,12 +240,17 @@ public actor CardImporter {
                     running.processedBytes = startBytes + Int64(Double(item.size) * fraction)
                     onProgress(running)
                 })
-            switch try await remote.verify(uploaded, size: item.size, sha256: digest) {
+            let verification = try await remote.verify(uploaded, size: item.size, sha256: digest)
+            switch verification {
             case .checksum, .size:
-                progress.uploaded += 1
-                progress.verified += 1
+                if uploaded.wasThere { progress.skipped += 1 } else { progress.uploaded += 1 }
                 ledger.record(item, path: uploaded.path)
                 await remote.didUpload(uploaded)
+                // A file that was there already with this name and size may be another photo (cameras count from
+                // IMG_0001 again, and uncompressed RAW files all have the same size): only its checksum says that it is
+                // this one. What this run sent itself is known by its size too.
+                guard verification == .checksum || !uploaded.wasThere else { return false }
+                progress.verified += 1
                 return true
             case .mismatch:
                 progress.failed += 1
@@ -304,7 +311,9 @@ struct PhotosCardImportRemote: CardImportRemote {
     static let checksum = QName(XMLNamespace.oc, "checksum")
 
     func candidates(from start: Date, to end: Date) async throws -> [RemoteCandidate] {
+        // A copy in somebody else's storage does not make it safe to format the card.
         try await PhotosBackupRemote(api: api, library: library, database: database).candidates(from: start, to: end)
+            .filter(\.isOwnStorage)
     }
 
     func upload(file: URL, fileName: String, folder: String, capturedAt: Date?, progress: (@Sendable (Double) -> Void)?) async throws

@@ -51,6 +51,11 @@ public struct ZipReader: Sendable {
 
     // MARK: Central directory
 
+    /// The list of entries is read into memory at once; a million entries with long names stay below this.
+    static let maxDirectorySize: UInt64 = 1 << 29
+    /// DEFLATE packs at most 1032 bytes into one.
+    static let maxDeflateRatio: UInt64 = 1040
+
     static func readCentralDirectory(_ handle: FileHandle) throws -> [Entry] {
         let fileSize = try handle.seekToEnd()
         guard fileSize >= 22 else { throw ZipError.notAZip }
@@ -71,6 +76,7 @@ public struct ZipReader: Sendable {
                 throw ZipError.corrupt("ZIP64")
             }
             let recordOffset = tail.uint64(at: locatorIndex - tail.startIndex + 8)
+            guard recordOffset < fileSize else { throw ZipError.corrupt("ZIP64") }
             try handle.seek(toOffset: recordOffset)
             let record = try handle.read(upToCount: 56) ?? Data()
             guard record.count == 56, record.uint32(at: 0) == 0x0606_4b50 else { throw ZipError.corrupt("ZIP64") }
@@ -78,7 +84,9 @@ public struct ZipReader: Sendable {
             directorySize = record.uint64(at: 40)
             directoryOffset = record.uint64(at: 48)
         }
-        guard directoryOffset + directorySize <= fileSize else { throw ZipError.truncated }
+        // The values are whatever the file says: no arithmetic on them before they are known to be inside of it.
+        guard directorySize <= fileSize, directoryOffset <= fileSize - directorySize else { throw ZipError.truncated }
+        guard directorySize <= maxDirectorySize else { throw ZipError.corrupt("ZIP64") }
         try handle.seek(toOffset: directoryOffset)
         let directory = try handle.read(upToCount: Int(directorySize)) ?? Data()
         guard directory.count == Int(directorySize) else { throw ZipError.truncated }
@@ -120,6 +128,10 @@ public struct ZipReader: Sendable {
                 }
                 extra += 4 + length
             }
+            // Values that cannot be true (outside of this file, or more than DEFLATE can pack into it) are not handed on:
+            // whoever adds the sizes up would overflow.
+            let (largest, overflow) = compressed.multipliedReportingOverflow(by: maxDeflateRatio)
+            guard offset < fileSize, compressed <= fileSize, overflow || size <= largest else { throw ZipError.corrupt(name) }
             entries.append(
                 Entry(
                     path: name, compressedSize: compressed, size: size, method: method, crc32: crc, localHeaderOffset: offset,
@@ -167,11 +179,16 @@ public struct ZipReader: Sendable {
         let header = try handle.read(upToCount: 30) ?? Data()
         guard header.count == 30, header.uint32(at: 0) == 0x0403_4b50 else { throw ZipError.corrupt(entry.path) }
         let skip = UInt64(header.uint16(at: 26)) + UInt64(header.uint16(at: 28))
-        try handle.seek(toOffset: entry.localHeaderOffset + 30 + skip)
+        let (start, overflow) = entry.localHeaderOffset.addingReportingOverflow(30 + skip)
+        // `seek` takes a signed offset.
+        guard !overflow, start <= UInt64(Int64.max) else { throw ZipError.corrupt(entry.path) }
+        try handle.seek(toOffset: start)
         var crc = CRC32()
         var remaining = entry.compressedSize
         let chunk = 1 << 20
         if entry.method == 0 {
+            // Stored: both sizes are the same number, and callers check `size` against their limit.
+            guard entry.compressedSize == entry.size else { throw ZipError.corrupt(entry.path) }
             while remaining > 0 {
                 try Task.checkCancellation()
                 guard let data = try handle.read(upToCount: Int(min(UInt64(chunk), remaining))), !data.isEmpty else {
@@ -192,6 +209,8 @@ public struct ZipReader: Sendable {
                 remaining -= UInt64(data.count)
                 try inflater.process(data, final: remaining == 0) { output in
                     produced += UInt64(output.count)
+                    // More than the entry says: a few kilobytes can unpack to a full disk, so it ends here.
+                    guard produced <= entry.size else { throw ZipError.corrupt(entry.path) }
                     crc.update(output)
                     try write(output)
                 }

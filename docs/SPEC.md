@@ -281,6 +281,22 @@ The app keeps a **complete local index** of the user's media metadata (not the f
 
 Indexes on `captureTime DESC`, `(kind, captureTime)`, `favorite`, `place`, `(lat, lon)`, `livePhotoPeer`, `path`.
 
+**A database that cannot be opened** is not a lost login (since round 13): the account stays and a screen says why. No
+room on the device or a file that cannot be reached: "Try Again", also done when the app comes to the front. A damaged
+file is moved aside, never deleted, and a new index is built. What the server does not have is copied over as far as it
+can still be read (queued changes, the backup's ledger, what is kept offline, local smart albums, the people recognised
+on this device, the features' settings), and an alert says what was kept (`DatabaseRecovery`).
+
+**Suspension (iOS, iPadOS).** The databases are in the App Group, where iOS ends an app that is suspended while it holds
+a lock (0xdead10cc). GRDB takes no more locks after its suspend notification, posted a moment after the app left the
+screen when no background task, backup or sync is running, or when the background time runs out; coming back or a
+background launch resumes it (`DatabaseSuspension`).
+
+**Observed rows.** An open grid reads only the rows of `media` that a change wrote and puts them in place; the whole
+query is read again when more than 1000 rows changed, or another table it reads (`RowChangeObserver`, `RowPatch`).
+`AccountDatabase.libraryRevision` counts the changes of the library: memories, moments and the map card are worked out
+again only when it, the day or the account differs, not after every sync.
+
 #### 5.4.3 Initial sync
 
 1. If `timelineDays` is available, fetch day counts first and render a **skeleton timeline** (month sections with placeholder tiles) immediately.
@@ -306,7 +322,7 @@ Triggered at launch, on foreground, pull-to-refresh, every 5 min while the app i
 
 #### 5.4.5 Conflict rules
 
-Server wins for everything except operations still in the outbox: a sync does not touch the rows of files with queued operations. The outbox runs up to 5 operations at the same time, but never two for the same file: an operation waits for every operation queued before it for its file. A connection problem (offline, timeout, 5xx, 429) pauses the whole queue with exponential backoff up to 1 h; it resumes when the backoff ends or the network comes back. Queued deletes and moves send the path and ETag the index has with `If-Match` (one request); when the server answers 412 or 404 (the file was moved, changed or replaced meanwhile) they look the file up by its id and act on the path the server reports, so a file that was moved meanwhile is found and another file at the old path is not touched; the other operations do the same when their path answers 404, and a completed move rewrites the paths of the operations still queued for that file. 423 (locked) is retried like a transient error, but holds back only the operations for that file, and is given up after 8 answers of 423 (failures for other reasons do not count). Album content read from the server is shown with the album operations still queued applied on top. When rows are read again after a failed or discarded operation, only files the timeline shows (or already has rows for) are written to the index. If an outbox operation fails for good with 403/404/409 (file gone, no permission, already in album), or the user discards it, refresh the affected item so the optimistic change is undone; 409 on album add means "already there" and is a success.
+Server wins for everything except operations still in the outbox: a sync does not touch the rows of files with queued operations. The outbox runs up to 5 operations at the same time, but never two for the same file: an operation waits for every operation queued before it for its file. A connection problem (offline, timeout, 503, 429) pauses the whole queue with exponential backoff up to 1 h; it resumes when the backoff ends or the network comes back. Any other 5xx answer holds back only the operations for that file, until 3 different files in a row got one: then it is the server, and the queue pauses. An answer of 401 or a certificate the app does not trust pauses it too, without counting as an attempt: the changes stay queued until the server answers this account again. A finished operation that cannot be removed from the queue (a full disk) is remembered and not sent again. Whether a file has queued operations is read in the transaction that writes a page, not when the walk starts, and an answer asked for before an operation finished does not overwrite what it changed. Queued deletes and moves send the path and ETag the index has with `If-Match` (one request); when the server answers 412 or 404 (the file was moved, changed or replaced meanwhile) they look the file up by its id and act on the path the server reports, so a file that was moved meanwhile is found and another file at the old path is not touched; the other operations do the same when their path answers 404, and a completed move rewrites the paths of the operations still queued for that file. 423 (locked) is retried like a transient error, but holds back only the operations for that file, and is given up after 8 answers of 423 (failures for other reasons do not count). Album content read from the server is shown with the album operations still queued applied on top. When rows are read again after a failed or discarded operation, only files the timeline shows (or already has rows for) are written to the index. If an outbox operation fails for good with 403/404/409 (file gone, no permission, already in album), or the user discards it, refresh the affected item so the optimistic change is undone; 409 on album add means "already there" and is a success.
 
 ### 5.5 Previews, originals, video
 
@@ -349,7 +365,7 @@ A still whose `nc:metadata-files-live-photo` holds a file id is a Live Photo; th
 The structure mirrors the web app's navigation (including the extended "Advanced" grouping) and adapts per platform.
 
 **iPhone** — tab bar (`TabView`, Liquid Glass):
-1. **Library** — the timeline (All / Photos / Videos / Favorites in its filter menu, §19.2), memories strip at the top; top bar: filter menu, Select and the account button (Settings, Upload, accounts).
+1. **Library** — the timeline (All / Photos / Videos / Favorites in its filter menu, §19.2); opens at the newest photos (bottom); top bar: filter menu, Select and the account button (Settings, Upload, accounts).
 2. **Collections** — the sidebar's rows (§19.1): Favorites, Memories, People, Places (map and places); Albums (with the smart albums), Shared (shared albums and "Shared with you"); at the bottom "Utilities": Folders, Tags, Archive, Recently deleted, Clean up, Insights, Stickers, Backup status. Its top bar has "+" (New album…, Upload) and the account button.
 3. **Search** (search tab role) — unified search (§7.7).
 
@@ -396,7 +412,7 @@ Requires: core.
 
 - **TL-1** Views: All media, Photos only, Videos only, Favorites. Same scope as the web timeline (`photosSourceFolders`, allowed MIME types, hidden live-photo MOVs and `.nomedia` excluded).
 - **TL-2** Order by capture time (`original_date_time`, falling back to mtime) descending in the index and queries; the grid shows them oldest first, newest at the bottom (§6.4); group by month and local calendar day (§6.4). Show capture time in the photo's own time zone when the EXIF offset is known (`OffsetTimeOriginal`, parsing rules in `photos-extended-api.md` capture-local-time), else device local time.
-- **TL-3** Memories strip at the top of "All media" when no filter is active: "N years ago" cards from the On-this-day query (§7.12), cover = first favourite or middle photo.
+- **TL-3** Memories strip above the timeline on the Mac when no filter is active; elsewhere the Library opens at its newest photos, and memories are the first shelf of Collections (iPhone, §20.4.1) or Memories in the sidebar (iPad, Vision Pro): "N years ago" cards from the On-this-day query (§7.12), cover = first favourite or middle photo.
 - **TL-4** Filter bar / search entry (§7.7) applies to the timeline; "Save as smart album" and "Create album from filters" from an active filter.
 - **TL-5** Pull to refresh = incremental sync; sync status in the toolbar (spinner, "Updated just now", offline).
 - **TL-6** **Stacks** (setting "Stack similar photos", default on): (a) bursts — consecutive photos ≤ 3 s apart (min. 2) *(decided, round 4: only bursts the camera marked in the file names (`BURST` + number, `COVER` frame shown) are stacked; iPhone bursts need Apple's BurstUUID, which stock servers do not report, and the time rule also stacks quick single shots, which Apple Photos never does)* *(revised, round 11, §21.4: also PhotoKit bursts by `burstIdentifier`, and quick runs of alike photos — ≥ 3 frames, ≥ 2 a second, sketches alike — once this device compared them; a burst shows its best shot)*; (b) shot variants — same folder + same normalised shot name (`IMG_E1234` ↔ `IMG_1234`, `(edited)`, `-edited`, `~2`, RAW+JPEG…; rules and leader ranking in `photos-extended-api.md` stack-same-shot-variants). A stack shows its leader with a count badge; opening it shows all members; actions on a stack apply to all members after confirmation *(decided, round 4: delete, favourite, archive, add to album, tags and date/location apply to all members, the delete confirmation counts them; open, info, edit, share and export use the shown copy, as Apple Photos does with RAW + JPEG)*.
@@ -444,14 +460,14 @@ Requires: `photosDAV`. Wire formats: `photos-server-api.md` §6, §7; extended p
 - **SH-5** Comments on own and shared albums when `albumComments` (comments DAV `/remote.php/dav/comments/photos_album/<albumId>`): list, post, delete own; not for public links.
 - **SH-6** **Public album viewer**: open a public link (pasted, from the share sheet, or deep link) anonymously via `/remote.php/dav/photospublic/<token>` with `Authorization: Basic base64("<token>:")`, previews via `publicPreview`; read-only grid, viewer, slideshow, download/export. Does not need an account.
 - **SH-7** **Share via Nextcloud** (photo or folder): Nextcloud's own sharing through the OCS Files Sharing API (`/ocs/v2.php/apps/files_sharing/api/v1/shares`, recipients from `…/sharees`), on every server without a Photos change. Recipients: users, groups, users and groups on other servers (federation), email addresses, Teams, Talk conversations (when the `spreed` capability is there); what is offered follows `capabilities.files_sharing`. Public links with password, expiry date (enforced limits respected), permissions (folders: view, view and upload, file drop), hide download, label and note. Existing shares are listed and can be changed or removed. Albums keep SH-1/SH-2: the Photos server shares albums only with users, groups and one public link; the album sharing sheet says that other servers, email and Talk work for photos and folders, not for albums (that would need a server change). All links are shown and copied through one view (`SharedLinkView`, warns for http). Several photos at once: one share per photo and recipient (Nextcloud shares one file per share), email recipients left out (one email per photo); a public link to several photos is an album with a link (SH-4).
-- **SH-8** **Partner sharing**: Settings › Partner sharing lists folders shared with the user (received user/group shares); turning one on indexes it with the timeline folders (only that folder is read, no rebuild) and its photos get a partner badge; "Hide partner photos" in the Library's filter menu (§19.2) and a switch hide or show them in the timeline. While partner folders are in the timeline, the Library's toolbar has a scope menu: "My Photos" shows only the user's own timeline folders, "All Photos" also shows the partner folders; it is the same account-scoped switch (`showInTimeline`), so switching needs no fetch (issue #47). "Share my photos with a partner…" opens SH-7 for the upload folder. Stored per account on the device; the server and the web app's timeline folders are not changed.
+- **SH-8** **Partner sharing**: Settings › Sharing & family (Mac: Sharing) › Partner sharing lists folders shared with the user (received user/group shares); turning one on indexes it with the timeline folders (only that folder is read, no rebuild) and its photos get a partner badge; "Hide partner photos" in the Library's filter menu (§19.2) and a switch hide or show them in the timeline. A quicker switch between "My Photos" and "All Photos" (issue #47) is being built in round 13; until it is there, the filter menu and Settings are the ways. "Share my photos with a partner…" opens SH-7 for the upload folder. Stored per account on the device; the server and the web app's timeline folders are not changed.
 - **SH-9** **Activity in shared albums**, without server changes: every listing of the albums (opening Albums, and after a sync at most every 15 minutes) is compared with the stored one; an album shared with the user, or an own album shared with people, that has more photos than before, and an album newly shared with the user, become an entry of a local activity list ("New in shared albums" row above the albums, list with "Mark all as seen"; opening the album marks it seen). Photos added in this app are not reported (the outbox raises the stored count first). Found by a background refresh while the app is not in front, it is also announced with a local notification (Settings › Shared albums, only if notifications are allowed; opens Shared albums). Instant push ("Anna added 12 photos") needs the server to send it (companion S5); the Photos server reports no adder either.
 
 ### 7.7 Search, filters and smart albums — M4 (basic filter bar in M1)
 
 - **SR-1** One search field with suggestion groups: Places, People, Tags, Dates, Albums, plus free text (file name and, when captions are searchable, caption). Diacritic- and case-insensitive substring matching, prefix matches first, max 6 per group; typed years and month names ("jun 2023") become date ranges (rules: `photos-extended-api.md` unified-photo-search). Suggestions come from the local store.
 - **SR-2** Selected suggestions become filter chips (AND between kinds, OR within a kind). Filtering runs **locally** on the index; tag and person filters use the cached memberships (fetch the tag/person membership on first use).
-- **SR-3** Free-text search also queries the local FTS index (names, places, captions, tags, people, album titles). Album titles are those of own and shared albums whose content was read (not opened public links). Photos that are only known as members of an album (another user's photos in a shared album, own albums' photos outside the timeline folders) are found too, by free text (name, place, caption, album titles) and by the album chip; searches without text or album stay in the library.
+- **SR-3** Free-text search also queries the local FTS index (names, places, captions, tags, people, album titles). Album titles are those of own and shared albums whose content was read (not opened public links). Photos that are only known as members of an album (another user's photos in a shared album, own albums' photos outside the timeline folders) are found too, by free text (name, place, caption, album titles) and by the album chip (an album whose content was never read is read when it is chosen; if that fails, the search says so); searches without text or album stay in the library.
 - **SR-4** **Ask your photos** (natural language, e.g. "beach photos from summer 2023 in Italy"): turn the sentence into filters, never into an answer text. (a) If `taskText2Text` is available, use the server's TaskProcessing exactly as the web app does (prompt with today's date and the place/tag vocabulary, JSON reply, validation; `photos-extended-api.md` ask-your-photos). (b) Otherwise, if Apple Intelligence is available on the device, use the on-device **Foundation Models** framework with guided generation into the same filter struct. (c) Otherwise hide the feature.
 - **SR-5** **Smart albums** (saved filters): "Save as smart album" from active filters; list in Collections/sidebar. Stored in the server user config `smartAlbums` when the companion config read API exists (so it syncs with the web app); otherwise stored locally and labelled "On this device".
 - **SR-6** Spotlight & Shortcuts surface search (§7.23).
@@ -507,11 +523,11 @@ All computed locally over the whole index (constants in `photos-extended-api.md`
 
 ### 7.14 Recently deleted — M5
 
-Requires: `files.undelete`. Lists trashed media (`PROPFIND /remote.php/dav/trashbin/<uid>/trash` with trashbin props; only items with a media MIME type), newest deletion first, with days remaining if the server exposes retention; restore (MOVE to `…/restore/<name>`), delete permanently, empty (confirm). Authentication required to open (like Apple Photos).
+Requires: `files.undelete`. Lists trashed media (`PROPFIND /remote.php/dav/trashbin/<uid>/trash` with trashbin props; only items with a media MIME type), newest deletion first, with days remaining if the server exposes retention; restore (MOVE to `…/restore/<name>`), delete permanently, empty (confirm). Authentication required each time it is opened (like Apple Photos); it locks again when the section is left or the app is no longer in front, as the Archive does (`SectionLock`).
 
 ### 7.15 Duplicates and Free up space — M5
 
-- **Duplicates**: groups by `size + captureTime + width×height` over the whole index (exact copies; `photos-extended-api.md` duplicates-view). Review UI per group: keep the best (largest/oldest path heuristics, user can change), delete the rest; "Merge favourites/albums" is not possible server-side — warn if the deleted copies are in albums. Decided in round 4: the warning uses the album content in the local index only (albums never opened on the device are reported as not checked, no extra server requests), names the albums the kept copy is not in, and offers to add the kept copy to them before deleting (own files only; albums filled by filters are left out).
+- **Duplicates**: groups by `size + captureTime + width×height` over the whole index (`photos-extended-api.md` duplicates-view). That alone does not make files identical (two shots of a burst can agree): they are called identical only when the server's checksums (`oc:checksums`, asked for up to 2000 files) are the same, and different checksums split a group. Without checksums the files must also have the same base name ("IMG_1.jpg", "IMG_1 (2).jpg"), and the screen says "probably" (`Duplicates`, `DuplicateChecksums`). Review UI per group: keep the best (largest/oldest path heuristics, user can change), delete the rest; "Merge favourites/albums" is not possible server-side — warn if the deleted copies are in albums. Decided in round 4: the warning uses the album content in the local index only (albums never opened on the device are reported as not checked, no extra server requests), names the albums the kept copy is not in, and offers to add the kept copy to them before deleting (own files only; albums filled by filters are left out).
 - **Free up space**: screenshots, screen recordings, large videos (> 100 MiB) heuristics from the web (patterns in `photos-extended-api.md` free-up-space), sorted by size, bulk delete with total size shown.
 - Device storage ("Remove backed-up photos from this device") is part of Backup (§7.18.8), not this screen.
 - Since M10 both screens are reached from one Clean up screen (§19.3), with similar shots, large videos and the device's
@@ -582,6 +598,8 @@ On iPhone and iPad this flow is offered once, as a full-screen step right after 
 
 Deleting a photo on the device never deletes it on the server (backup is additive).
 
+*Bursts (round 13):* of a burst PhotoKit lists the key photo and the frames the user picked; only those are backed up. The others are counted (`BackupStatus.burstFramesLeftOut`) and named wherever the app would say that everything is backed up: "Backed up, except 9 burst photos" in the account menu, a row with the reason on the Backup screen, and the result of a run. Free up keeps such a burst (§22.1).
+
 #### 7.18.3 Ledger
 
 `backupAsset(localIdentifier, resourceKind (photo/video/pairedVideo/edited/raw), fingerprint, state, serverPath, serverFileId, serverEtag, matchedBy, attempts, lastError, assetModificationDate)`. States: `pending → reconciling → matched | queued → uploading → uploaded | failed | skipped`. `matchedBy` ∈ `ownUpload | filesLedger | serverHash | serverTimeSize | serverTimeName | user`. A PhotoKit change observer (`PHPhotoLibraryChangeObserver` + persistent change tokens `PHPersistentChangeToken`) finds new and modified assets incrementally.
@@ -591,6 +609,10 @@ Incremental passes (a library of 150 000 photos with 40 000 to upload must not s
 - Of the assets looked at, only those the ledger does not know completely are read (`PHAssetResource` is the expensive part).
 - A resource that is not on the server keeps its description in the ledger (`resource`, JSON) and when the server was last asked about it (`checkedAt`). Later passes upload it from the ledger without reading the library, and without asking the server again for 7 days (layer 5 still checks the destination before each upload); the asset changing, or the user's "Back up now", asks again.
 - The server is asked a batch (≤ 200 resources) at a time, and what that batch did not find is uploaded before the next batch is asked, so uploads start after one request and an interrupted pass goes on where it stopped. Files larger than the system's background uploads take stay at the end of the pass.
+
+Failures and counts (round 13):
+- A file the server answers with a 5xx is recorded as failed (reason, back-off) and the pass goes on. The pass ends when nothing else could succeed either: offline, timed out, 429, 503 or maintenance, a full account, or 5 different files in a row that got a 5xx. What the connection's end is blamed on goes last in the next pass; after three such stops it is a failure of that file (`syncState` key `backup.passStops`).
+- `byteSize` and `mountType` are columns of the ledger. The counts of the status are kept from the recorded results; the ledger is counted from its index on state and size at the start and the end of a pass only. Server file id and path have an index each.
 
 #### 7.18.4 Duplicate protection (the core requirement)
 
@@ -610,6 +632,8 @@ An asset is uploaded only if **none** of these layers finds it already on the se
 | Otherwise | — | upload |
 
 5. **Destination check** — before each PUT, `PROPFIND` the destination; if a file with that name exists: same size → mark matched; different → upload as `name (2).ext` (never overwrite in backup). For a resource that may be converted ("Most compatible") a file of that name whose modification time is the capture time (± 1 s, the upload sets `X-OC-MTime`) is also this file: a conversion does not give the same bytes each time.
+
+*Whose storage (decision, round 13):* only a file in the user's own storage (`nc:mount-type` empty) counts as already backed up. A copy in a received share, a team/group folder or an external storage can go without the user doing anything (the share ends, somebody deletes it), so the photo is uploaded to the user's own backup folder as well: a second copy is the smaller harm. Exception: when the user put the backup folder itself into such a storage, the files below that folder count, or everything would be uploaded again and again; free up still never removes those. Entries matched before this rule are checked once (storage from the local index, else from the server); those in another storage are opened again. An entry whose file the server no longer has stays as it is, because the app cannot tell a share that ended from a file the user deleted; free up never removes it.
 
 *Converted files (decision, round 4):* the ledger (layer 1) records the upload per asset and resource whatever format was uploaded. On the server a converted copy has the original's name with another extension and the capture time, but not the original's size, so layer 4 finds it by capture second and name number ("Probable") or pixel size ("Probable (converted)"), and layer 5 by name and capture time. "Free up space" (§7.18.8) never counts a converted copy.
 
@@ -641,11 +665,15 @@ If the identifiers from §4.2 change or Apple rejects the extra App Groups, drop
 
 Backup status row (sidebar/Collections) and screen: state (Up to date / Uploading 12 of 340 / Paused: waiting for Wi-Fi / Paused: Low Power / Error), progress, current item thumbnail, per-asset status in the device-library view ("Backed up", "Already on server (matched)", "Waiting", "Failed: reason"), pause/resume, "Back up now". The Backup screen lists the photos that are not backed up ("Not backed up yet", local thumbnails, with failed / only-in-iCloud marks).
 
+_Round 13:_ the row "N items could not be uploaded" opens a list (`BackupFailedView`): thumbnail, name and reason, "Try again" for each and "Try all again". "Turn off backup" asks first. While backup is off (and Files is not kept for it) the account menu says "Backup is off", and `BackupReminderNotice` is a small notice for the Library from the second launch on; dismissed once, it stays away.
+
 _Changed in round 11 (§21.1):_ this section first said a grid badge for device photos was "not needed" because the timeline shows server content. The owner now wants them in the Library, like Google Photos: without them a photo taken today is missing from the Library until its upload is through, and nothing in the Library says what is not safe yet. So device photos that are not backed up stand in the timeline with a badge, and the Library and the account menu carry a backup summary; see §21.1.
 
 #### 7.18.8 Free up device space (M5)
 
 "Remove backed-up photos from this device": only assets whose every resource is `uploaded` or `matched` with a verified server file (re-check existence and size right before: the server lists the file with exactly the device's size, and the same file id when known; converted or name-only matches never qualify; RAW, edited version and Live Photo motion are required), deletion via `PHAssetChangeRequest.deleteAssets` (system confirmation), never for assets newer than 30 days unless the user chooses.
+
+_Round 13:_ and only when each file is in the user's own storage, the asset has no other picture, video or sound, and its burst is completely backed up (§22.1).
 
 _Extended in round 12 (§22.1):_ keep options (recent period, favourites, hidden), edited photos stay unless their edit is backed up, shared-album items always stay, checksums right before the removal, a review, the Mac, and offers in the account menu, on the Backup screen and in Clean up.
 
@@ -724,7 +752,12 @@ Widgets read the account store (read-only) and the preview cache from the App Gr
 
 - Credentials only in the keychain (own access group); per-account keys for push in the keychain; never in logs, never in the database, never in App Group UserDefaults.
 - TLS everywhere; ATS exceptions only for user-approved http/self-signed hosts. *Implementation:* the exception is app-wide (`NSAllowsArbitraryLoads`), because the hosts are typed in by the user and unknown at build time; the app asks before it uses http or trusts an unknown certificate (see [PRIVACY-AND-EXPORT.md](PRIVACY-AND-EXPORT.md)).
-- App lock with LocalAuthentication (`deviceOwnerAuthentication`, so passcode fallback works); privacy cover in the app switcher when locked or while viewing the Archive; widgets and notifications never show archived content; optional "Hide photo content in notifications". *Implementation:* while locked nothing of the account is shown in any window (also the Mac Settings window and the share extension), the cover on iPhone/iPad is a window above presentations, links from outside wait for the unlock, and widgets show a placeholder while app lock is on and redact their content on a locked device.
+- App lock with LocalAuthentication (`deviceOwnerAuthentication`, so passcode fallback works); privacy cover in the app switcher when locked or while viewing the Archive; widgets and notifications never show archived content; optional "Hide photo content in notifications". *Implementation:* while locked nothing of the account is shown in any window (also the Mac Settings window and the share extension), the cover on iPhone/iPad is a window above presentations, links from outside wait for the unlock, and widgets show a placeholder while app lock is on and redact their content on a locked device. What has no such window checks the lock itself: the Mac's menu bar panel (it counts as one of the app's windows and shows only "locked" with a button to the main window), the Mac's loupe and shared film windows, and the immersive spaces on Vision Pro (they close). Shortcuts and Siri run without a window: every intent that reads or changes the library gets its session from `IntentAccess`, which refuses while the app is locked or in Guest Mode, and needs an unlocked device (`authenticationPolicy`).
+- **Redirects.** `URLSession` never sends the login on after a redirect, turns a redirected POST into a GET and sends uploads on to whatever server it is told. So a request with account data (login, body, the remote-wipe token, a Recognize key) follows a redirect only on the same server (scheme, host and port; http → https of the same host is fine) and is sent again as it was, with the login; anything else ends with "the server sent the app on to …". Background transfers follow redirects without asking the app: before a file goes out, the address is asked (`HEAD`) in the foreground, for at most five minutes ahead, and an answer from another server never counts as "uploaded". Only a request without account data (the login screen's look at `status.php`) is followed to another server, and never from https to http.
+- **Names from the server** (`nc:file-name`, the trash bin's original names) are one path component (`SafeFileName`): no folders, no "..", no control characters.
+- **Temporary files** (`TemporaryFiles`): photos on their way to another app are in known folders of the temporary directory; they are removed with their account and at each launch. Removing an account also removes the Mac's desktop pictures made from it (the rotation ends and the system's picture is set), what waits for the Apple Watch, and the Apple TV's Home Screen pictures.
+- **The accounts file** is "missing", "unreadable" or "damaged", never just empty. Unreadable (before the first unlock after a restart, a permission or disk problem): the app waits and says so, tries again when the device is unlocked or a window comes to the front, and neither writes the file nor cleans up what belongs to accounts. Damaged: the file is kept as `accounts-damaged-<time>.json` until the last account is removed.
+- **ZIP parts of an import** are read with every number checked against the file; an entry that unpacks to more than it says is given up at once.
 - A changed server certificate is never accepted in two taps: the dialog compares old and new fingerprints; only a certificate that replaces one the user trusted before can be accepted in place (with an explicit confirmation); a server the system trusted needs a new login. Nothing is sent over the new certificate before.
 - Login links and QR codes show the server and user before logging in; the Login Flow stays on https when the user typed https, and a granted app password is revoked when the app refuses the server afterwards.
 - Keychain items are `…ThisDeviceOnly`; copied share links are local-only (no Universal Clipboard) and expire after 10 minutes on iOS.
@@ -862,8 +895,9 @@ remembered. The frames are rendered with Core Image from the same plan (same cam
 the same SwiftUI views), at 4096-px previews; videos and Live Photo motion come from the originals cache. Sound: the chosen
 music *file* (or a non-protected Music-library song), looped and faded in/out; Apple Music songs cannot go into a video —
 the sheet says so before export and the video has no music; without music, the videos' own sound. Each frame goes to the
-encoder marked as real time and with bounded waits (20 s for a frame, 30 s to finish; `VideoWriting`): an encoder that
-stalls cancels the export with an error instead of hanging it. Progress with Cancel;
+encoder with bounded waits (20 s for a frame, 30 s to finish; `VideoWriting`): an encoder that stalls cancels the export
+with an error instead of hanging it. The limits count the time the app runs (`RunningTime`): an export suspended with the
+app is not failed for the time it was away. Progress with Cancel;
 then Share… (system share sheet: Messages, Save Video, Files…), Save to Nextcloud… (folder picker, uploaded through the
 transfer queue from a copy of its own) and on the Mac Save to Mac…. Temporary files: one folder per export, removed when
 the sheet closes, on failure and on cancel; leftovers older than an hour are removed at the next export.
@@ -933,8 +967,10 @@ after a confirmation. Presented like the viewer (pushed on the Mac, full-screen 
   combination of them, and `{camera}`), date parts from the shot's capture time in this device's time zone; a pair goes
   into one folder (by the earlier time). Suggestions in a menu; the preview line shows the folder and "N new of M".
 - Upload with the backup's uploader (chunked, resumable, `X-OC-MTime` = capture time, `OC-Checksum` SHA-256), an existing
-  file of the same name and size counts as done. **Verified** = the server has the file with the same size and, where it
-  keeps one, the SHA-256 the app computed from the card's bytes.
+  file of the same name and size counts as done ("N files were already on your Nextcloud"). **Verified** = the server has
+  the SHA-256 the app computed from the card's bytes, or, where it keeps no checksum, the size of a file **this run
+  uploaded**. A file that was there before and is known by name and size only is not verified (round 13: cameras count
+  from IMG_0001 again, and uncompressed RAW files all have the same size).
 - **Delete from card after verified upload** (off by default; only when the source can delete): asks once with the count;
   only verified files are deleted, the others are listed as kept. **Eject after import** (when the device can eject).
 - The import runs in the background: the sheet can be closed; progress (bytes) as a ring in the Library toolbar with a
@@ -949,7 +985,7 @@ covers apps that save in steps or swap in a temporary file). Each save is upload
 (412), or the photo is read-only, or the app saved another format, the save becomes `<name> (edited).<ext>` next to it
 and later saves update that copy. A toolbar button lists the photos open in other apps with their state ("Saved at
 14:02", "Saved as a copy") and **Done**, which stops watching and removes the local copy; quitting the other app ends the
-session after its last save. Leftover copies are removed at the next launch.
+session after its last save. Leftover copies are removed at the next launch and with their account.
 
 
 ### 15.3 New platforms: Apple TV and Apple Watch [tvwatch]
@@ -1138,7 +1174,9 @@ another frame, and it goes back. A spatial photo (HEIC with a stereo pair) broug
   (`SimilarityIndex`), utility pictures (screenshots, documents), PNGs, videos and panoramas lose; a photo without a
   preview is never chosen while there is another. A day's photos are its best five, shown in time order, the key photo
   first. Built off the main actor from the grid's own items (`LibrarySummary`): 100 000 items in 80–190 ms in a debug
-  build (unit test budget 800 ms), rebuilt once after a burst of changes.
+  build (unit test budget 800 ms), when a level opens (the grid needs none of it) and, while one is open, once after a
+  burst of changes. The scores come from an index of their own (`similarity_quality`), without the feature prints. Key
+  photos rank higher in the caches (§18.2) from the first time a level was opened after a launch.
 - *Gesture.* The content follows the fingers (scaled around them; past the ends of the ladder it resists like a
   rubber band). On release it settles on the stop the pinch was heading for: a pinch commits from a factor of 1.22,
   each further factor of 3 is one more step (at most three), and the pinch's speed is carried on for 0.12 s (adding at most a factor of 1.42), so a
@@ -1147,21 +1185,17 @@ another frame, and it goes back. A spatial photo (HEIC with a stereo pair) broug
   on the days goes to All Photos at the step the user had before (the default step when that was the densest one).
 - *Taps.* A year opens its months, a month its days, a day's photo All Photos at that photo, a day's date All Photos
   at the day.
+- *Back to the newest.* Tapping Library while the Library is shown, or All while All Photos is shown, scrolls to the
+  newest photos (from Years, Months or Days, Library goes to them in All Photos); Mac and iPad keyboards: Go › Newest
+  Photos ⌥⌘↓.
 - *Order.* Like the grid, the summary levels show their cards oldest first with the newest at the bottom and open at
   the newest ones; choosing a level from the grid while it is at its bottom opens that level at its newest cards too.
 - *Picker.* iPhone: at the newest photos (the bottom of the Library, where the grid opens) the native tab bar shows
-  Library, Collections and Search in the system's Liquid Glass. Scrolling away from the bottom (and on the Years,
-  Months and Days levels) the native tab bar steps back for a floating bottom bar (`UnifiedLibraryBar`) of three
-  separate Liquid Glass elements over the photos (`GlassEffectContainer`, `glassEffect(.regular.interactive())`): a
-  circle with the blue Library icon at the leading edge, a wide pill with the zoom levels between (white labels, the
-  chosen one in a darker translucent capsule that slides with a smooth spring, equal segments), and a circle with
-  Search at the trailing edge. The pill offers Years · Months · All; the days look like All Photos and have no
-  segment of their own (the bar shows All for them, and they stay reachable by pinching out of the grid and through
-  the months). The floating bar keeps the photos visible through the glass; it sits above the home indicator and
-  falls back to solid surfaces with Reduce Transparency or Increase Contrast. While scrolled, Collections is the
-  `square.stack` button in the Library's top bar (selected while a Collections place is shown). The floating bar
-  keeps the tab bar's accessibility role for VoiceOver and the UI tours; hidden while selecting; uploads, the backup
-  and imports bring the native tab bar and its accessory back while they run. iPad with a sidebar and Vision Pro: a compact capsule floating at the bottom
+  Library, Collections and Search in the system's Liquid Glass. Away from them (and on the Years, Months and Days
+  levels) it steps back for a floating bottom bar (`UnifiedLibraryBar`): Collections, the zoom levels and Search. How
+  the two take turns, what they show and how they stay readable: §17.5. Hidden while selecting; uploads, the backup and
+  imports bring the native tab bar and its accessory back while they run.
+  iPad with a sidebar and Vision Pro: a compact capsule floating at the bottom
   (hidden while selecting), like the view picker of Apple Photos (issue #46): short labels keep it narrow over the
   photos; the chosen level sits in a soft pill, VoiceOver and the UI tours still call the last level "All Photos". Mac: the
   Years · Months · Days · All Photos picker in the toolbar, as in Photos for Mac; the zoom slider is for All Photos
@@ -1201,6 +1235,10 @@ Settings, the backup status icon while a pass runs, determinate progress bars (u
   (iPhone, iPad; `com.nextcloud.photos.similar`), an `NSBackgroundActivityScheduler` activity on the Mac, and while the
   Library is on screen a trickle of 16 photos at a time with pauses, at background priority, only when not in Low
   Power Mode, not warm and on battery above 35 % (`SimilarIndexing.Conditions`). Vision Pro only has the trickle.
+- What is new is known, not searched for (`PreviewWork`; also for people, §22.3, and descriptions, §16.2): an indexer
+  lists the previews on the disk at its first run after a launch, then takes the photos whose previews were cached
+  since. A photo that shows a face but has no 1024 px preview is set aside until the network may be used for one. Turning
+  the feature off, or a new first sync, starts over.
 - Search: each print has a 128-byte sketch (a fixed random projection quantised to bytes) held in memory (12.8 MB for
   100 000 photos); one matrix product scores them all (40 ms for 100 000 in a debug build, budget 250 ms), the best 360 are re-ranked by their full prints, and those at a
   cosine of 0.62 or more are shown (at most 120), most alike first. Calibrated on the test library: unrelated photos
@@ -1210,7 +1248,7 @@ Settings, the backup status icon while a pass runs, determinate progress bars (u
 - *Best shot of a series.* Results at a cosine of 0.84 or more, taken in a chain of shots no more than 10 minutes
   apart that reaches the photo, are its moment; its best shot (since round 11: §21.4) is a favourite, else the best aesthetics score, else the
   middle one. The screen shows it with "Keep Best…", which deletes the other shots (confirmation; to the trash bin,
-  through the outbox like every delete). Exact copies stay with Duplicates (§7.15): those are identical files, these
+  through the outbox like every delete). Exact copies stay with Duplicates (§7.15): those are copies of one file, these
   are different shots.
 - Settings › Search: "Find similar photos" (on by default), with the number of photos compared; off deletes the
   stored prints.
@@ -1274,7 +1312,7 @@ Platforms: iOS, iPadOS, macOS, visionOS (same screens; full-screen player on iOS
 
 ### 15.7 Bring everything home: imports [import]
 
-**Import Library…** (File menu on the Mac and iPad keyboard menu; Settings › Library › Import from Other Services… on
+**Import Library…** (File menu on the Mac and iPad keyboard menu; Settings › Library › Import from other services… on
 iPhone, iPad and Vision Pro) takes the user's photos out of other services into their Nextcloud, without duplicates, and
 ends with a "Welcome home" summary. It replaces the round-3 Google Takeout import (§7.18.10), whose reader, sidecar
 rules and journal it generalises.
@@ -1495,7 +1533,7 @@ two-finger drag starts the selection mode and selects as in Photos (UIKit's mult
 selects the range, ⌘-click single tiles, dragging on the background draws a selection rectangle (NSCollectionView, as
 before).
 
-**Story cards.** The memories at the top of the Library (On this day, the year in review, recent trips; at most 12) are
+**Story cards.** The memories (the first shelf of Collections; on the Mac above the Library's grid: On this day, the year in review, recent trips; at most 12) are
 story cards by default: one large card at a time on iPhone (the next one peeks in), several side by side where there
 is room; a fixed band of 184 pt on iPhone, 220 pt on iPad, 210 pt on the Mac (no empty band, as the strip since round
 4). The card in front plays: up to 6 photos (the cover, then photos spread over the memory) follow one another every
@@ -1576,10 +1614,12 @@ Memories: Stories or Strip (the strip's context menu has Show as Stories).
 - *Search start screen* (`SearchLanding`, `SearchLandingView`, iPhone, iPad, Vision Pro): before anything is typed, the
   Search tab shows recent searches as rows of one grouped card (a tap runs the search; the × removes one, "Clear" all),
   the quick filters Favorites and Videos, a horizontal row of people with their face portraits (named people, more
-  photos first), a horizontal row of album covers (own then shared, at most 15), and wrapping chips (`FlowLayout`) under
-  the headings Places, Categories, Tags, Cameras and Lenses. A tap on a card or chip starts the search with that filter
+  photos first), a horizontal row of album covers (used last in the app, then most recently changed, at most 15), and wrapping chips (`FlowLayout`) under
+  the headings Places (the ones with the most photos first), Categories, Tags, Cameras and Lenses. People hidden on this
+  device are not offered; typing their name still finds them. Everything comes from the local index, read off the main
+  thread; only tags in use and Recognize's people are asked from the server and join when they arrive. A tap on a card or chip starts the search with that filter
   (`.person`, `.album`, `.place`, …); Categories are the on-device labels (SR-7) with a capital first letter, without
-  repeats that differ only in case or accents, at most 12 per group. Without portraits people are name chips. A library
+  repeats that differ only in case or accents, at most 12 per group (6 cameras, 6 lenses). Without portraits people are name chips. A library
   with nothing to suggest yet keeps the short hint on the system grouped background with the two quick filters. Search suggestions
   show a tinted icon tile, the name and its kind. A filter change ticks with the selection haptic on iPhone and iPad.
 
@@ -1720,11 +1760,11 @@ unseen.
   sync in the background, and all of them while the builder shows such a condition (with progress; the count grows
   as they arrive).
 - **Builder** (`SmartAlbumBuilder`): name, live count with the first photos, the rules, order (newest/oldest first)
-  and an optional limit. Entry points: Smart Albums (sidebar/Collections) "+", the Albums screen, Settings ›
+  and an optional limit. Entry points: Smart albums (sidebar/Collections) "+", the Albums screen, Settings ›
   Organize; "Save as smart album" in the search saves into the same list (on extended servers with the server's
   `smartAlbums` setting the search keeps saving there, so the web app sees them; those are listed as "Saved on the
   web").
-- **Shown with the albums**: a "Smart Albums" strip above the own albums and the Smart Albums screen (cover = first
+- **Shown with the albums**: a "Smart albums" strip above the own albums and the Smart albums screen (cover = first
   photo, count, context menu Edit/Duplicate/Delete); an album opens as a photo grid with "Edit Rules".
 - **Sync between devices**: `.nextcloud-photos/smart-albums.json` (`{"version":1,"items":[…]}`), merged record by
   record (`SyncedList`): the newer `modifiedAt` wins, a change is always stamped later than the version it changes
@@ -1803,7 +1843,8 @@ Shortcut with a Siri phrase), **Add Photos to Album**, **Rate Photos** (0–5), 
 **Archive Photos**, **Export Photos** (originals as files), **Share Photos as Link** (quick share → URL), **Show Photo**,
 **Show Memories** (On this day for a memory of this day), **Get Photos of Memory**; backup has "Back up photos to
 Nextcloud" (round 4) and the controls' intents (round 5). Entities belong to the account shown; a photo of another
-account does not resolve.
+account does not resolve. All of them need an unlocked device, and answer "unlock the app first" while the app lock is
+closed or Guest Mode is on (§8); turning the backup off then opens the app instead.
 
 ### 16.5 Photographer: stats, loupe and filmstrip culling, Continuity Camera, Mac menu bar extra [pro]
 
@@ -1986,7 +2027,7 @@ API) and the device's own frameworks. Nothing is created on the server beyond or
 
 #### 16.7.2 Family library (all platforms)
 
-- **Setup** (Settings › Family Library; Mac: a sheet from the General tab): the user picks
+- **Setup** (Settings › Sharing & family › Family library; Mac: a sheet from the Sharing tab): the user picks
   - the **family folder**: a folder shared with or by the user that the user can add files to — found with a `PROPFIND`
     of the top level (`oc:permissions` with `C`/`K`, `nc:mount-type` `shared`/`group`, `oc:share-types`), the received
     shares (`shared_with_me`, wherever they were moved) and the user's own folder shares to people, groups or Teams
@@ -1994,7 +2035,7 @@ API) and the device's own frameworks. Nothing is created on the server beyond or
     "Shared with Ben and Family";
   - the **family members**: named people of Recognize (unnamed clusters are not offered);
   - **move or copy** (move by default). When the family folder is not one of the timeline folders, a note says that
-    moved photos leave the Library and "Show Family Folder in Library" adds it to the timeline folders.
+    moved photos leave the Library and "Show family folder in the library" adds it to the timeline folders.
 - **Suggestions** (`FamilySuggestions`, computed on the device from the local index): the user's own photos and videos
   (own storage, not archived, not in the family folder or excluded folders, no screenshots or screen recordings, no Live
   Photo motion parts) that
@@ -2196,14 +2237,19 @@ effect has its Reduce Motion / Reduce Transparency form.
 - **Edge to edge** (iPhone, iPad, Vision Pro). Every grid screen (`MediaGridScreen`) lays its collection view under the
   top and bottom bars (`ignoresSafeArea`); the collection view's own insets keep the first and last rows clear of them,
   and the top edge uses the system's soft scroll-edge effect (`topEdgeEffect.style = .soft`) instead of a band. The
-  pinned section headers and their material band are gone (see the date pill). The Library's memories strip scrolls with
-  the photos: it is hosted inside the collection view as a header above the first section (a `UIHostingController` child
-  with the grid's SwiftUI environment, so its links and buttons work as before), its height counted in the scrubber's and
-  the pill's offsets; it comes and goes (selection mode, settings) with the grid kept at the top or on the photo that was
-  at the top. Albums and memories with a cover colour (§16.8.1): the solid tinted bar is replaced by a wash of that
+  pinned section headers and their material band are gone (see the date pill). Nothing stands above
+  the oldest photo any more: the Library opens at the newest, so memories are the first shelf of Collections (§20.4.1; Memories in the sidebar),
+  and what the Library has to say (a tip, "Backup is off") is a compact notice under the newest photos
+  (`LibraryNotices`); the grid ends above it, and above the selection's actions (`gridBottomClearance`). Albums and memories with a cover colour (§16.8.1): the solid tinted bar is replaced by a wash of that
   colour that runs from the top of the screen to 36 pt below the bar and fades out, over the photos scrolling under it;
   with Reduce Transparency the solid bar stays. The Mac keeps its own toolbar idiom (memories above the grid, the tinted
   window toolbar, pinned headers in the window's header material).
+- **Where a grid opens.** Grids that show the newest photos last (the Library, its filters) open at the bottom and stay
+  there while photos arrive and when the device is turned (`GridBottomPin`); every other grid (an album set to "Newest first", Similar Photos, a
+  screen with a cover) opens at its top. Photos that a sync adds above the screen leave what is on screen in place
+  (`targetContentOffset`), wait while a finger scrolls, and never bring back a user who has scrolled away.
+- **Context menu.** The everyday actions of a photo (open, info, favourite, edit, share, save, album, archive, delete)
+  are in the menu itself, the rare ones under **More** (`GridMenuAction.folded`).
 - **Floating date pill** (iPhone, iPad, Vision Pro; timeline grids only). A glass capsule (`UIGlassEffect`, the thin
   material on Vision Pro) under the bar at the leading edge says what the photos at the top are: "November 2026", or
   with the round-6 moment they belong to "November 2026 · Lisbon" (the moment's place, else its title; a moment covers
@@ -2363,13 +2409,18 @@ cross-fade: the photos shown on both levels travel and scale from where they wer
   even under a hidden parent; on the Mac the grid is `accessibilityHidden`. The toolbar stays reachable.
 - *Writing on photos* (a card's title and count, "+12" on a day) is hidden while its photo travels and fades in
   (0.2 s) when it lands, instead of popping back after the copy that flew over it.
-- *Picker.* On iPhone the native tab bar shows Library, Collections and Search at the newest photos (the bottom);
-  scrolling away from the bottom hides it for `UnifiedLibraryBar`: a wide Liquid Glass pill with Years · Months · All
-  between two separate glass circles, the Library icon at the leading edge and Search at the trailing edge. The chosen
-  segment sits in a darker translucent capsule that slides between the white labels with a spring; the days have no
-  segment (they show as All, SPEC §15.5). Collections is the `square.stack` button in the Library's top bar while
-  scrolled. An activity (upload, backup, import) brings the native tab bar and its accessory back while it runs. With
-  Reduce Transparency or Increase Contrast each glass element becomes a solid surface with a hairline edge. Where
+- *Picker.* The iPhone's Library has two bottom bars, and exactly one is on screen at any time (`LibraryBottomBar`
+  decides, `LibraryBarHandover` lets one leave before the other comes). The **native tab bar** (Library, Collections,
+  Search): at the newest photos, during the first sync, for an empty library or one shorter than the screen, while an
+  upload, the backup or an import shows in its accessory, and on every other screen. The **floating bar**
+  (`UnifiedLibraryBar`): away from the newest photos and on Years, Months and Days, three separate Liquid Glass elements:
+  a circle with Collections at the leading edge (in a timeline of the Collections tab, such as Favorites, it is
+  Library), the pill Years · Months · All, and a circle with Search. While the days are shown the pill has a fourth
+  segment, Days: the chosen segment always names the level on screen. Labels and icons are in the text colour on glass
+  with a light tint of the background, so they stay readable over photos of any brightness; the bar grows with the text
+  size (50 to 64 pt, then the Large Content Viewer). With Reduce Transparency or Increase Contrast each element is a
+  solid surface with a hairline edge. In landscape the bar is at most 440 pt wide. While selecting there is neither bar:
+  the selection's actions are in their place. The Library's top bar has no Collections button. Where
   there is no bottom tab bar (iPad with a sidebar, Vision Pro) the floating capsule stays through `chromeGlass`; the
   Mac keeps its segmented picker in the toolbar.
 
@@ -2768,7 +2819,7 @@ the search already has tag tokens). **Places needs no server feature any more**:
 (made on the device from GPS data); with them a segmented "Map | Grid" control switches between the map and the place
 tiles, the choice is remembered (`placesMode`), "Map" always opens the map. **Shared** shows the shared albums with a
 "Shared with you" link on top (also over the empty state); on a server without shared albums the row is "Shared with you"
-itself. **Albums** "+" is a menu: New album, New Smart Album (smart albums have no row of their own any more).
+itself. **Albums** "+" is a menu: New album, New smart album (smart albums have no row of their own any more).
 
 **Editable sidebar.** Mac: right-click a row → Pin / Unpin (moves a row between the first group and Utilities), Hide from
 Sidebar, Edit Sidebar…, Restore Default Sidebar; rows of the first group are reordered by dragging; album rows: Pin / Unpin
@@ -2837,7 +2888,7 @@ utility rows Duplicates and Free up server space with one entry point; their scr
 
 - **Sections**, in this order, each a row with an icon, what it found in words, its size on the right and up to six
   small pictures (the largest, or the kept copy / best shot); a click or tap opens the screen that reviews and deletes:
-  1. *Duplicates* — "N sets of identical copies · X can be freed" (the copies besides the suggested one that the user
+  1. *Duplicates* — "N sets of copies · X can be freed" (the copies besides the suggested one that the user
      may delete) → `DuplicatesScreen` (§7.15, unchanged).
   2. *Similar shots* — series of shots of one scene across the whole library, "N series · X in the shots besides the
      best" → `SimilarShotsScreen` (below).
@@ -3136,12 +3187,13 @@ Three screens had grown into lists after nine rounds. Nothing is removed; what i
 The Collections tab was a text list that looked like Settings. It is now an overview of **shelves**, like a photo app
 (`CollectionsList`, `CollectionsShelfView`, `CompactNavigation.shelves`):
 
-1. **Albums** — Favorites as the first card, then the albums used last in this app and the most recently changed
+1. **Memories** — the story cards or the strip of §16.1 (`MemoriesStrip`; On this day, year recap, trips), first because
+   the iPhone's Library no longer shows them; a card opens the memory, "Memories ›" all of them. Follows Settings ›
+   Memories, as the Mac's Library does.
+2. **Albums** — Favorites as the first card, then the albums used last in this app and the most recently changed
    (`RecentAlbums.pick`, at most 12), as the usual album cards (cover, title and count below it, zoom transition into the
    album). The title "Albums ›" opens all albums (smart albums are there, §19.1). Without the server's albums the shelf is
    Favorites alone.
-2. **Memories** — the Library strip's cards (On this day, year recap, trips; `MemoriesStrip.load`), a card opens the
-   memory, "Memories ›" all of them.
 3. **People** — circular faces, named people first, then by number of photos (`CollectionsOverview.shelfPeople`), only
    where the server has Recognize. A face opens the person.
 4. **Places** — a small map of where the photos were taken: one `MKMapSnapshotter` image of the photos' area (padded,
@@ -3177,8 +3229,9 @@ keeps one tab per page, as Mac apps do (no search; the command palette finds the
 
 | Page (iPhone, iPad, Vision Pro) | Mac tab | What is on it |
 |---|---|---|
-| Accounts (the account shown, as the first row) | Accounts | accounts, log out, add; server version, Photos features, Server features, Sync now, sync state, certificate and signed-out state |
-| Library | General | timeline folders, upload folder, import from other services, On this device (memories, moments, square tiles, stacks), Appearance, partner sharing, family library, Lock Screen album |
+| Accounts (the account shown, as the first row) | Accounts | accounts, log out, add; server version, Photos features, Server features, Sync now, sync state, certificate and logged-out state |
+| Library | General | timeline folders, upload folder, import from other services, Library display (memories, moments, square tiles, stacks), Appearance, Lock Screen album, Show Tips |
+| Sharing & family | Sharing | partner sharing, family library (whose photos come into the library, and the folder a family shares; terms in [GLOSSARY.md](GLOSSARY.md)) |
 | Notifications | General | notifications, On this day, new photos in shared albums, Photo of the Day, weekly prompts |
 | Backup | Backup | the backup screen |
 | Storage & cache | Storage | preview cache, Cache performance, thumbnails of the whole library, smart offline, available offline |
@@ -3224,7 +3277,7 @@ moving a case in or out of `AdvancedFeature.hiddenByDefault`.
 | Insights (§16.5.1) | Insights row | ★ | **A** |
 | Continuity Camera, menu bar extra (§16.5) | File menu, Settings › Advanced (Mac) | ★ | (opt-in already) |
 | Postcards (§16.7.1) | viewer ⋯ › Send as Postcard | ★ | **A** |
-| Family library, weekly prompts, Lock Screen album (§16.7) | Settings › Library / Notifications | ★★ | (opt-in already) |
+| Family library, weekly prompts, Lock Screen album (§16.7) | Settings › Sharing & family / Notifications / Library | ★★ | (opt-in already) |
 | Colour from photos, living covers, guest mode (§16.8) | Settings › Appearance, album ⋯ | ★★ | |
 | Motion, glass, transitions (§17) | everywhere | ★★★ | |
 | Caching (§18) | Settings › Storage & cache | ★★★ | |
@@ -3308,7 +3361,7 @@ cores, so the launch numbers say little):
 **Launch (phase 2).** Profiled with Time Profiler and `sample` (PERFORMANCE.md, "Launch, round 10 phase 2"):
 `LaunchMetrics` logs the steps "app code", "app model", "main view" and "library data" besides the first picture. The
 Library's first items and its memories strip are read off the main thread as soon as the root view is built
-(`LibraryLaunchPrefetch`) and taken by the Library when it appears, so the window's first commit already has the grid
+(`LibraryLaunchPrefetch`; the strip only on the Mac since round 13) and taken by the Library when it appears, so the window's first commit already has the grid
 and the strip instead of two more full updates after it; the diagnostics log is first copied 60 s after launch, not
 during it (its `OSLogStore` read held a pool thread for a second). What is left: in the simulator 1.8–2.2 s before
 `main` (dyld loading ~1 600 images, Debug and Release alike; 0.12 s on the Mac) and the window's first SwiftUI update.
@@ -3350,7 +3403,7 @@ whole types into files of their own. Old → new, with lines (paths under `Packa
 
 | Was | Now |
 |---|---|
-| `PhotosAppUI/Grid/PhotoGrid+UIKit.swift` (1808) | `PhotoGrid+UIKit` 393 (the representable, `PhotoGridController`'s state, set-up, layout, pull to refresh, geometry, keyboard, ⌘C) · `PhotoGridUpdates+UIKit` 243 (moments, updates, selection, tile frames) · `PhotoGridHeader+UIKit` 85 (the hosted header above the first section) · `PhotoGridScrolling+UIKit` 235 (scroll position, date scrubber, date pill, year ticks) · `PhotoGridPinch+UIKit` 139 (pinch, `GridPinch`) · `PhotoGridDataSource+UIKit` 95 (data source, drag out, prefetching) · `PhotoGridDelegate+UIKit` 209 (selection, context menu, `GridMenuPreviewController`) · `GridTile+UIKit` 380 (`PhotoCell`) · `GridSectionHeader+UIKit` 142 (`GridHeaderSlot`, `SectionHeader`) |
+| `PhotosAppUI/Grid/PhotoGrid+UIKit.swift` (1808) | `PhotoGrid+UIKit` 393 (the representable, `PhotoGridController`'s state, set-up, layout, pull to refresh, geometry, keyboard, ⌘C) · `PhotoGridUpdates+UIKit` 243 (moments, updates, selection, tile frames) · `PhotoGridScrolling+UIKit` 235 (scroll position, date scrubber, date pill, year ticks) · `PhotoGridPinch+UIKit` 139 (pinch, `GridPinch`) · `PhotoGridDataSource+UIKit` 95 (data source, drag out, prefetching) · `PhotoGridDelegate+UIKit` 209 (selection, context menu, `GridMenuPreviewController`) · `GridTile+UIKit` 380 (`PhotoCell`) · `GridSectionHeader+UIKit` 142 (`SectionHeader`) |
 | `PhotosAppUI/Grid/PhotoGrid+AppKit.swift` (1504) | `PhotoGrid+AppKit` 240 (`PhotoGrid`, `PhotoGridHost`, `PhotoGridScrollView`'s state, set-up, geometry, layout) · `PhotoGridUpdates+AppKit` 177 (updates, selection, moments) · `PhotoGridScrolling+AppKit` 173 (scroll position, date scrubber) · `PhotoGridEvents+AppKit` 227 (clicks, pinch, keys, menus, copy) · `PhotoGridDataSource+AppKit` 138 (data source, drag out, delegate, prefetching, `FilePromiseDelegate`) · `GridCollectionView+AppKit` 159 (`GridCollectionView`, debug keys and pinch, `MenuActionItem`) · `GridTile+AppKit` 364 (`PhotoTileView`, `TileShadeView`, `PhotoItem`) · `GridSectionHeader+AppKit` 128 (`SectionHeaderView`) |
 | `PhotosBackup/BackupEngine.swift` (1666) | `BackupEngine` 401 (state, set-up, status, conditions, run) · `BackupEngine+Scan` 159 · `BackupEngine+Rounds` 126 (rounds, reconciliation) · `BackupEngine+Upload` 205 · `BackupEngine+BackgroundUploads` 146 (uploads handed to the system) · `BackupEngine+ChunkedUploads` 247 (chunked ones, waiting for the system) · `BackupEngine+Ledger` 245 (ledger, details list, reset) · `BackupEngine+Exports` 98 (kept exports) · `BackupStatus` 101 · `BackupLedgerEntry` 51 |
 | `PhotosAppUI/Timeline/MediaGridScreen.swift` (1323) | `MediaGridScreen` 329 (state, body, content) · `MediaGridScreen+State` 172 (hero, viewer, reveal, empty state, delete confirmation) · `MediaGridScreen+Toolbar` 182 · `MediaGridScreen+Actions` 301 (selection info, grid actions, culling, albums) · `MediaGridScreen+Menus` 221 (context menu) · `MediaGridModels` 47 (`GridSelectionInfo`, `DeleteConfirmation`, `GridEmptyAction`, `ViewerStart`…) · `MediaGridViews` 128 (`GridSkeleton`, `LinkShareSheet`, `SignedOutView`) |
@@ -3417,7 +3470,8 @@ change.
   pipeline (`setDevicePictureProvider`), kept in memory only, never in the preview cache.
 - **Speed**: PhotoKit is read off the main thread (`DeviceLibraryReader`), only when the photo library or the backup
   options change; the ledger is read per asset in one SQL `GROUP BY` when the backup's status changes; at most one
-  rebuild per 0.8 s. The snapshot and the merge run detached; the grid gets the merged list like any other query result
+  rebuild per 0.8 s, and per 5 s while a pass runs (round 13; the end of a pass and what the user changes do not wait).
+  On iPhone and iPad nothing is built in the background. A snapshot that is the same as before is not published. The snapshot and the merge run detached; the grid gets the merged list like any other query result
   (its model is built off the main actor, `GridFeed`). Measured in the unit test (debug build, M-series Mac): snapshot of
   100 000 device photos 0.14 s, merge of 100 000 + 100 000 rows 0.24 s, both off the main thread.
 - **Actions**: a device photo opens in the viewer among the server's photos (`DeviceViewerPage`: PhotoKit's picture,
@@ -3436,7 +3490,8 @@ change.
   is off. Honest: only what the server confirmed counts (ledger `uploaded` — the server answered the upload with the
   file — or `matched`); a file handed to the system or half uploaded is "not backed up".
 - iPhone, iPad, Vision Pro: in the account menu (the Library's top bar), first section; it opens the Backup screen. While
-  something is not backed up, a small orange cloud badge sits on the account button. Mac: a toolbar button in the
+  something is not backed up, a small badge sits on the account button: red with an exclamation mark when photos could
+  not be uploaded, a quiet grey arrow while photos only wait or are on their way (round 13). Mac: a toolbar button in the
   Library while something is not backed up; it opens Settings › Backup.
 - Per photo: the viewer's controls for a device photo (above); for a server photo the info panel has a **Backup** row
   "Backed up from this iPhone/iPad/Mac" (this device uploaded it) or "Backup of a photo on this device" (the backup
@@ -3821,11 +3876,17 @@ counts would mislead and the system would refuse the others). Entry points:
    matched, recorded at or after `adjustmentTimestamp` — an edit made after the backup, an edit not rendered by
    PhotoKit, or a backup set to "originals only" keeps the photo ("Edit not backed up");
 4. every file the backup keeps of it (original, edited version, RAW, Live Photo motion — whatever the backup options
-   say) is in the ledger as `uploaded`/`matched` with a server path, and it has nothing the backup never uploads (a Live
-   Photo's edited motion) — otherwise "Not completely backed up";
+   say) is in the ledger as `uploaded`/`matched` with a server path, and it has no other picture, video or sound (a Live
+   Photo's edited motion, a second picture that is not a RAW file, the base of another app's edit, a kind of resource the
+   app does not know) — otherwise "Not completely backed up". *Decided (round 13):* only the recipe of an edit
+   (`adjustmentData`) may go: original and edited version are both on the server, what is lost is changing or undoing
+   that edit in place. A photo of a burst stays until every frame of the burst is backed up ("Bursts not completely
+   backed up");
 5. the server lists each of those files right now (one `PROPFIND` depth 1 per folder, only for the folders still needed)
    with exactly the device's size and the recorded file id — otherwise "Not verified on your Nextcloud" (a JPEG
-   conversion, a match by name only, a file replaced or removed on the server);
+   conversion, a match by name only, a file replaced or removed on the server) — and says that it is in the user's own
+   storage (`nc:mount-type` present and empty, permissions without "S") — otherwise "Only in shared storage"; a server
+   that does not say it counts as "not";
 6. right before the removal everything is checked again (options, ledger, listing), and where the server keeps a
    checksum of a file (`oc:checksums`: SHA-256 from the backup's own `OC-Checksum`, or SHA-1/MD5 from other clients) the
    device's data is hashed (`PHAssetResourceManager`, no iCloud download) and must match. A file whose data is only in
@@ -3937,13 +3998,13 @@ Start backup, Allow for notifications); with "Not now" 1 where there were 2. Mea
 
 #### 22.2.4 Contextual tips
 
-Apple's TipKit (`AppTips`), one tip at a time at the top of the Library (above the memories; on the Mac above its memories
-band), at most one new tip a day (`displayFrequency(.daily)`), none on the first launch, each shown until it is closed or
+Apple's TipKit (`AppTips`), one tip at a time in the Library: under the newest photos, where it opens (on the Mac above its
+memories band), at most one new tip a day (`displayFrequency(.daily)`), none on the first launch, each shown until it is closed or
 its button is used, then never again. Settings › Library (Mac: Settings › General) › **Show Tips** turns them off. In order (`TipPlan`):
 
 | Tip | When | Button | Where |
 |---|---|---|---|
-| Back up this device's / this Mac's photos | backup offered but not on, from the 2nd launch | Set Up Backup | iPhone, iPad, Mac |
+| Backup is off (`BackupReminderNotice`, not a TipKit tip; §7.18.1) | backup offered but not on, from the 2nd launch; while it shows, no other tip does | Set Up… | iPhone, iPad, Mac |
 | Know when there's something new | notification permission not asked yet, from the 2nd launch | Turn On Notifications | all |
 | Keep Photos in the menu bar | menu bar extra off, from the 3rd launch | Show in Menu Bar | Mac |
 | Bring your photos home (Import Library) | from the 3rd launch | Import Library… | all |
@@ -4094,7 +4155,8 @@ reconciliation a change owes walks only the folders whose ETag changed:
 #### 22.4.3 notify_push (`NotifyPush.swift`, `SessionModel+NotifyPush.swift`)
 
 - When the capabilities announce `notify_push` (`capabilities.notify_push.endpoints.websocket`), the session opens that
-  WebSocket on the account's `URLSession` (its certificate trust), sends the login name and the app password, waits for
+  WebSocket on the account's `URLSession` (its certificate trust; a `ws://` address the server announces for an https
+  account is opened as `wss://`, as the app password goes through it), sends the login name and the app password, waits for
   `authenticated` and sends `listen notify_file_id`. `notify_file` / `notify_file_id [ids]` start a sync 2 s later (more
   messages in that time make one sync), at most every 15 s, as `.opened` (a targeted walk at once) unless this device's
   own backup is uploading (then `.ifDue`, which waits for it as usual); only while a window can be seen (otherwise the

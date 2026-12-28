@@ -131,6 +131,38 @@
         }
       }
     },
+    "Edit smart album" : {
+      "comment" : "Smart album builder: title when editing."
+    },
+    "Family library" : {
+      "comment" : "Name of the family library: one shared folder the whole family adds photos to."
+    },
+    "It is deleted from your Nextcloud for good and cannot be restored." : {
+      "comment" : "Message of the confirmation dialog for deleting an item from Recently deleted (the server's trash bin) for good."
+    },
+    "Keep in albums and move %lld items to Recently deleted" : {
+      "comment" : "Duplicates, destructive button: the kept copy is first added to the albums the deleted copies were in, then they go to the server's trash bin. Has plural forms.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Keep in albums and move %lld item to Recently deleted"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Keep in albums and move %lld items to Recently deleted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@%lld h" : {
       "comment" : "GPS track: camera clock correction, e.g. +2 h. The first argument is the sign (+ or −).",
       "localizations" : {
@@ -475,6 +507,29 @@
         }
       }
     },
+    "%lld files were already on your Nextcloud." : {
+      "comment" : "Card import summary line. Plural variations.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file was already on your Nextcloud."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files were already on your Nextcloud."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld files were kept on the card because they could not be verified." : {
       "comment" : "Card import summary line. Plural variations.",
       "localizations" : {
@@ -683,29 +738,6 @@
         }
       }
     },
-    "%lld items couldn't be restored from the trash bin." : {
-      "comment" : "Confirmation at the bottom of a photo grid or the viewer after undoing a delete: %lld deleted items could not be brought back from the server's trash bin. Has plural forms.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld item couldn't be restored from the trash bin."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld items couldn't be restored from the trash bin."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld items have no details in the export; they keep the date in their own metadata." : {
       "comment" : "Import: items without a sidecar or index entry. Has plural forms.",
       "localizations" : {
@@ -755,6 +787,29 @@
                       "value" : "%arg items"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items couldn't be restored from Recently deleted." : {
+      "comment" : "Confirmation at the bottom of a photo grid or the viewer after undoing a delete: %lld deleted items could not be brought back from the server's trash bin. Has plural forms.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item couldn't be restored from Recently deleted."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items couldn't be restored from Recently deleted."
                 }
               }
             }
@@ -1092,7 +1147,7 @@
     "%lld people can't see some photos. Share the album with them on Nextcloud." : {
       "comment" : "SharePlay banner: some participants see only part of the photos. The argument is a number."
     },
-    "%lld people can't see these photos. Share the album with them on Nextcloud, or ask them to sign in to it." : {
+    "%lld people can't see these photos. Share the album with them on Nextcloud, or ask them to log in to it." : {
       "comment" : "SharePlay banner: some participants see none of the photos. The argument is a number."
     },
     "%lld photos" : {
@@ -1631,7 +1686,7 @@
         }
       }
     },
-    "%lld sets of identical copies · %@ can be freed" : {
+    "%lld sets of copies · %@ can be freed" : {
       "comment" : "Clean up: duplicates found. Placeholders: number of sets, size. Plural variations in the catalog.",
       "localizations" : {
         "en" : {
@@ -1648,13 +1703,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg set of identical copies"
+                      "value" : "%arg set of copies"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg sets of identical copies"
+                      "value" : "%arg sets of copies"
                     }
                   }
                 }
@@ -1868,6 +1923,9 @@
     },
     "A Nextcloud link opens one file or folder. For several photos, an album with these photos is created; anyone with its link can see them." : {
       "comment" : "Footer of the public link section when sharing several photos through Nextcloud."
+    },
+    "A copy in a folder somebody shared with you, in a team folder or in an external storage can disappear without you. It does not count as your backup." : {
+      "comment" : "Free up space: footer explaining photos whose copy is not in the user's own storage."
     },
     "A folder per service" : {
       "comment" : "Import option: Google Photos, iCloud Photos… folders."
@@ -2595,12 +2653,6 @@
     "Back up the photos of this iPhone?" : {
       "comment" : "Title of the backup offer after the first login (iPhone)."
     },
-    "Back up this Mac's photos" : {
-      "comment" : "Tip title (Mac): backup of the Photos library."
-    },
-    "Back up this device's photos" : {
-      "comment" : "Tip title: backup was not turned on in the first run."
-    },
     "Back up to %@ instead" : {
       "comment" : "Button: changes the backup folder to one the timeline shows. The placeholder is a folder path such as /Photos."
     },
@@ -2624,6 +2676,29 @@
     },
     "Backed up from this iPhone" : {
       "comment" : "Photo info: this file was uploaded by this iPhone's backup."
+    },
+    "Backed up, except %lld burst photos" : {
+      "comment" : "Account menu: everything is on the server but photos of bursts the user has not picked.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Backed up, except %lld burst photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Backed up, except %lld burst photos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Backed-up photos can also be added to albums of the same name on your Nextcloud." : {
       "comment" : "Backup screen: footer of the Albums row that leads to album mirroring."
@@ -2668,6 +2743,9 @@
       "comment" : "A description of why the backup is not available on this device.",
       "isCommentAutoGenerated" : true
     },
+    "Backup is off" : {
+      "comment" : "Account menu and a small notice in the Library: the photos of this device are not backed up."
+    },
     "Backup is on" : {
       "comment" : "A title for the backup status when the backup is enabled.",
       "isCommentAutoGenerated" : true
@@ -2686,6 +2764,12 @@
     },
     "Backup progress" : {
       "comment" : "VoiceOver label of the progress bar on the Backup screen."
+    },
+    "Backup takes the key photo of a burst and the ones you picked in Photos." : {
+      "comment" : "Backup screen: why some photos of bursts are not backed up."
+    },
+    "Backup tries them again by itself after a while." : {
+      "comment" : "Footer of the list of photos that could not be uploaded."
     },
     "Backup up to date" : {
       "comment" : "Tab bar accessory: a backup pass has finished."
@@ -2774,6 +2858,12 @@
         }
       }
     },
+    "Burst photos not backed up" : {
+      "comment" : "Backup screen: how many photos of bursts are only on this device."
+    },
+    "Bursts not completely backed up" : {
+      "comment" : "Free up space: photos of a burst that stay because the burst has more photos that are not on the server."
+    },
     "Cache performance" : {
       "comment" : "Link in Settings › Server and title of the screen with cache hit rates, loading times and cache sizes."
     },
@@ -2820,6 +2910,9 @@
     },
     "Captions kept" : {
       "comment" : "Import summary line."
+    },
+    "Categories" : {
+      "comment" : "Search start screen: heading of what the photos show, e.g. Beach, Dog."
     },
     "Change" : {
       "comment" : "Batch fixes sheet: accessibility label of the tab picker (date, place, name, GPS track)."
@@ -3174,6 +3267,9 @@
     "Copies of the album's photos are stored in an album \"Nextcloud: …\" in your iPhone's Photos library, so the Lock Screen's Photo Shuffle can use them. They follow the album in Nextcloud; videos, archived photos and photos of people you hid are left out. Turning it off deletes the copies." : {
       "comment" : "Settings: footer of the Lock Screen album."
     },
+    "Copies of the same photo or video in your Nextcloud appear here." : {
+      "comment" : "Description of the empty Duplicates screen."
+    },
     "Copies of this photo" : {
       "comment" : "VoiceOver label of the strip of a stacked photo's copies (RAW, HEIC, JPEG) above the photo in the viewer."
     },
@@ -3236,6 +3332,9 @@
     },
     "Could not be uploaded" : {
       "comment" : "Import window (Import Library): count of photos that failed."
+    },
+    "Couldn't be uploaded" : {
+      "comment" : "Title of the list of photos and videos of this device whose upload failed."
     },
     "Couldn't copy" : {
       "comment" : "Title of the alert when Edit › Copy of photos failed."
@@ -3776,6 +3875,9 @@
       "comment" : "A confirmation dialog asking the user if they already back up photos with the Nextcloud Files app.",
       "isCommentAutoGenerated" : true
     },
+    "Don't Show Again" : {
+      "comment" : "Closes the notice \"Backup is off\" for good."
+    },
     "Don't show hidden people" : {
       "comment" : "Button under the People grid: hides the people hidden on this device again."
     },
@@ -3867,9 +3969,6 @@
     },
     "Edit Sidebar…" : {
       "comment" : "Menu item: choose, order and pin the sidebar's rows."
-    },
-    "Edit Smart Album" : {
-      "comment" : "Smart album builder: title when editing."
     },
     "Edit With" : {
       "comment" : "Image menu (Mac): submenu with apps that can edit the photo."
@@ -4165,9 +4264,6 @@
     "Failed: %@" : {
       "comment" : "VoiceOver label of a failed upload. %@ is the error message."
     },
-    "Family Library" : {
-      "comment" : "Name of the family library feature."
-    },
     "Family folder" : {
       "comment" : "Family library setup: section of the shared folder."
     },
@@ -4230,6 +4326,9 @@
     "Filters" : {
       "comment" : "A tab in the photo editor.",
       "isCommentAutoGenerated" : true
+    },
+    "Find" : {
+      "comment" : "Search start screen: heading of the quick filters Favorites and Videos."
     },
     "Find a tag" : {
       "comment" : "Prompt of the search field of the tag sheet."
@@ -4521,9 +4620,6 @@
     "ISO" : {
       "comment" : "Insights card title: sensor sensitivity."
     },
-    "Identical copies of a photo or video in your Nextcloud appear here." : {
-      "comment" : "Description of the empty Duplicates screen."
-    },
     "If the camera's clock was off or set to another time zone, correct it here; the suggestion is the correction that places the most photos on the track." : {
       "comment" : "Batch fixes, GPS track tab: footer of the matching section."
     },
@@ -4586,11 +4682,11 @@
     "Import from Camera or Card…" : {
       "comment" : "File menu: import photos from a camera or memory card (⇧⌘I)."
     },
-    "Import from Other Services…" : {
-      "comment" : "Settings row that opens the import of Google Photos, iCloud, Facebook and Instagram exports."
-    },
     "Import from camera or card…" : {
       "comment" : "Import photos from a camera, memory card or drive."
+    },
+    "Import from other services…" : {
+      "comment" : "Settings row that opens the import of Google Photos, iCloud, Facebook and Instagram exports."
     },
     "Import library…" : {
       "comment" : "Command palette: opens the import of other services' exports (Google Photos, iCloud…)."
@@ -4735,9 +4831,6 @@
     "It is deleted on all your devices. Your photos are not affected." : {
       "comment" : "Smart albums: delete confirmation message."
     },
-    "It is removed from the trash bin of your Nextcloud and cannot be restored." : {
-      "comment" : "Message of the confirmation dialog for deleting an item from Recently deleted (the server's trash bin) for good."
-    },
     "It may have been renamed or deleted." : {
       "comment" : "Explanation below \"Album not found\"."
     },
@@ -4797,29 +4890,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Keep in albums and delete %lld items permanently"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Keep in albums and move %lld items to the trash bin" : {
-      "comment" : "Duplicates, destructive button: the kept copy is first added to the albums the deleted copies were in, then they go to the server's trash bin. Has plural forms.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Keep in albums and move %lld item to the trash bin"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Keep in albums and move %lld items to the trash bin"
                 }
               }
             }
@@ -5112,6 +5182,9 @@
     "Log in to Nextcloud Photos to change its settings." : {
       "comment" : "Text in the Mac's Settings window while no account is logged in. \"Nextcloud Photos\" is the app's name."
     },
+    "Log in to Nextcloud Photos to upload from here." : {
+      "comment" : "Menu bar panel without an account."
+    },
     "Log in with a QR code or link" : {
       "comment" : "A button that logs in the user with a QR code or link.",
       "isCommentAutoGenerated" : true
@@ -5123,11 +5196,23 @@
       "comment" : "A button that logs in using a login link.",
       "isCommentAutoGenerated" : true
     },
+    "Log out" : {
+      "comment" : "Settings › Accounts: button of the confirmation (and swipe action) that logs out of an account and removes it from the app."
+    },
     "Log out %@" : {
       "comment" : "Accessibility label of the \"Log out…\" button of an account in Settings › Accounts. %@ is the account's display name."
     },
     "Log out…" : {
       "comment" : "Button of an account in Settings › Accounts: logs out of that account and removes its data from this device after a confirmation."
+    },
+    "Log out of %@?" : {
+      "comment" : "Title of the confirmation before logging out of an account, which also removes it and its data from this device. %@ is the account's display name."
+    },
+    "Logged out" : {
+      "comment" : "Title of a view and settings row that say the account's login has expired or was withdrawn."
+    },
+    "Logged out – showing saved photos" : {
+      "comment" : "Banner at the bottom of photo grids when the account's login is no longer valid: the app shows the photos it has stored on this device. Followed by a \"Log in again\" button."
     },
     "Login link" : {
       "comment" : "A label for a text field that accepts a login link.",
@@ -5345,7 +5430,7 @@
         }
       }
     },
-    "Move %lld items to the trash bin" : {
+    "Move %lld items to Recently deleted" : {
       "comment" : "Destructive button that confirms deleting files from the server when the server has a trash bin.",
       "localizations" : {
         "en" : {
@@ -5354,13 +5439,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Move %lld item to the trash bin"
+                  "value" : "Move %lld item to Recently deleted"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Move %lld items to the trash bin"
+                  "value" : "Move %lld items to Recently deleted"
                 }
               }
             }
@@ -5380,7 +5465,7 @@
     "Move your photos and videos from other services to your Nextcloud, with their dates, places, captions, favourites and albums. Nothing is uploaded twice." : {
       "comment" : "Import: introduction on the start screen."
     },
-    "Moved %lld items to the trash bin" : {
+    "Moved %lld items to Recently deleted" : {
       "comment" : "Confirmation at the bottom of a photo grid or the viewer after deleting photos (they go to the server's trash bin); it has an Undo button next to it. %lld is the number of items. Has plural forms.",
       "localizations" : {
         "en" : {
@@ -5389,13 +5474,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Moved %lld item to the trash bin"
+                  "value" : "Moved %lld item to Recently deleted"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Moved %lld items to the trash bin"
+                  "value" : "Moved %lld items to Recently deleted"
                 }
               }
             }
@@ -5474,9 +5559,6 @@
     "New Rule…" : {
       "comment" : "Folder rules (automations that run after each sync): button that creates a rule."
     },
-    "New Smart Album" : {
-      "comment" : "Smart albums: button and builder title for a new smart album."
-    },
     "New album" : {
       "comment" : "The title of a view that creates a new album.",
       "isCommentAutoGenerated" : true
@@ -5505,8 +5587,8 @@
     "New person…" : {
       "comment" : "Creates a person (Recognize) to move photos or faces to."
     },
-    "New photos and videos go to your Nextcloud by themselves; those already there are not uploaded again." : {
-      "comment" : "Tip message: what backup does."
+    "New photos and videos are no longer uploaded. What is on your Nextcloud stays there." : {
+      "comment" : "Question before backup is turned off: what happens then."
     },
     "New photos are uploaded here, in subfolders by date. Your library shows the photos in your timeline folders." : {
       "comment" : "Footer of the backup folder on the Backup screen."
@@ -5520,6 +5602,9 @@
     "New public link" : {
       "comment" : "Sharing screen (Share via Nextcloud…): title of the sheet that creates a public link."
     },
+    "New smart album" : {
+      "comment" : "Smart albums: button and builder title for a new smart album."
+    },
     "New tag" : {
       "comment" : "Placeholder of the field in the tag sheet where a new tag is typed."
     },
@@ -5529,6 +5614,9 @@
     "Newest first" : {
       "comment" : "A label for the newest-first option in the album sorting picker.",
       "isCommentAutoGenerated" : true
+    },
+    "Newest Photos" : {
+      "comment" : "Go menu: scrolls the library to its newest photos."
     },
     "Next" : {
       "comment" : "Accessibility label and tooltip of the button that shows the next photo or video in the viewer."
@@ -5551,6 +5639,9 @@
     },
     "Nextcloud Photos is free software under the MIT licence. It uses GRDB (MIT)." : {
       "comment" : "Licence note in Settings › About. Names of software and licences stay as they are."
+    },
+    "Nextcloud Photos is locked." : {
+      "comment" : "Menu bar panel while app lock is on and locked."
     },
     "Nextcloud Photos is not allowed to add photos to your library. You can change this in Settings." : {
       "comment" : "Error message displayed when the user does not have permission to add photos to the library.",
@@ -5621,6 +5712,9 @@
     },
     "No duplicates, similar shots, large videos or screenshots were found on your Nextcloud." : {
       "comment" : "Clean up: shown when no section found anything."
+    },
+    "No failed uploads" : {
+      "comment" : "Empty state of the list of photos that could not be uploaded."
     },
     "No favorites yet" : {
       "comment" : "Text displayed when the user has no favorites.",
@@ -5903,6 +5997,9 @@
     "Ocean" : {
       "comment" : "Collage theme: Nextcloud blue."
     },
+    "Of a burst, only the key photo and the ones you picked are backed up. The burst stays as long as others are missing." : {
+      "comment" : "Free up space: footer explaining bursts that stay."
+    },
     "Off" : {
       "comment" : "Backup is turned off (shown next to the Backup row)."
     },
@@ -5970,8 +6067,14 @@
     "Once your photos and videos are backed up to your Nextcloud, you can remove them here." : {
       "comment" : "Free up space: nothing is backed up yet."
     },
+    "One shared folder the whole family adds photos to. The app suggests your photos of family members and of days you spent together." : {
+      "comment" : "Settings: footer of the family library row."
+    },
     "Only in iCloud, not backed up" : {
       "comment" : "Row label on the Backup screen; the value is the number of photos and videos whose originals are only in iCloud and were skipped because \"Download originals from iCloud\" is off."
+    },
+    "Only in shared storage" : {
+      "comment" : "Free up space: photos that stay because their copy is in a folder somebody shared, a group folder or an external storage."
     },
     "Only photos and videos whose files are all on your Nextcloud with exactly the same size are offered: original, edited version, RAW and Live Photo. Right before they are removed they are checked again, with checksums where your Nextcloud has them." : {
       "comment" : "Footer of Free up space: which photos are offered for removal."
@@ -6309,8 +6412,14 @@
     "Photos of this Mac's Photos library that are not on your Nextcloud yet appear in the Library with a cloud badge." : {
       "comment" : "Footer of the backup option Show in Library (Mac)."
     },
+    "Photos on this iPad aren't on your Nextcloud yet." : {
+      "comment" : "Small notice in the Library while backup is off (iPad)."
+    },
     "Photos on this iPad that are not on your Nextcloud yet appear in the Library with a cloud badge." : {
       "comment" : "Footer of the backup option Show in Library (iPad)."
+    },
+    "Photos on this iPhone aren't on your Nextcloud yet." : {
+      "comment" : "Small notice in the Library while backup is off (iPhone)."
     },
     "Photos on this iPhone that are not on your Nextcloud yet appear in the Library with a cloud badge." : {
       "comment" : "Footer of the backup option Show in Library (iPhone)."
@@ -6503,6 +6612,9 @@
     },
     "Privacy Settings" : {
       "comment" : "Command palette: opens Settings › Privacy (Mac)."
+    },
+    "Probably %lld copies · %@ can be freed" : {
+      "comment" : "Duplicates: files of the same size, time and name whose content could not be compared. Number of files (two or more), then a size."
     },
     "Problems" : {
       "comment" : "Import window (Import Library): header of the list of files that failed."
@@ -6704,9 +6816,6 @@
     "Remove Photo" : {
       "comment" : "Collage: leave the picked photo out."
     },
-    "Remove account" : {
-      "comment" : "Button in Settings that logs out and removes an account from the app."
-    },
     "Remove all offline files" : {
       "comment" : "Button in Settings › Storage that deletes all files downloaded for offline use."
     },
@@ -6729,6 +6838,9 @@
     },
     "Remove from recent searches" : {
       "comment" : "Context-menu item of one entry in the \"Recent searches\" list on the Search screen."
+    },
+    "Remove from recent searches: %@" : {
+      "comment" : "Search start screen, VoiceOver: removes one search from the list of recent searches."
     },
     "Remove from this Mac" : {
       "comment" : "Free up space: button that removes the backed-up photos from the Photos library of the Mac."
@@ -6764,9 +6876,6 @@
     },
     "Remove the location" : {
       "comment" : "Batch fixes sheet: place tab: switch that removes the location instead."
-    },
-    "Remove this account?" : {
-      "comment" : "Title of the confirmation before an account is removed from the app."
     },
     "Remove this person?" : {
       "comment" : "Title of the confirmation dialog for removing a person (face recognition) from People."
@@ -7314,8 +7423,8 @@
     "Set Up Apple TV" : {
       "comment" : "Title of the sheet when an Apple TV asks the phone to set it up."
     },
-    "Set Up Backup" : {
-      "comment" : "Tip button: opens the backup set-up."
+    "Set Up…" : {
+      "comment" : "Button of the notice \"Backup is off\": opens the backup set-up."
     },
     "Set expiration date" : {
       "comment" : "Sharing screen (Share via Nextcloud…): switch: the share ends on a date."
@@ -7485,8 +7594,17 @@
     "Share…" : {
       "comment" : "Menu command on the Mac that shares the selected photos."
     },
+    "Sharing" : {
+      "comment" : "Settings tab (Mac): partner sharing and the family library."
+    },
     "Sharing…" : {
       "comment" : "Progress label while shares of several photos are being created on the server."
+    },
+    "Sharing & family" : {
+      "comment" : "Settings page: partner sharing and the family library."
+    },
+    "Sharing Settings" : {
+      "comment" : "Command palette (Mac): opens Settings › Sharing."
     },
     "Sharpness" : {
       "comment" : "A label displayed in the photo editor.",
@@ -7518,7 +7636,7 @@
     "Show All %lld" : {
       "comment" : "Insights: expand a list of cameras or lenses."
     },
-    "Show Family Folder in Library" : {
+    "Show family folder in the library" : {
       "comment" : "Adds the family folder to the timeline folders."
     },
     "Show Less" : {
@@ -7661,16 +7779,6 @@
     "Side" : {
       "comment" : "Picker between the front and the back of a postcard."
     },
-    "Sign in to Nextcloud Photos to upload from here." : {
-      "comment" : "Menu bar panel without an account."
-    },
-    "Signed out" : {
-      "comment" : "A title for a view that indicates that the user's session has expired.",
-      "isCommentAutoGenerated" : true
-    },
-    "Signed out – showing saved photos" : {
-      "comment" : "Banner at the bottom of photo grids when the account's login is no longer valid: the app shows the photos it has stored on this device. Followed by a \"Log in again\" button."
-    },
     "Silvertone" : {
       "comment" : "Photo filter."
     },
@@ -7714,9 +7822,6 @@
     "Small · 1 GB" : {
       "comment" : "Smart offline storage budget option in Settings."
     },
-    "Smart Albums" : {
-      "comment" : "Albums screen: header of the strip of smart albums."
-    },
     "Smart albums" : {
       "comment" : "The title of a screen that displays the user's smart albums.",
       "isCommentAutoGenerated" : true
@@ -7733,7 +7838,7 @@
     "Someone can't see some photos. Share the album with them on Nextcloud." : {
       "comment" : "SharePlay banner: one participant sees only part of the photos."
     },
-    "Someone can't see these photos. Share the album with them on Nextcloud, or ask them to sign in to it." : {
+    "Someone can't see these photos. Share the album with them on Nextcloud, or ask them to log in to it." : {
       "comment" : "SharePlay banner: one participant sees none of the photos."
     },
     "Something went wrong" : {
@@ -7891,14 +7996,11 @@
     "Subject" : {
       "comment" : "Mask: the main subject of the photo."
     },
-    "Suggest Dismissed Photos Again" : {
+    "Suggest dismissed photos again" : {
       "comment" : "Family library option."
     },
     "Suggestions" : {
       "comment" : "Command palette: header of the entries shown before anything is typed."
-    },
-    "Suggests your photos of family members and of days you spent together for a shared family folder." : {
-      "comment" : "Settings: footer of the family library row."
     },
     "Super 8" : {
       "comment" : "Memory film style: looks like an old home movie (grain, warm colours)."
@@ -7917,6 +8019,9 @@
     },
     "Switch or add an account, or open Settings" : {
       "comment" : "VoiceOver hint of the Mac sidebar's account button."
+    },
+    "Switch to %@" : {
+      "comment" : "Button on the screen that says the library cannot be opened. The placeholder is another account's name."
     },
     "Sync Now" : {
       "comment" : "Menu command on the Mac (title case) that syncs the library with the server."
@@ -8045,7 +8150,7 @@
     "The best of %lld shots taken at this moment, by sharpness and composition." : {
       "comment" : "Show Similar: explains the suggested best shot of a series. The number is how many shots the series has."
     },
-    "The best shot is kept. The others are moved to the trash bin of your Nextcloud, where they can be restored." : {
+    "The best shot is kept. The others are moved to Recently deleted, where they can be restored." : {
       "comment" : "Show Similar: confirmation message before deleting the other shots of a series."
     },
     "The camera can't be used. Allow camera access in Settings, or paste the login link below." : {
@@ -8105,9 +8210,8 @@
     "The item could not be read." : {
       "comment" : "Note in the share extension (\"Upload to Nextcloud Photos\" from the share sheet) when the single shared item could not be read."
     },
-    "The items are moved to the trash bin of your Nextcloud." : {
-      "comment" : "Confirmation dialog text for deleting items.",
-      "isCommentAutoGenerated" : true
+    "The items are moved to Recently deleted, where they can be restored." : {
+      "comment" : "Confirmation before deleting photos and videos from the server. “Recently deleted” is the app's screen of the server's trash bin."
     },
     "The kept copy is shared with you, so it can't be added to the albums instead." : {
       "comment" : "Duplicates, delete confirmation: the copy that is kept is not the user's own file, so the albums can't keep the photo."
@@ -8278,7 +8382,10 @@
         }
       }
     },
-    "These files are identical copies stored in different folders of your Nextcloud. Choose the copy to keep in each set; the others can be deleted from the server." : {
+    "These files are copies in your Nextcloud. Where it says “probably”, there was no checksum to compare: look at the photos before you delete one. Choose the copy to keep in each set; the others can be deleted from the server." : {
+      "comment" : "Explanation at the top of the Duplicates screen when some files could not be compared by content."
+    },
+    "These files are identical copies in your Nextcloud. Choose the copy to keep in each set; the others can be deleted from the server." : {
       "comment" : "Explanation at the top of the Duplicates screen."
     },
     "These settings are shared with the Photos app on the web." : {
@@ -8291,8 +8398,14 @@
       "comment" : "A placeholder text that appears when the app is thinking.",
       "isCommentAutoGenerated" : true
     },
+    "This film is on %@, and you're not logged in to it in Nextcloud Photos. Log in with an account the photos are shared with, then join again." : {
+      "comment" : "SharePlay: the film is on a Nextcloud the user is not logged in to. The argument is the server."
+    },
     "This Mac has no login password, so anyone can end Guest Mode." : {
       "comment" : "Guest Mode start sheet: warning when nothing can protect it."
+    },
+    "This Mac's Photos library isn't on your Nextcloud yet." : {
+      "comment" : "Small notice in the Library while backup is off (Mac)."
     },
     "This QR code is not a Nextcloud login code." : {
       "comment" : "Message in the QR code scanner at login (iPhone, iPad) when the camera sees a QR code that is not a Nextcloud login link."
@@ -8332,9 +8445,6 @@
     },
     "This device has no passcode, so anyone can end Guest Mode." : {
       "comment" : "Guest Mode start sheet: warning when nothing can protect it."
-    },
-    "This film is on %@, and you're not signed in to it in Nextcloud Photos. Sign in with an account the photos are shared with, then join again." : {
-      "comment" : "SharePlay: the film is on a Nextcloud the user is not signed in to. The argument is the server."
     },
     "This film is on %@. Switch to your account %@ there to watch it together." : {
       "comment" : "SharePlay: the film is on a Nextcloud where the user has another account. Arguments: server, user name."
@@ -8512,6 +8622,9 @@
     "Try again in a few minutes." : {
       "comment" : "Detail under \"The server is still converting this video.\" on a video page in the viewer."
     },
+    "Try all again" : {
+      "comment" : "Button above the list of photos that could not be uploaded."
+    },
     "Turn Music Off" : {
       "comment" : "Memory slideshow: stops the chosen music for this slideshow."
     },
@@ -8521,11 +8634,11 @@
     "Turn Off" : {
       "comment" : "Confirms turning a feature off."
     },
-    "Turn Off Family Library" : {
-      "comment" : "Family library option."
-    },
     "Turn Off and Remove Copies" : {
       "comment" : "Stops the Lock Screen album and deletes its copies from the device."
+    },
+    "Turn off family library" : {
+      "comment" : "Family library option."
     },
     "Turn On" : {
       "comment" : "Turns on weekly photo prompts from the invitation in Memories."
@@ -8539,6 +8652,9 @@
     "Turn off backup" : {
       "comment" : "A button that turns off a backup.",
       "isCommentAutoGenerated" : true
+    },
+    "Turn off backup?" : {
+      "comment" : "Title of the question before backup is turned off."
     },
     "Turn off the family library?" : {
       "comment" : "Family library: confirmation of turning it off."
@@ -8998,6 +9114,9 @@
       "comment" : "A button that switches the backup to Nextcloud Photos.",
       "isCommentAutoGenerated" : true
     },
+    "You are still logged in, and nothing was deleted. Try again in a moment." : {
+      "comment" : "Explanation when the file with the accounts cannot be opened."
+    },
     "You can close this window; the import goes on while the app is open." : {
       "comment" : "Import window (Import Library): footer while the import runs."
     },
@@ -9024,6 +9143,9 @@
     },
     "You're offline" : {
       "comment" : "Title in the empty timeline when the device has no connection and nothing was loaded yet."
+    },
+    "Your accounts can't be read right now" : {
+      "comment" : "Shown instead of the app when the file with the accounts cannot be opened."
     },
     "Your Mac recognizes things like “dog” or “beach” in the previews it has already downloaded, while it is idle, so that search finds them. The labels stay on this Mac and are never uploaded. They are English words. Turning this off deletes them." : {
       "comment" : "Footer of Settings › Search on the Mac."

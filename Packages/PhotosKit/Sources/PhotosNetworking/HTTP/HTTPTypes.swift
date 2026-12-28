@@ -67,6 +67,9 @@ public enum NetworkError: Error, Sendable, Equatable, LocalizedError {
     case cancelled
     case untrustedCertificate(host: String, certificate: Data?)
     case clientCertificateRequired(host: String)
+    /// The server sends the request on to another server, or from `https` to `http`: not followed, because the account's
+    /// login and photos only go to the server the user entered (`SessionDelegate.redirect`).
+    case redirected(to: String)
     case unauthorized
     case forbidden(message: String?)
     case notFound
@@ -91,7 +94,11 @@ public enum NetworkError: Error, Sendable, Equatable, LocalizedError {
             String(localized: "The certificate of \(host) is not trusted.", bundle: .module)
         case .clientCertificateRequired(let host):
             String(localized: "\(host) requires a client certificate.", bundle: .module)
-        case .unauthorized: String(localized: "Your login is no longer valid. Please sign in again.", bundle: .module)
+        case .redirected(let address):
+            String(
+                localized: "The server redirects to another address (\(address)). Log in with that address if it is your server.",
+                bundle: .module, comment: "Error; the placeholder is a server address such as https://cloud.example.com")
+        case .unauthorized: String(localized: "Your login is no longer valid. Please log in again.", bundle: .module)
         case .forbidden(let message): message ?? String(localized: "You don't have permission to do this.", bundle: .module)
         case .notFound: String(localized: "The item no longer exists on the server.", bundle: .module)
         case .conflict: String(localized: "The item already exists or its folder is missing.", bundle: .module)
@@ -109,19 +116,24 @@ public enum NetworkError: Error, Sendable, Equatable, LocalizedError {
         }
     }
 
-    /// Errors worth retrying later (offline, timeouts, 5xx, a file that is locked right now).
+    var isRedirect: Bool { if case .redirected = self { true } else { false } }
+
+    /// Errors worth retrying later (offline, timeouts, 5xx, a file that is locked right now, a redirect elsewhere: a
+    /// network's sign-in page or a server that is being moved).
     public var isTransient: Bool {
         switch self {
-        case .offline, .timedOut, .transport, .maintenance, .rateLimited, .locked: true
+        case .offline, .timedOut, .transport, .maintenance, .rateLimited, .locked, .redirected: true
         case .http(let status, _): status >= 500
         default: false
         }
     }
 
+    /// Nil only for a successful status (2xx), as `HTTPResponse.isSuccess` and `DAVClient.send` say. A redirect (3xx)
+    /// that reaches a caller was not followed (`SessionDelegate.redirect`) and is an error.
     static func from(status: Int, data: Data) -> NetworkError? {
         let message = Self.serverMessage(in: data)
         switch status {
-        case 200..<400: return nil
+        case 200..<300: return nil
         case 401: return .unauthorized
         case 403: return .forbidden(message: message)
         case 404: return .notFound

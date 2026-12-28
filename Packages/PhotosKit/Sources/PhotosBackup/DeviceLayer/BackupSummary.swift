@@ -37,6 +37,12 @@ public enum BackupSummary: Sendable, Equatable {
         }
     }
 
+    /// Photos and videos that could not be uploaded.
+    public var failed: Int {
+        if case .notBackedUp(_, let failed) = self { return failed }
+        return 0
+    }
+
     /// Something is not on the server.
     public var hasRemaining: Bool {
         switch self {

@@ -19,6 +19,13 @@ import Security
 public final class AppModel {
     public private(set) var registry: AccountRegistry
     public private(set) var session: SessionModel?
+    /// The accounts file is there and cannot be read now (`AccountRegistry.Stored.unreadable`): the app is not logged out, it
+    /// waits. Nothing is written or cleaned up meanwhile; `retryAccounts()` looks again.
+    public private(set) var accountsUnavailable = false
+    /// The accounts are not known at this launch (unreadable or damaged file): what belongs to accounts that are not in the
+    /// list must not be taken for leftovers.
+    @ObservationIgnored private(set) var accountsUncertain = false
+    @ObservationIgnored private var protectedDataObserver: (any NSObjectProtocol)?
     /// A destination requested from outside (notification tap, widget, deep link), consumed by the main view.
     public var requestedDestination: String?
     /// A link from outside that needs the user's answer before it opens: it names another account, an account that is not
@@ -66,12 +73,17 @@ public final class AppModel {
         applyManagedConfiguration()
         observeManagedConfiguration()
         Diagnostics.removeExports()
+        if TemporaryFiles.isPrivate { TemporaryFiles.sweep() }
         // Uploads of shares whose extension has ended go on in the app (SPEC §7.24).
-        if Bundle.main.bundleURL.pathExtension == "app" { ShareUploads.resumeAbandoned(layout: layout, keychain: keychain) }
+        resumeShareUploads()
         // The backup widget, the Control Center controls and the Live Activity follow the backup; the Mac's desktop
         // pictures go on rotating (SPEC §15.4).
         if Bundle.main.bundleURL.pathExtension == "app" {
             BackupPresence.shared.start(backup)
+            DatabaseSuspension.shared.start { [weak self] in
+                guard let self else { return false }
+                return self.backup.status.isRunning || self.session?.syncStatus.isWorking == true
+            }
             #if os(macOS)
                 DesktopPictures.shared.attach(self)
             #endif
@@ -92,7 +104,7 @@ public final class AppModel {
         #if DEBUG
             // Development and UI tests: PHOTOS_DEBUG_LOGIN=nc://login/server:…&user:…&password:… signs in without a browser
             // (and without the notification permission prompt).
-            if registry.accounts.isEmpty, let link = ProcessInfo.processInfo.environment["PHOTOS_DEBUG_LOGIN"],
+            if needsLogin, let link = ProcessInfo.processInfo.environment["PHOTOS_DEBUG_LOGIN"],
                 let credentials = LoginService.parseLoginURL(link)
             {
                 // PHOTOS_DEBUG_OFFER_BACKUP=1 shows the backup offer of a first login (UI tests don't want it).
@@ -133,14 +145,71 @@ public final class AppModel {
         let credentials: ClientCredentialProvider = { host in AppModel.clientCredential(host: host, keychain: keychain) }
         self.http = AppModel.makeHTTPClient(layout: layout, keychain: keychain, configuration: httpConfiguration)
         self.backgroundUploads = backgroundUploads?(http.trustStore, credentials)
-        let registry = AccountRegistry.load(from: layout.accountsFile)
+        let registry: AccountRegistry
+        switch AccountRegistry.read(from: layout.accountsFile) {
+        case .accounts(let stored): registry = stored
+        case .missing: registry = AccountRegistry()
+        case .unreadable:
+            logger.error("the accounts file cannot be read now; waiting for it")
+            registry = AccountRegistry()
+            accountsUnavailable = true
+            accountsUncertain = true
+        case .damaged:
+            let kept = AccountRegistry.setAside(layout.accountsFile)
+            logger.error("the accounts file is damaged; kept as \(kept?.lastPathComponent ?? "it is", privacy: .public)")
+            registry = AccountRegistry()
+            accountsUncertain = true
+        }
         self.registry = registry
         // Certificates trusted in a login that never became an account (the app was quit during it).
-        AccountPurge(layout: layout, keychain: keychain, trustStore: http.trustStore).removeUnusedCertificates(remaining: registry.accounts)
+        if !accountsUncertain {
+            AccountPurge(layout: layout, keychain: keychain, trustStore: http.trustStore)
+                .removeUnusedCertificates(remaining: registry.accounts)
+        }
         self.backup = BackupModel(settingsFile: layout.backupSettingsFile)
         if let transport = self.backgroundUploads { backup.attachBackgroundUploads(transport) }
         backup.attach(self)
         if let account = registry.activeAccount { activate(account) }
+        if accountsUnavailable { waitForAccounts() }
+    }
+
+    /// Reads the accounts as soon as the device is unlocked (iPhone, iPad, Vision Pro); a window that comes to the front
+    /// tries too (`RootView`).
+    private func waitForAccounts() {
+        #if !os(macOS)
+            protectedDataObserver = NotificationCenter.default.addObserver(
+                forName: NSNotification.Name("UIApplicationProtectedDataDidBecomeAvailable"), object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { _ = self?.retryAccounts() }
+            }
+        #endif
+    }
+
+    /// Reads the accounts again after they could not be read, and goes on as at a launch. Returns whether they are known now.
+    @discardableResult
+    public func retryAccounts() -> Bool {
+        guard accountsUnavailable else { return true }
+        switch AccountRegistry.read(from: layout.accountsFile) {
+        case .unreadable: return false
+        case .accounts(let stored):
+            registry = stored
+            accountsUncertain = false
+        case .missing: accountsUncertain = false
+        case .damaged: AccountRegistry.setAside(layout.accountsFile)
+        }
+        accountsUnavailable = false
+        logger.notice("the accounts file can be read again: \(self.registry.accounts.count, privacy: .public) accounts")
+        if let protectedDataObserver { NotificationCenter.default.removeObserver(protectedDataObserver) }
+        protectedDataObserver = nil
+        backup.accountsBecameAvailable()
+        if let account = registry.activeAccount { activate(account) }
+        system.reloadWidgets()
+        resumeShareUploads()
+        return true
+    }
+
+    private func resumeShareUploads() {
+        if Bundle.main.bundleURL.pathExtension == "app" { ShareUploads.resumeAbandoned(layout: layout, keychain: keychain) }
     }
 
     /// The app's HTTP client: certificates the user trusted and the client certificates stored for a host. The share
@@ -187,9 +256,13 @@ public final class AppModel {
         backgroundUploads.setEventsCompletion(completion)
     }
 
+    /// Called when an account's data was removed from this device; the app's own target clears what it keeps (the photos
+    /// that wait for the Apple Watch, `WatchBridge`).
+    public static var accountRemoved: @MainActor (AccountID) -> Void = { _ in }
+
     public var accounts: [Account] { registry.accounts }
     public var activeAccount: Account? { session?.account }
-    public var needsLogin: Bool { registry.accounts.isEmpty }
+    public var needsLogin: Bool { registry.accounts.isEmpty && !accountsUnavailable }
 
     public func loginService() -> LoginService { LoginService(http: http, userAgent: userAgent) }
 
@@ -235,6 +308,8 @@ public final class AppModel {
             await loginService().revoke(credentials, at: credentials.serverURL)
             throw error
         }
+        // Without the stored list the login could not be saved with the others.
+        retryAccounts()
         let isFirstAccount = registry.accounts.isEmpty
         registry.upsert(account)
         registry.activeAccountID = account.id
@@ -331,6 +406,7 @@ public final class AppModel {
         await system.removeNotifications(id)
         await system.removeSearchIndex(id)
         Diagnostics.removeExports()
+        await system.removeCopies(id, registry.accounts.isEmpty)
         if session == nil, let next = registry.activeAccount { activate(next) }
         system.reloadWidgets()
     }
@@ -386,7 +462,16 @@ public final class AppModel {
 
     // MARK: Sessions
 
-    private func activate(_ account: Account) {
+    /// Opens the database of the account on screen again after it could not be opened; with `rebuilding` a new one takes
+    /// its place (`DatabaseRecovery.rebuild`).
+    public func retryDatabase(rebuilding: Bool = false) {
+        guard let session, session.databaseProblem != nil,
+            let account = registry.accounts.first(where: { $0.id == session.account.id })
+        else { return }
+        activate(account, rebuildingDatabase: rebuilding)
+    }
+
+    private func activate(_ account: Account, rebuildingDatabase: Bool = false) {
         retire(session)
         guard let password = keychain.string(for: Keychain.passwordKey(account.id.rawValue)) else {
             logger.error("no password for account")
@@ -398,7 +483,7 @@ public final class AppModel {
             self.session = session
             return
         }
-        session = SessionModel(app: self, account: account, password: password)
+        session = SessionModel(app: self, account: account, password: password, rebuildsDatabase: rebuildingDatabase)
         session?.start()
     }
 
@@ -525,6 +610,9 @@ struct SystemTraces: Sendable {
     var reloadWidgets: @Sendable () -> Void
     /// Removes the account's albums, people and places from Spotlight (`SpotlightIndexer`).
     var removeSearchIndex: @Sendable (AccountID) async -> Void = { _ in }
+    /// Removes photos of the account outside its own directories: temporary files, the Mac's desktop pictures, what waits for
+    /// the Apple Watch. The second value: no account is left.
+    var removeCopies: @MainActor @Sendable (AccountID, Bool) async -> Void = { _, _ in }
     /// Deletes the log kept on the device (managed `disable_log`).
     var removeLog: @Sendable () async -> Void = {}
 
@@ -541,5 +629,12 @@ struct SystemTraces: Sendable {
             #endif
         },
         removeSearchIndex: { id in await SpotlightIndexer.shared.remove(id) },
+        removeCopies: { id, isLast in
+            TemporaryFiles.removeFiles(of: id)
+            #if os(macOS)
+                DesktopPictures.shared.accountRemoved(id, isLast: isLast)
+            #endif
+            AppModel.accountRemoved(id)
+        },
         removeLog: { await DiagnosticsLogWriter.shared.removeAll() })
 }

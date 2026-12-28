@@ -84,17 +84,19 @@
         }
 
         public var body: some View {
-            RealityView { content in
-                content.add(room.root)
-            }
-            .gesture(
-                SpatialTapGesture().targetedToAnyEntity().onEnded { value in
-                    room.tapped(value.entity)
+            ImmersivePrivacyGate {
+                RealityView { content in
+                    content.add(room.root)
                 }
-            )
-            .task {
-                guard let services = app.session?.services else { return }
-                await room.load(request, services: services)
+                .gesture(
+                    SpatialTapGesture().targetedToAnyEntity().onEnded { value in
+                        room.tapped(value.entity)
+                    }
+                )
+                .task {
+                    guard let services = app.session?.services else { return }
+                    await room.load(request, services: services)
+                }
             }
             .onDisappear {
                 MemoryRoomState.shared.openMemory = nil

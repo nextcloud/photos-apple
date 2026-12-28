@@ -9,6 +9,14 @@ import PhotosModel
 public final class AccountDatabase: Sendable {
     public let writer: DatabasePool
     public let url: URL
+    private let revisionObserver = LibraryRevisionObserver()
+
+    /// Goes up with every committed change of the photos, who is in them, or what this device recognised in them. Work
+    /// that reads the whole library is done again only when it differs. Not stored: it starts at 0 with every launch.
+    public var libraryRevision: Int { revisionObserver.revision }
+
+    /// Another process (an extension) may have written to the database: its changes are not noticed here.
+    public func noteExternalChanges() { revisionObserver.bump() }
 
     public init(url: URL, readOnly: Bool = false) throws {
         self.url = url
@@ -19,12 +27,17 @@ public final class AccountDatabase: Sendable {
         // More than one connection pool can be open on an account's database: the app and its extensions share it, and
         // the backup may run on services of its own. A writer waits for the other one instead of failing with SQLITE_BUSY.
         configuration.busyMode = .timeout(5)
+        // The database is in the App Group: iOS ends an app that is suspended while it holds a lock on a file there
+        // (0xdead10cc). `DatabaseSuspension` (PhotosCore) says when that may happen; from then on until the app runs again
+        // the connections take no locks, and writes fail with an interruption (`isInterruption`).
+        configuration.observesSuspensionNotifications = true
         configuration.prepareDatabase { db in
             try db.execute(sql: "PRAGMA synchronous = NORMAL")
         }
         writer = try DatabasePool(path: url.path(percentEncoded: false), configuration: configuration)
         if !readOnly {
             try Self.migrator.migrate(writer)
+            writer.add(transactionObserver: revisionObserver)
             try? FileManager.default.setAttributes(
                 [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: url.path(percentEncoded: false))
         }
@@ -340,6 +353,26 @@ public final class AccountDatabase: Sendable {
         migrator.registerMigration("v_r12_people_contact_birthdays") { db in try ContactBirthdayStore.migrate(db) }
         // The folder tree of the targeted sync (SPEC §22.4.2).
         migrator.registerMigration("v_r12_speed_folder_tree") { db in try FolderTree.migrate(db) }
+        // The backup's ledger (SPEC §7.18.3): the size of each resource as a column (it was read out of the stored JSON of
+        // every waiting row after every upload), whose storage the server's file is in (nil: not known yet), and indexes
+        // for its counts and for "is this server photo the backup of one of this device".
+        migrator.registerMigration("v_r13_backup_ledger") { db in
+            try db.alter(table: "backupAsset") { t in
+                t.add(column: "byteSize", .integer)
+                t.add(column: "mountType", .text)
+            }
+            try db.execute(sql: "UPDATE backupAsset SET byteSize = json_extract(resource, '$.byteSize') WHERE resource IS NOT NULL")
+            try db.execute(sql: "DROP INDEX IF EXISTS backupAsset_state")
+            try db.create(index: "backupAsset_state_size", on: "backupAsset", columns: ["state", "byteSize"])
+            try db.execute(
+                sql: "CREATE INDEX backupAsset_serverFileId ON backupAsset(serverFileId, state) WHERE serverFileId IS NOT NULL")
+            try db.execute(sql: "CREATE INDEX backupAsset_serverPath ON backupAsset(serverPath, state) WHERE serverPath IS NOT NULL")
+        }
+
+        // Which files the outbox changed last, for answers that were asked for before that (SPEC §5.4.5).
+        migrator.registerMigration("v_r13_store_finished_operations") { db in try FinishedOperations.migrate(db) }
+        // The aesthetics scores without the feature prints next to them (SPEC §15.5).
+        migrator.registerMigration("v_r13_store_similarity_quality") { db in try SimilarityStore.migrateQualityIndex(db) }
         return migrator
     }
 }
@@ -392,6 +425,20 @@ enum SearchIndex {
 // MARK: - Key/value sync state
 
 extension AccountDatabase {
+    /// What the sync state keeps that is not about the sync: choices the user made and uploads under way, stored there by
+    /// the features that own them. Kept when the index is emptied and when a damaged database is replaced.
+    static let settingKeys = [
+        PartnerSettings.key, "family.settings", "lockScreenAlbum.settings", "albumMirror.settings", "albumMirror.added",
+        "backup.uploadFolders",
+    ]
+
+    /// The write was given up because the app is about to be suspended, or its task was cancelled; nothing is wrong with
+    /// the database.
+    public static func isInterruption(_ error: any Error) -> Bool {
+        guard let code = (error as? DatabaseError)?.resultCode else { return false }
+        return code == .SQLITE_INTERRUPT || code == .SQLITE_ABORT
+    }
+
     public func syncValue(_ key: String) throws -> String? {
         try writer.read { db in try String.fetchOne(db, sql: "SELECT value FROM syncState WHERE key = ?", arguments: [key]) }
     }

@@ -8,7 +8,7 @@ import PhotosNetworking
 import PhotosStore
 import SwiftUI
 
-let tileColumns = [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 16)]
+let tileColumns = [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 16, alignment: .top)]
 
 // MARK: - Places (SPEC PL-1)
 

@@ -107,8 +107,13 @@ enum DeviceBackupWording {
         return badgeText(asset.badge)
     }
 
-    static func summary(_ summary: BackupSummary) -> String? {
+    /// - Parameter burstFramesLeftOut: photos of bursts that are not backed up; "all" would not be true with some.
+    static func summary(_ summary: BackupSummary, burstFramesLeftOut: Int = 0) -> String? {
         switch summary {
+        case .allBackedUp where burstFramesLeftOut > 0:
+            String(
+                localized: "Backed up, except \(burstFramesLeftOut) burst photos", bundle: .module,
+                comment: "Account menu: everything is on the server but photos of bursts the user has not picked.")
         case .off: nil
         case .checking:
             String(
@@ -457,7 +462,8 @@ struct DeviceShareFile: Transferable {
 
 // MARK: - Backup summary
 
-/// The backup summary in the account menu (SPEC §21.1): "All backed up" or "12 not backed up"; opens the Backup screen.
+/// The backup summary in the account menu (SPEC §21.1): "All backed up", "12 not backed up" or "Backup is off"; opens the
+/// Backup screen.
 struct BackupSummaryMenuSection: View {
     @Environment(SessionModel.self) private var session
     @Environment(AppModel.self) private var app
@@ -468,7 +474,9 @@ struct BackupSummaryMenuSection: View {
     var body: some View {
         let backup = session.backup
         let summary = backup.summary
-        if let text = DeviceBackupWording.summary(summary), backup.account?.id == session.account.id {
+        if let text = DeviceBackupWording.summary(summary, burstFramesLeftOut: backup.deviceLayer.burstFramesLeftOut),
+            backup.account?.id == session.account.id
+        {
             Section {
                 // Everything is on the server and enough can be freed: "All backed up · Free up 3.2 GB" opens free up
                 // (SPEC §22.1).
@@ -489,6 +497,10 @@ struct BackupSummaryMenuSection: View {
                     .accessibilityIdentifier("backup-summary")
                 }
             }
+        } else if BackupReminder.isOffered(isAvailable: backup.isAvailable, settings: backup.settings) {
+            Section {
+                BackupOffMenuButton { BackupSummaryNavigation.openBackup(app: app, openSettings: settingsOpener) }
+            }
         }
     }
 
@@ -501,19 +513,21 @@ struct BackupSummaryMenuSection: View {
     }
 }
 
-/// A small badge on the account button while something is not backed up (SPEC §21.1).
+/// A small badge on the account button while something is not backed up (SPEC §21.1). Red only when photos could not be
+/// uploaded; what waits or is on its way is nothing to worry about and stays quiet.
 struct BackupSummaryBadge: View {
     @Environment(SessionModel.self) private var session
 
     var body: some View {
         let summary = session.backup.summary
         if summary.hasRemaining, session.backup.account?.id == session.account.id {
-            Image(systemName: DeviceBackupWording.symbol(summary))
+            let failed: Bool = summary.failed > 0
+            Image(systemName: failed ? "exclamationmark" : "arrow.up")
                 .font(.system(size: 7, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(failed ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
                 .frame(width: 14, height: 14)
-                .background(Circle().fill(Color.orange))
-                .overlay(Circle().stroke(.background, lineWidth: 1.5))
+                .background(Circle().fill(failed ? AnyShapeStyle(.red) : AnyShapeStyle(.background)))
+                .overlay(Circle().stroke(failed ? AnyShapeStyle(.background) : AnyShapeStyle(.quaternary), lineWidth: failed ? 1.5 : 1))
                 .offset(x: 5, y: 5)
                 .accessibilityHidden(true)
         }

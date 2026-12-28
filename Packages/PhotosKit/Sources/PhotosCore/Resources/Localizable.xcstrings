@@ -10,6 +10,29 @@
     "%@'s birthday" : {
       "comment" : "Title of the birthday reminder notification."
     },
+    "%lld changes that wait for the server were kept." : {
+      "comment" : "Alert after the damaged local database was replaced: edits not uploaded yet. Plural variations.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld change that waits for the server was kept."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld changes that wait for the server were kept."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld items were backed up, %lld are still waiting." : {
       "comment" : "Result of a backup run that ended before everything was uploaded, spoken or shown by the \"Back up now\" shortcut. Both numbers have plural forms.",
       "localizations" : {
@@ -396,6 +419,9 @@
     "Ratings and flags need the Collaborative tags app on your server." : {
       "comment" : "Culling error: the server has no system tags."
     },
+    "Rebuild Library" : {
+      "comment" : "Button on the screen that says the library cannot be opened: starts a new local database."
+    },
     "Remove from Album" : {
       "comment" : "Name of an action in Edit › Undo / Redo (shown as \"Undo Remove from Album\"): photos were removed from an album. Title-style capitalisation as in the menu bar."
     },
@@ -417,14 +443,29 @@
     "Shared with you without permission to change it." : {
       "comment" : "Batch fixes: why a photo was not changed."
     },
+    "Some of what only this device knew could not be read, such as recent changes or which photos are backed up. The backup compares your photos with the server again." : {
+      "comment" : "Alert after the damaged local database was replaced: part of it was lost."
+    },
     "The connection to Apple TV was lost. Try again from Apple TV." : {
       "comment" : "TV set-up: the local connection between the devices ended."
+    },
+    "The damaged file is kept on this device until you remove the account." : {
+      "comment" : "Alert after the damaged local database was replaced, last sentence."
     },
     "The desktop pictures change while the account they come from is shown in Nextcloud Photos." : {
       "comment" : "Settings › Desktop Picture: the rotation waits because another account is active."
     },
     "The iPhone is already setting up another Apple TV." : {
       "comment" : "TV set-up: a second Apple TV asked while one is being set up."
+    },
+    "The library on this device can’t be reached right now. Your photos on the server are not affected." : {
+      "comment" : "Why the library cannot be opened: its file is locked or in use at the moment."
+    },
+    "The library on this device could not be read. If trying again doesn’t help, rebuild it: it is loaded from the server again. Changes that were not uploaded yet and the record of backed up photos are kept as far as possible. Your photos on the server are not affected." : {
+      "comment" : "Why the library cannot be opened: its database is damaged. The buttons are Try Again and Rebuild Library."
+    },
+    "The library on this device was damaged. It is loaded from the server again, where your photos are not affected." : {
+      "comment" : "Alert after the damaged local database was replaced, first sentences."
     },
     "The photo could not be loaded from your Nextcloud." : {
       "comment" : "Use as Desktop Picture: the photo could not be downloaded."
@@ -437,6 +478,9 @@
     },
     "There are no photos to show. Open the album once, so that its photos are on this Mac." : {
       "comment" : "Settings › Desktop Picture: the rotation's album or source has no photos (yet)."
+    },
+    "This device is out of storage. Free up some space, then try again. Your photos on the server are not affected." : {
+      "comment" : "Why the library cannot be opened: the device's storage is full."
     },
     "This person is no longer there." : {
       "comment" : "People on this device: a person that was merged or removed meanwhile."
@@ -478,6 +522,9 @@
         }
       }
     },
+    "Try Again" : {
+      "comment" : "Button on the screen that says the library cannot be opened."
+    },
     "Unarchive" : {
       "comment" : "Name of an action in Edit › Undo / Redo (shown as \"Undo Unarchive\"): photos were taken out of the archive and are shown in the library again. A verb."
     },
@@ -490,6 +537,12 @@
     "Weekly Photo Prompt" : {
       "comment" : "Title of the weekly photo prompt reminder notification."
     },
+    "Your library can’t be opened" : {
+      "comment" : "Title of the screen shown instead of the library when the app's database on this device cannot be opened."
+    },
+    "Your library is being rebuilt" : {
+      "comment" : "Title of the alert after the app's damaged database on this device was replaced."
+    },
     "Your login could not be saved in the keychain (error %@)." : {
       "comment" : "Shown when a login cannot be completed because the app could not store the app password in the system keychain. The placeholder is the system's error number (e.g. -34018), not formatted."
     },
@@ -498,6 +551,29 @@
     },
     "Your organization only allows logging in to %@." : {
       "comment" : "Login refused by the device management. %@ is the server's host name."
+    },
+    "Your photos are backed up, except %lld photos in bursts that you have not picked." : {
+      "comment" : "Result of a backup run: of a burst only the key photo and the picked photos are backed up.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your photos are backed up, except %lld photo in bursts that you have not picked."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your photos are backed up, except %lld photos in bursts that you have not picked."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Your photos are backed up." : {
       "comment" : "Result of a backup run when there was nothing left to upload."

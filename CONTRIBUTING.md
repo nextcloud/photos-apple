@@ -22,7 +22,7 @@ apply as well.
 - Changed or new logic comes with unit tests; a bug fix with a test that fails without it wherever that is possible.
 - When behaviour changes, update `docs/SPEC.md` (the target) and `docs/STATUS.md` (the state) in the same pull request.
 - User-visible text goes through the string catalogs, with a comment for translators
-  ([docs/LOCALIZATION.md](docs/LOCALIZATION.md)). Translations are made on
+  ([docs/LOCALIZATION.md](docs/LOCALIZATION.md)), with the terms of [docs/GLOSSARY.md](docs/GLOSSARY.md). Translations are made on
   [Transifex](https://explore.transifex.com/nextcloud/), not in pull requests.
 
 ### Sign your work

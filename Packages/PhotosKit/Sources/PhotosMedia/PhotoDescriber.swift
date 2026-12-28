@@ -140,20 +140,25 @@ public struct PhotoDescriptionIndexer: Sendable {
         batchSize: Int = 16, pause: Duration = .zero, shouldContinue: @escaping @Sendable () -> Bool = { true },
         describe: @escaping @Sendable (CGImage) async throws -> PhotoDescriptionStore.Result = PhotoDescriber.describe
     ) async throws -> Int {
-        var cursor: FileID?
+        var walk = PreviewWalk<PhotoDescriptionStore.Candidate>(.descriptions, cache: cache, fileId: \.fileId) {
+            try store.candidates(among: $0)
+        }
+        defer { walk.finish() }
         var described = 0
         var failures = 0
         while shouldContinue(), !Task.isCancelled, failures < 3 {
-            let batch = try store.candidates(limit: batchSize, before: cursor)
-            guard let last = batch.last else { break }
-            cursor = last.fileId
+            let batch = try walk.next(batchSize)
+            guard !batch.isEmpty else { break }
             var results: [(candidate: PhotoDescriptionStore.Candidate, result: PhotoDescriptionStore.Result)] = []
             for candidate in batch {
                 guard shouldContinue(), !Task.isCancelled, failures < 3 else { break }
                 // Not cached: left for a later run, after the photo has been on screen.
                 guard
                     let url = cache.cachedPreviewURL(fileId: candidate.fileId, etag: candidate.etag, buckets: PhotoDescriber.buckets)
-                else { continue }
+                else {
+                    walk.done(candidate)
+                    continue
+                }
                 guard let image = ImageDecoding.decode(url: url, maxPixelSize: PhotoDescriber.decodeSize) else {
                     results.append((candidate, .failed))
                     continue
@@ -167,6 +172,7 @@ public struct PhotoDescriptionIndexer: Sendable {
                 }
             }
             try store.save(results)
+            for result in results { walk.done(result.candidate) }
             lookup?.invalidate(results.map(\.candidate.fileId))
             described += results.count
             if pause > .zero, !results.isEmpty { try? await Task.sleep(for: pause) } else { await Task.yield() }

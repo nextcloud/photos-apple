@@ -78,7 +78,10 @@ extension BackupEngine {
         var read = Set<String>()
         let resources = library.scan(settings, assets: restriction) { localIdentifier, modifiedAt in
             seen.insert(localIdentifier)
-            guard readEverything || BackupPolicy.needsScan(entries: byAsset[localIdentifier] ?? [], modifiedAt: modifiedAt, now: now)
+            // What the user asked for is read in any case: a failed entry of an earlier version has nothing to upload from.
+            guard
+                readEverything || priority.contains(localIdentifier)
+                    || BackupPolicy.needsScan(entries: byAsset[localIdentifier] ?? [], modifiedAt: modifiedAt, now: now)
             else { return false }
             read.insert(localIdentifier)
             return true
@@ -141,6 +144,9 @@ extension BackupEngine {
                 }
             }
         }
+        let waiting = ledger.filter { !BackupPolicy.isComplete($0.value) }
+        troubled = Set(waiting.filter { $0.value.attempts > 0 }.keys).union(loadPassStops().keys.filter { waiting[$0] != nil })
+            .filter { !priority.contains($0.localIdentifier) }
         work.ready = prioritized(work.ready.sorted(by: BackupPolicy.isOlder))
         work.unchecked = prioritized(work.unchecked.sorted(by: BackupPolicy.isOlder))
         // Everything found gets a ledger entry now: an asset without one for each of its resources is read again next time.

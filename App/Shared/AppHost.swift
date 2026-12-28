@@ -9,5 +9,15 @@ import PhotosCore
 /// a launch in the background — for a background task, a silent push, the "Back up now" intent or finished background
 /// uploads — never shows a window, and would otherwise find no model to work with.
 @MainActor enum AppHost {
-    static let model = AppModel()
+    /// Asking for the model is what everything does that works with the app, also in the background: its databases may
+    /// be closed there (`DatabaseSuspension`) and are opened again.
+    static var model: AppModel {
+        DatabaseSuspension.shared.wake()
+        return shared
+    }
+
+    /// Only looks at the backup when the app leaves the screen: that is no reason to keep the databases open.
+    static var backupWhenLeaving: BackupModel { shared.backup }
+
+    private static let shared = AppModel()
 }

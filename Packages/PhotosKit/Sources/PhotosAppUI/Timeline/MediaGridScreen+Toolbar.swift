@@ -14,27 +14,6 @@ extension MediaGridScreen {
         ToolbarItemGroup(placement: .primaryAction) {
             accessory()
             #if os(iOS)
-                // The floating bottom bar holds the Library, the zoom levels and Search (SPEC §17.5): Collections sits
-                // here where there is no sidebar. At the newest photos the native tab bar shows Library and
-                // Collections; while scrolled it steps back for the zoom levels, so Collections comes here. Only
-                // timelines have the bar.
-                if let collectionsTab, let libraryZoom, !isSelecting,
-                    !(libraryZoom.level == .all && libraryZoom.gridIsAtBottom)
-                {
-                    Toggle(
-                        isOn: Binding(
-                            get: { collectionsTab.isSelected },
-                            set: { on in if on { collectionsTab.open() } })
-                    ) {
-                        Label(String(localized: AppDestination.collections.title), systemImage: AppDestination.collections.systemImage)
-                            .labelStyle(.iconOnly)
-                    }
-                    .toggleStyle(.button)
-                    .accessibilityLabel(Text(String(localized: AppDestination.collections.title)))
-                    .accessibilityIdentifier("app-tab-\(AppDestination.collections.rawValue)")
-                }
-            #endif
-            #if os(iOS)
                 // The grid has no Info button of its own (the context menu's "Info" opens the panel): without this, an iPad
                 // without a keyboard (⌘I) could not close the panel again.
                 if showingInfo {
@@ -91,7 +70,8 @@ extension MediaGridScreen {
                 .help(favoriteTitle(remove: allFavorite))
                 Menu {
                     // Without Delete and Share: both are buttons of their own in the toolbar.
-                    ForEach(menuActions(info).filter { $0.id != "delete" && $0.share == nil }, id: \.id) { action in
+                    ForEach(GridMenuAction.unfolded(menuActions(info)).filter { $0.id != "delete" && $0.share == nil }, id: \.id) {
+                        action in
                         if action.startsGroup { Divider() }
                         if action.children.isEmpty {
                             menuButton(action)
@@ -137,7 +117,9 @@ extension MediaGridScreen {
             let allFavorite: Bool = info.summary.allFavorite
             let hasSelection: Bool = !selection.isEmpty
             let more: [GridMenuAction] =
-                hasSelection ? menuActions(info).filter { !SelectionBarLayout.ownButtons.contains($0.id) && $0.share == nil } : []
+                hasSelection
+                ? GridMenuAction.unfolded(menuActions(info)).filter { !SelectionBarLayout.ownButtons.contains($0.id) && $0.share == nil }
+                : []
             return SelectionActionBar(
                 isShown: isSelecting, count: selection.count, title: selectionTitle, shareItems: info.items,
                 allFavorite: allFavorite, favoriteTitle: favoriteTitle(remove: allFavorite), favoriteToggles: favoriteToggles,
@@ -200,4 +182,22 @@ extension MediaGridScreen {
         .padding(.bottom, floatingBottomInset)
         .animation(.default, value: session.lastChange?.id)
     }
+
+    #if !os(macOS)
+        var showsNotice: Bool { newestNotice != nil && feed.model.hasTiles && !isSelecting }
+
+        /// The notices under the newest photos, like a last row: the photos stay clear of them. Their room stays while the
+        /// grid is scrolled away (only the notices fade), so that nothing moves when they come back.
+        @ViewBuilder var noticeUnderNewest: some View {
+            if let newestNotice, showsNotice {
+                let isShown: Bool = libraryZoom?.gridIsAtBottom ?? true
+                newestNotice
+                    .padding(.bottom, floatingBottomInset)
+                    .opacity(isShown ? 1 : 0)
+                    .allowsHitTesting(isShown)
+                    .accessibilityHidden(!isShown)
+                    .animation(.easeOut(duration: 0.15), value: isShown)
+            }
+        }
+    #endif
 }

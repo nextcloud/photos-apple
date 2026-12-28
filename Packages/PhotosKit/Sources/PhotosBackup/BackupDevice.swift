@@ -134,6 +134,30 @@ extension PhotoLibrarySource {
         return options
     }
 
+    /// How many photos of bursts the options leave out (SPEC §7.18.2). PhotoKit lists the key photo of a burst and the ones
+    /// the user picked, unless all of them are asked for; the difference is what stays on this device only.
+    public static func burstFramesLeftOut(_ settings: BackupSettings) -> Int {
+        guard settings.photos else { return 0 }
+        var photos = settings
+        photos.videos = false
+        if settings.albumIdentifiers.isEmpty {
+            let options = fetchOptions(photos, newestFirst: false)
+            let taken = PHAsset.fetchAssets(with: options).count
+            options.includeAllBurstAssets = true
+            return max(0, PHAsset.fetchAssets(with: options).count - taken)
+        }
+        let taken = PhotoLibrarySource().assets(photos).filter { $0.burstIdentifier != nil }
+        let options = PHFetchOptions()
+        options.includeAllBurstAssets = true
+        options.includeHiddenAssets = settings.includeHidden
+        let all = Set(taken.compactMap(\.burstIdentifier)).reduce(0) {
+            $0 + PHAsset.fetchAssets(withBurstIdentifier: $1, options: options).count
+        }
+        return max(0, all - taken.count)
+    }
+
+    func burstFramesLeftOut(_ settings: BackupSettings) -> Int { Self.burstFramesLeftOut(settings) }
+
     /// How many photos and videos the backup options select: a count from PhotoKit, without reading the assets.
     public static func count(_ settings: BackupSettings) -> Int {
         guard settings.photos || settings.videos else { return 0 }

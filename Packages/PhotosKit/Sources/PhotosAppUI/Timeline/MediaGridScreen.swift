@@ -34,8 +34,8 @@ struct MediaGridScreen<Accessory: View>: View {
     /// Moment titles on the day headers and what a tap on one opens (the Library, SPEC §16.1).
     var moments = MomentHeaders.none
     var openMoment: ((String) -> Void)? = nil
-    /// Scrolls above the photos, in the grid (the Library's memories on iPhone, iPad and Vision Pro, SPEC §17.2).
-    var gridHeader: AnyView? = nil
+    /// Stands under the newest photos, where the Library opens: a tip, "Backup is off" (iPhone, iPad and Vision Pro).
+    var newestNotice: AnyView? = nil
     /// A cover with the title above the first row (an album, a memory, a person; iPhone and iPad, SPEC §17.4).
     var hero: GridHero? = nil
     /// After Select, a glass button of its own (the Library's account button, SPEC §19.2); not while selecting.
@@ -108,9 +108,10 @@ struct MediaGridScreen<Accessory: View>: View {
     #endif
     /// Years, months and days around this grid (the Library's zoom levels, SPEC §15.5); nil elsewhere.
     @Environment(\.libraryZoom) var libraryZoom
-    /// The iPhone Library's Collections tab button (its floating bottom bar has the Library, zoom levels and Search).
-    @Environment(\.collectionsTab) var collectionsTab
     @Environment(\.floatingBottomInset) var floatingBottomInset
+    /// What stands in front of the bottom of the grid (`gridBottomClearance`).
+    @State private var noticeHeight: CGFloat = 0
+    @State private var selectionBarHeight: CGFloat = 0
     /// "Show Similar" for this photo (SPEC §15.5).
     @State var similarTo: MediaItem?
     /// Select ⇄ Done morphs the toolbars; a fade with Reduce Motion (SPEC §17.3).
@@ -152,9 +153,26 @@ struct MediaGridScreen<Accessory: View>: View {
             #endif
             // Before the selection bar: the notices ("Change undone") stand above it instead of covering its count.
             .overlay(alignment: .bottom) { statusBanner }
+            #if !os(macOS)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    noticeUnderNewest
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        noticeHeight = $0
+                    }
+                }
+            #endif
             #if os(iOS)
                 // In place of the tab bar while selecting (SPEC §17.3).
-                .safeAreaBar(edge: .bottom) { selectionActionBar }
+                .safeAreaBar(edge: .bottom) {
+                    selectionActionBar
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        selectionBarHeight = $0
+                    }
+                }
             #endif
             .confirmationDialog(
                 deleteTitle, isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }),
@@ -255,7 +273,6 @@ struct MediaGridScreen<Accessory: View>: View {
                 showsHeaders: showsHeaders,
                 squareTiles: squareTiles,
                 moments: moments,
-                header: gridHeader,
                 services: services,
                 callbacks: GridCallbacks(
                     open: { id in openViewer(at: id) },
@@ -279,7 +296,8 @@ struct MediaGridScreen<Accessory: View>: View {
                     openMoment: momentOpener,
                     motion: motion
                 ),
-                hero: gridHero
+                hero: gridHero,
+                opensAtNewest: opensAtNewest
             )
             #if os(macOS)
                 .ignoresSafeArea(edges: .bottom)
@@ -287,6 +305,7 @@ struct MediaGridScreen<Accessory: View>: View {
                 // Edge to edge (SPEC §17.2): the photos scroll under the bars, which blur them softly; a hero's cover
                 // (SPEC §17.4) begins at the top of the screen.
                 .ignoresSafeArea(edges: [.top, .bottom])
+                .environment(\.gridBottomClearance, isSelecting ? selectionBarHeight : showsNotice ? noticeHeight : 0)
             #endif
             // The Library's zoom levels morph into the grid's tiles (SPEC §17.5).
             .libraryZoomGridFrame(libraryZoom, locator: tileLocator)

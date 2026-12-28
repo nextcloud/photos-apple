@@ -3,6 +3,7 @@
 
 import CoreGraphics
 import PhotosCore
+import PhotosDomain
 import PhotosMedia
 import PhotosModel
 import PhotosNetworking
@@ -81,12 +82,25 @@ public struct PreviewImage: View {
     }
 
     func load() async {
-        guard let services = session.services else { return }
-        let shownEtag: String = services.images.displayedEtag(fileId: fileId, etag: etag)
-        if let cached = services.images.cache.bestMemoryImage(fileId: fileId, etag: shownEtag, upTo: bucket) { image = cached }
-        let request = ImagePipeline.Request(
-            fileId: fileId, etag: etag, bucket: bucket, hasPreview: hasPreview, mimeType: mimeType,
-            originalURL: path.map { services.connection.originalURL(path: $0) })
-        if let loaded = await services.images.preview(request) { image = loaded }
+        if let loaded = await loadPreviewImage(
+            session: session, fileId: fileId, etag: etag, bucket: bucket, hasPreview: hasPreview, mimeType: mimeType, path: path)
+        {
+            image = loaded
+        }
     }
+}
+
+/// Loads a preview through the session's image pipeline: from memory first, else from disk or the server.
+@MainActor
+func loadPreviewImage(
+    session: SessionModel, fileId: FileID, etag: String, bucket: Int, hasPreview: Bool = true,
+    mimeType: String = "image/jpeg", path: String? = nil
+) async -> CGImage? {
+    guard let services = session.services else { return nil }
+    let shownEtag: String = services.images.displayedEtag(fileId: fileId, etag: etag)
+    if let cached = services.images.cache.bestMemoryImage(fileId: fileId, etag: shownEtag, upTo: bucket) { return cached }
+    let request = ImagePipeline.Request(
+        fileId: fileId, etag: etag, bucket: bucket, hasPreview: hasPreview, mimeType: mimeType,
+        originalURL: path.map { services.connection.originalURL(path: $0) })
+    return await services.images.preview(request)
 }

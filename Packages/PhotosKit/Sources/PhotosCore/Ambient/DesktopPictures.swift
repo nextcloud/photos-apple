@@ -148,10 +148,15 @@
         /// The system's displays and the call that sets a picture; tests replace them.
         @ObservationIgnored var screens: @MainActor () -> [DesktopScreen] = DesktopPictures.systemScreens
         @ObservationIgnored var apply: @MainActor (URL, DesktopScreen) throws -> Void = DesktopPictures.systemApply
+        /// The picture a display shows now.
+        @ObservationIgnored var shown: @MainActor (DesktopScreen) -> URL? = DesktopPictures.systemShown
         @ObservationIgnored var now: () -> Date = { Date() }
 
         static let settingsKey = "desktopPictures.rotation"
         static let filesKey = "desktopPictures.files"
+        static let ownersKey = "desktopPictures.owners"
+        /// What the Mac shows when it was never changed.
+        static let systemPicture = URL(filePath: "/System/Library/CoreServices/DefaultDesktop.heic")
 
         init(defaults: UserDefaults = .standard, folder: URL = DesktopPictures.defaultFolder) {
             self.defaults = defaults
@@ -275,6 +280,11 @@
             for (screen, item) in plan.assignments {
                 do {
                     let file = try await picture(item, services: services)
+                    // The account may have been removed while the picture was fetched.
+                    guard self.settings?.accountId == settings.accountId else {
+                        removeUnusedFiles()
+                        break
+                    }
                     try apply(file, screen)
                     assignedFiles[String(screen.id)] = file.lastPathComponent
                     changed = true
@@ -319,6 +329,31 @@
             set { defaults.set(newValue, forKey: Self.filesKey) }
         }
 
+        /// The account each file is from (`AccountID.rawValue`), by file name.
+        var owners: [String: String] {
+            get { defaults.dictionary(forKey: Self.ownersKey) as? [String: String] ?? [:] }
+            set { defaults.set(newValue, forKey: Self.ownersKey) }
+        }
+
+        /// An account is removed from this Mac: its rotation ends and its pictures are deleted. A display that still shows
+        /// one gets the system's picture, as the file it shows is gone.
+        /// - Parameter isLast: no account is left, so pictures of unknown origin (set by an earlier version) go too.
+        func accountRemoved(_ id: AccountID, isLast: Bool) {
+            if settings?.accountId == id || isLast { stop() }
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            let gone = files.filter { isLast || owners[$0.lastPathComponent] == id.rawValue }
+            let names = Set(gone.map(\.lastPathComponent))
+            for screen in screens() {
+                guard let picture = shown(screen), names.contains(picture.lastPathComponent),
+                    picture.deletingLastPathComponent().lastPathComponent == folder.lastPathComponent
+                else { continue }
+                try? apply(Self.systemPicture, screen)
+            }
+            for file in gone { try? FileManager.default.removeItem(at: file) }
+            assignedFiles = assignedFiles.filter { !names.contains($0.value) }
+            owners = owners.filter { !names.contains($0.key) }
+        }
+
         /// Removes pictures no display shows any more.
         func removeUnusedFiles() {
             let used = Set(assignedFiles.values)
@@ -326,11 +361,18 @@
             for file in files where !used.contains(file.lastPathComponent) {
                 try? FileManager.default.removeItem(at: file)
             }
+            owners = owners.filter { used.contains($0.key) }
         }
 
         /// The photo as a file the desktop can show: the original when it is a JPEG, HEIC or PNG of reasonable size, else
         /// the largest preview the server makes (4096 pixels) as a JPEG.
         func picture(_ item: MediaItem, services: AccountServices) async throws -> URL {
+            let file = try await pictureFile(item, services: services)
+            owners[file.lastPathComponent] = services.account.id.rawValue
+            return file
+        }
+
+        private func pictureFile(_ item: MediaItem, services: AccountServices) async throws -> URL {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             if DesktopPicturePlan.usesOriginal(item) {
                 let target = folder.appending(path: DesktopPicturePlan.fileName(item, fileExtension: (item.name as NSString).pathExtension))
@@ -363,6 +405,12 @@
                 return DesktopScreen(
                     id: number.uint32Value, name: screen.localizedName, width: Int(size.width * scale), height: Int(size.height * scale))
             }
+        }
+
+        static func systemShown(_ target: DesktopScreen) -> URL? {
+            let key = NSDeviceDescriptionKey("NSScreenNumber")
+            return NSScreen.screens.first { ($0.deviceDescription[key] as? NSNumber)?.uint32Value == target.id }
+                .flatMap { NSWorkspace.shared.desktopImageURL(for: $0) }
         }
 
         /// Fills the display with the photo (cropping what does not fit), as "Fill Screen" in System Settings.

@@ -40,11 +40,15 @@ public struct RootView: View {
         Group {
             if app.needsLogin || WelcomeDebug.showsLogin {
                 LoginView()
+            } else if app.accountsUnavailable {
+                AccountsUnavailableView()
             } else if let session = app.session {
                 AppLockGate {
                     if guest.isActive {
                         // No SharePlay for a guest: only the content shown to them.
                         GuestModeContent()
+                    } else if let problem = session.databaseProblem {
+                        DatabaseProblemScreen(problem: problem).environment(session)
                     } else {
                         MainView(storedNavigation: $storedNavigation)
                             // Films shared over SharePlay (SPEC §16.6), behind the app lock.
@@ -53,6 +57,7 @@ public struct RootView: View {
                                 // An Apple TV asks this iPhone or iPad to set it up (SPEC §22.2), behind the app lock.
                                 .tvSetupSheet()
                             #endif
+                            .rebuiltDatabaseAlert(session)
                             .environment(session)
                             .id(session.account.id)
                     }
@@ -89,7 +94,10 @@ public struct RootView: View {
         // Handoff of an account that is not logged in here (SPEC §22.2); also on the login screen.
         .handoffPrompts(isLocked: lock.requiresUnlock)
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { app.session?.didBecomeActive() }
+            if phase == .active {
+                app.retryAccounts()
+                app.session?.didBecomeActive()
+            }
             if phase == .background {
                 app.session?.services?.didEnterBackground()
                 Task { await Diagnostics.persistLog(app: app) }
@@ -98,6 +106,27 @@ public struct RootView: View {
         // A removed account's album names don't stay in the window's restoration data.
         .onChange(of: app.accounts.map(\.id.rawValue), initial: true) { _, accounts in
             if NavigationSnapshot.isStale(storedNavigation, accounts: accounts) { storedNavigation = "" }
+        }
+    }
+}
+
+/// The list of accounts is there and cannot be read (`AppModel.accountsUnavailable`): nobody was logged out, so no login.
+struct AccountsUnavailableView: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        ContentUnavailableView {
+            Label(
+                String(
+                    localized: "Your accounts can't be read right now", bundle: .module,
+                    comment: "Shown instead of the app when the file with the accounts cannot be opened."),
+                systemImage: "person.crop.circle.badge.exclamationmark")
+        } description: {
+            Text(
+                "You are still logged in, and nothing was deleted. Try again in a moment.", bundle: .module,
+                comment: "Explanation when the file with the accounts cannot be opened.")
+        } actions: {
+            Button(String(localized: "Try again", bundle: .module)) { app.retryAccounts() }
         }
     }
 }

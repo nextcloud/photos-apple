@@ -438,5 +438,44 @@ import simd
             pictures.removeUnusedFiles()
             #expect(Sandbox.files(in: folder) == ["2-b.jpg"])
         }
+
+        /// The pictures of an account that is removed go, and no display keeps showing one.
+        @MainActor @Test func removingAnAccountRemovesItsDesktopPictures() throws {
+            let sandbox = Sandbox()
+            defer { sandbox.remove() }
+            let suite = "desktop-tests-\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let folder = sandbox.root.appending(path: "DesktopPictures")
+            let other = AccountID(rawValue: "other@cloud.example.com")
+            let pictures = DesktopPictures(defaults: defaults, folder: folder)
+            let displays = [1, 2, 3].map { DesktopScreen(id: $0, name: "", width: 100, height: 100) }
+            let shown = ["1-a.jpg", "2-b.jpg", nil]
+            var applied: [UInt32: URL] = [:]
+            pictures.screens = { displays }
+            pictures.apply = { applied[$1.id] = $0 }
+            pictures.shown = { shown[Int($0.id) - 1].map { folder.appending(path: $0) } ?? URL(filePath: "/Library/1-a.jpg") }
+            for name in ["1-a.jpg", "2-b.jpg", "3-old.jpg"] { try sandbox.write(to: folder.appending(path: name)) }
+            pictures.owners = ["1-a.jpg": account.rawValue, "2-b.jpg": other.rawValue]
+            pictures.assignedFiles = ["1": "1-a.jpg", "2": "2-b.jpg"]
+            defaults.set(
+                try JSONEncoder().encode(DesktopPictureSettings(accountId: account, source: .favorites, interval: .day)),
+                forKey: DesktopPictures.settingsKey)
+            let running = DesktopPictures(defaults: defaults, folder: folder)
+            (running.screens, running.apply, running.shown) = (pictures.screens, pictures.apply, pictures.shown)
+            #expect(running.settings != nil)
+
+            running.accountRemoved(account, isLast: false)
+
+            #expect(running.settings == nil)
+            #expect(Sandbox.files(in: folder) == ["2-b.jpg", "3-old.jpg"])
+            #expect(applied == [1: DesktopPictures.systemPicture])
+            #expect(running.assignedFiles == ["2": "2-b.jpg"])
+
+            running.accountRemoved(other, isLast: true)
+            #expect(Sandbox.files(in: folder) == [])
+            #expect(applied == [1: DesktopPictures.systemPicture, 2: DesktopPictures.systemPicture])
+            #expect(running.owners.isEmpty)
+        }
     }
 #endif

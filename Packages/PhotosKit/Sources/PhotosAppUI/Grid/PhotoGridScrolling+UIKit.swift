@@ -13,67 +13,123 @@
     extension PhotoGridController {
         // MARK: Scroll position
 
-        /// How close to the bottom counts as the bottom for the bar's tabs (a short drag still shows them).
-        private static let bottomBarTolerance: CGFloat = 100
-
         var topInset: CGFloat { collectionView.adjustedContentInset.top }
 
+        /// How the grid is laid out now, for `GridBottomPin`.
+        private var bottomLayout: GridBottomPin.Layout {
+            let insets = collectionView.adjustedContentInset
+            return GridBottomPin.Layout(
+                contentHeight: Double(collectionView.collectionViewLayout.collectionViewContentSize.height), topInset: Double(insets.top),
+                bottomInset: Double(insets.bottom), viewportHeight: Double(collectionView.bounds.height))
+        }
+
         /// The document offset at the very bottom: the newest photos.
-        private var bottomOffset: CGFloat {
-            let contentHeight = max(collectionView.contentSize.height, collectionView.collectionViewLayout.collectionViewContentSize.height)
-            let offset = GridAnchor.offset(
-                documentY: Double(contentHeight), topInset: Double(topInset), contentHeight: Double(contentHeight),
-                bottomInset: Double(collectionView.adjustedContentInset.bottom), viewportHeight: Double(collectionView.bounds.height))
-            return CGFloat(offset)
+        private var bottomOffset: CGFloat { CGFloat(bottomLayout.bottomOffset) }
+
+        /// Held at the bottom (the newest photos); never in a grid that opens at its top (`GridBottomPin`).
+        var isAtBottom: Bool { core.bottomPin.isPinned }
+
+        /// A finger, its momentum, the date scrubber or an animated scroll moves the grid: nothing else may meanwhile.
+        var isUserScrolling: Bool {
+            guard isViewLoaded else { return false }
+            return collectionView.isTracking || collectionView.isDragging || collectionView.isDecelerating || scrubber.isScrubbing
+                || core.bottomPin.isHeadingToBottom
         }
 
-        /// Scrolled all the way to the bottom (the newest photos), within a point.
-        var isAtBottom: Bool {
-            guard isViewLoaded, collectionView.bounds.height > 0 else { return false }
-            return collectionView.contentOffset.y >= bottomOffset - 1
+        /// After a movement or a new layout: a grid held at its newest photos follows its bottom, and the bottom bar hears
+        /// when the grid reaches or leaves them (its two forms, SPEC §17.5).
+        func followBottom() {
+            // Between two widths UIKit moves the grid as it likes; `viewDidLayoutSubviews` puts it where it belongs.
+            guard isViewLoaded, adjustingOffset == 0, core.resizeAnchor == nil, !core.resizePinsBottom, model.hasTiles else { return }
+            if core.bottomPin.update(offset: Double(collectionView.contentOffset.y), layout: bottomLayout, byUser: isUserScrolling) {
+                setOffset(y: bottomOffset)
+            }
+            reportNearBottom()
         }
 
-        /// Tells the tile locator when the grid reaches or leaves its bottom (the bottom bar's two forms, SPEC §17.5).
-        func reportAtBottomIfNeeded() {
-            guard isViewLoaded, collectionView.bounds.height > 0, model.hasTiles else { return }
-            let contentHeight = max(collectionView.contentSize.height, collectionView.collectionViewLayout.collectionViewContentSize.height)
-            guard contentHeight > 0 else { return }
-            let inset = collectionView.adjustedContentInset.bottom
-            // Pinned at the newest photos, the bar appearing or new photos move the bottom: stay there instead of
-            // reporting a moment away from it (the bar would flicker to its other form).
-            let moved = inset != reportedBottomInset || contentHeight != reportedContentHeight
-            reportedBottomInset = inset
-            reportedContentHeight = contentHeight
-            let atBottom = isAtBottom
-            if reportedAtBottom == true, moved, !atBottom, !collectionView.isTracking, !collectionView.isDecelerating {
-                scrollToBottom()
+        func reportNearBottom() {
+            let near = core.bottomPin.isNear
+            guard near != reportedNearBottom else { return }
+            reportedNearBottom = near
+            callbacks?.tileLocator?.atBottomChanged(near)
+        }
+
+        /// Moves the grid without this counting as a movement of the user's.
+        func setOffset(y: CGFloat) {
+            adjustingOffset += 1
+            collectionView.setContentOffset(CGPoint(x: collectionView.contentOffset.x, y: y), animated: false)
+            adjustingOffset -= 1
+            _ = core.bottomPin.update(offset: Double(collectionView.contentOffset.y), layout: bottomLayout)
+        }
+
+        /// The grid was put somewhere on purpose: where that is decides what the bottom bar shows.
+        func notePlacement() {
+            guard isViewLoaded else { return }
+            core.bottomPin.placed(offset: Double(collectionView.contentOffset.y), layout: bottomLayout)
+            reportNearBottom()
+        }
+
+        /// Puts a grid that is held at the bottom there again, after a change to its photos or its size.
+        func scrollToBottom() {
+            guard isViewLoaded, isAtBottom, !core.bottomPin.isHeadingToBottom else { return }
+            adjustingOffset += 1
+            collectionView.layoutIfNeeded()
+            adjustingOffset -= 1
+            setOffset(y: bottomOffset)
+        }
+
+        /// To the newest photos, wherever the grid is (a tap on Library or All when already there, Go ▸ Newest Photos).
+        func scrollToNewest(animated: Bool) {
+            guard isViewLoaded, model.hasTiles else { return }
+            collectionView.layoutIfNeeded()
+            let target = bottomOffset
+            let distance = target - collectionView.contentOffset.y
+            core.bottomPin.headToBottom()
+            guard animated, distance > 1, view.window != nil, !UIAccessibility.isReduceMotionEnabled else {
+                setOffset(y: target)
+                notePlacement()
                 return
             }
-            // The bar keeps its tabs within a short drag of the bottom, so small layout shifts at launch do not flicker.
-            let nearBottom = collectionView.contentOffset.y >= bottomOffset - Self.bottomBarTolerance
-            // Only a scroll of the user leaves the tabs; the grid settling or syncing at launch must not flip the bar.
-            let userScrolling = collectionView.isTracking || collectionView.isDecelerating || scrubber.isScrubbing
-            if !nearBottom, reportedAtBottom == true, !userScrolling { return }
-            guard reportedAtBottom != nearBottom else { return }
-            reportedAtBottom = nearBottom
-            callbacks?.tileLocator?.atBottomChanged(nearBottom)
+            // From far away only the last stretch is animated: the photos in between would all be asked for.
+            let stretch = 1.5 * collectionView.bounds.height
+            if distance > stretch { setOffset(y: target - stretch) }
+            reportNearBottom()
+            collectionView.setContentOffset(CGPoint(x: collectionView.contentOffset.x, y: target), animated: true)
+            // Not every end of an animation is reported (the grid may leave the screen meanwhile).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                self?.endHeading(arrived: true)
+                self?.applyHeldUpdate()
+            }
         }
 
-        /// Scrolls to the bottom: the newest photos, where the grid opens (as Apple Photos) and stays while new ones
-        /// arrive.
-        func scrollToBottom() {
-            guard isViewLoaded else { return }
-            // Set before laying out: a layout pass during the scroll must not come back here.
-            if collectionView.bounds.height > 0, model.hasTiles { core.placedAtBottom = true }
-            collectionView.layoutIfNeeded()
-            collectionView.setContentOffset(CGPoint(x: collectionView.contentOffset.x, y: bottomOffset), animated: false)
+        // MARK: While the grid scrolls
+
+        /// The scroll to the newest photos arrived, or a finger stopped it.
+        private func endHeading(arrived: Bool) {
+            guard core.bottomPin.isHeadingToBottom else { return }
+            core.bottomPin.endHeading()
+            // The bar may have come or gone on the way: the bottom is somewhere else than where the animation aimed.
+            if arrived { scrollToBottom() }
+            notePlacement()
         }
 
-        /// Opens the grid at the bottom, once: the newest photos are at the bottom of the library.
-        func placeAtBottomIfNeeded() {
-            guard !core.placedAtBottom, isViewLoaded, model.hasTiles, collectionView.bounds.height > 0 else { return }
-            core.placedAtBottom = true
-            scrollToBottom()
+        /// What came in while the user scrolled is shown once the grid is at rest.
+        private func scrollingEnded() {
+            // UIKit still says "tracking" in the delegate call itself.
+            DispatchQueue.main.async { [weak self] in self?.applyHeldUpdate() }
+        }
+
+        func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { endHeading(arrived: false) }
+
+        func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+            if !decelerate { scrollingEnded() }
+        }
+
+        func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { scrollingEnded() }
+
+        func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
+            endHeading(arrived: true)
+            scrollingEnded()
         }
 
         private func anchorCandidates(top: CGFloat) -> [GridAnchor.Candidate] {
@@ -101,7 +157,9 @@
         }
 
         func restore(_ anchor: FileID?) {
-            core.restore(anchor) { [weak self] anchor in self?.restoreNow(anchor) }
+            core.restore(anchor, isWanted: { [weak self] in self?.isUserScrolling == false }) { [weak self] anchor in
+                self?.restoreNow(anchor)
+            }
         }
 
         /// Puts the grid back after a relayout: at `anchor`, or at the bottom if it was pinned there.
@@ -118,15 +176,30 @@
         }
 
         private func restoreNow(_ anchor: FileID) {
-            guard let indexPath = indexPath(for: anchor) else { return }
+            adjustingOffset += 1
             collectionView.layoutIfNeeded()
-            guard let frame = collectionView.layoutAttributesForItem(at: indexPath)?.frame else { return }
-            let contentHeight = max(collectionView.contentSize.height, collectionView.collectionViewLayout.collectionViewContentSize.height)
-            let offset = GridAnchor.offset(
-                documentY: Double(frame.minY) - headerHeight(section: indexPath.section), topInset: Double(topInset),
-                contentHeight: Double(contentHeight), bottomInset: Double(collectionView.adjustedContentInset.bottom),
-                viewportHeight: Double(collectionView.bounds.height))
-            collectionView.setContentOffset(CGPoint(x: collectionView.contentOffset.x, y: CGFloat(offset)), animated: false)
+            adjustingOffset -= 1
+            if let offset = offset(keeping: anchor) { setOffset(y: offset) }
+        }
+
+        /// The offset that has `anchor` at the top of the visible area, in the layout as it is now.
+        private func offset(keeping anchor: FileID) -> CGFloat? {
+            guard let indexPath = indexPath(for: anchor),
+                let frame = collectionView.collectionViewLayout.layoutAttributesForItem(at: indexPath)?.frame
+            else { return nil }
+            let layout = bottomLayout
+            return CGFloat(
+                GridAnchor.offset(
+                    documentY: Double(frame.minY) - headerHeight(section: indexPath.section), topInset: layout.topInset,
+                    contentHeight: layout.contentHeight, bottomInset: layout.bottomInset, viewportHeight: layout.viewportHeight))
+        }
+
+        /// Where a batch update leaves the grid, asked by the layout while the collection view applies it: at the bottom it
+        /// is held at, or with `anchor` where it is. Set afterwards instead, the photos on screen jumped for a frame each
+        /// time the first sync put a page of older photos above them.
+        func offsetAfterUpdate(keeping anchor: FileID?) -> CGFloat? {
+            if isAtBottom { return bottomOffset }
+            return anchor.flatMap(offset(keeping:))
         }
 
         // MARK: Date scrubber
@@ -166,11 +239,8 @@
             }
             let sections = model.sections
             // Placeholder tiles (the first sync's skeleton) count: the scrubber covers the whole library.
-            // The header above the first section (memories) comes first in the document.
-            let headerOffset = Double(gridHeaderHeight)
             sectionOffsets = geometry.sectionOffsets(
-                itemCounts: sections.map(\.tileCount), headerHeights: sections.map { headerMetrics.height(for: $0) }
-            ).map { $0 + headerOffset }
+                itemCounts: sections.map(\.tileCount), headerHeights: sections.map { headerMetrics.height(for: $0) })
             let range = scrollRange
             // Not worth it for a library that fits on two screens.
             guard range > visibleHeight else {
@@ -219,10 +289,12 @@
         /// Jumps to the start of the next older (+1) or newer (−1) year. Years are listed oldest first (top to bottom).
         func scrollToYear(delta: Int) {
             let years = model.yearStarts
-            guard !years.isEmpty, let current = section(atFraction: scrollFraction)?.year,
+            guard let first = years.first, let last = years.last, let current = section(atFraction: scrollFraction)?.year,
                 let index = years.firstIndex(where: { $0.year == current })
             else { return }
-            let target = years[max(0, min(years.count - 1, index - delta))]
+            // Newest first (a smart album sorted that way), older years are further down.
+            let step = first.year <= last.year ? -delta : delta
+            let target = years[max(0, min(years.count - 1, index + step))]
             guard target.section < sectionOffsets.count else { return }
             scroll(toDocumentY: sectionOffsets[target.section])
             updateScrubberPosition(userInitiated: false)
@@ -247,6 +319,7 @@
         }
 
         func scrollViewDidChangeAdjustedContentInset(_ scrollView: UIScrollView) {
+            followBottom()
             layoutScrubber()
             reloadScrubber()
             layoutDatePill()
@@ -291,13 +364,13 @@
                 let pill = GridDatePill.make(sections: model.sections, index: index, moments: core.headerTexts.moments)
                 if datePill.show(pill, handover: handover) { layoutDatePill() }
             }
-            datePill.setShown(top > Double(gridHeaderHeight) + GridDatePill.revealOffset && datePill.pill != nil, animated: animated)
+            datePill.setShown(top > GridDatePill.revealOffset && datePill.pill != nil, animated: animated)
         }
 
         // MARK: Year ticks (SPEC §15.5)
 
         func contentOffsetChanged() {
-            reportAtBottomIfNeeded()
+            followBottom()
             #if os(iOS)
                 // While the date scrubber is dragged it ticks per year itself.
                 guard headersShown, core.pendingAnchor == nil, view.window != nil, !scrubber.isScrubbing else { return }

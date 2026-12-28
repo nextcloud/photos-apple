@@ -10,11 +10,11 @@ import Testing
 @Suite struct SettingsPagesTests {
     @Test func everyPageIsListedOnTheFirstScreenOrIsAMacTab() {
         let listed = Set(SettingsPage.listed.flatMap { $0 })
-        #expect(listed == [.accounts, .library, .notifications, .backup, .storage, .privacy, .advanced, .about])
+        #expect(listed == [.accounts, .library, .sharing, .notifications, .backup, .storage, .privacy, .advanced, .about])
         #if os(macOS)
             // General (the Mac's Library and Notifications) and Desktop are Mac tabs (`MacSettingsPage` is Mac only).
             let mac = Set(MacSettingsPage.allCases.map(\.page))
-            #expect(mac == [.general, .accounts, .backup, .storage, .privacy, .desktop, .advanced, .about])
+            #expect(mac == [.general, .accounts, .sharing, .backup, .storage, .privacy, .desktop, .advanced, .about])
             for page in SettingsPage.allCases where page != .all {
                 #expect(listed.contains(page) || mac.contains(page), "\(page) cannot be opened")
             }
@@ -47,6 +47,10 @@ import Testing
         #expect(!index.search("log out").isEmpty)
         #expect(index.search("stickers").contains { $0.page == .advanced })
         #expect(index.search("google takeout").contains { $0.page == .library })
+        // Partner sharing and the family library have a page of their own.
+        #expect(index.search("partner").map(\.page) == [.sharing])
+        #expect(index.search("family").allSatisfy { $0.page == .sharing })
+        #expect(!index.search("family").isEmpty)
         // Every word must match; case and accents do not matter.
         #expect(index.search("PREVIEW cáche").count == 1)
         #expect(index.search("cache nonsense").isEmpty)
@@ -66,7 +70,7 @@ import Testing
             let pages = Set(entries.map(\.page))
             let expected: [SettingsPage] =
                 isMac
-                ? [.general, .accounts, .backup, .storage, .privacy, .desktop, .advanced, .about]
+                ? [.general, .accounts, .sharing, .backup, .storage, .privacy, .desktop, .advanced, .about]
                 : SettingsPage.listed.flatMap { $0 }
             for page in expected { #expect(pages.contains(page), "Nothing on \(page) can be found (Mac: \(isMac))") }
             #expect(Set(entries.map(\.id)).count == entries.count, "An entry is listed twice")

@@ -118,8 +118,10 @@ public struct DeleteWithdrawal: Sendable, Equatable {
 /// Up to `concurrency` operations are sent at the same time, but never two for the same file: an operation waits for every
 /// operation queued before it for its file (a later favourite must never overtake an earlier one, a delete not the archive
 /// before it). A connection problem (offline, timeout, server down) pauses the whole queue until the retry is due or the
-/// network comes back; a locked file (423) only holds back the operations for that file. The outbox wakes itself up when a
-/// retry is due.
+/// network comes back; a locked file (423) only holds back the operations for that file, and so does an error of the
+/// server (500) that is about one file: only when several files in a row get one is it the server. A server that does not let the
+/// account in (401, a certificate that is not trusted) says nothing about the operations either: the queue waits for the
+/// login or the trust (`accessRestored()`). The outbox wakes itself up when a retry is due.
 public actor Outbox {
     let api: PhotosAPI
     let library: LibraryStore
@@ -137,6 +139,18 @@ public actor Outbox {
     private var deleteRequestsSent: Set<FileID> = []
     /// A connection problem: no operation starts before this.
     private var pausedUntil: Date?
+    /// Times in a row the server did not let the account in; not 0: the queue waits for `accessRestored()`, or for a
+    /// look of its own at growing intervals.
+    private var accessRefusals = 0
+    /// Files whose operation the server answered with an error of its own (500 …) since it last did one.
+    private var serverFailures: Set<FileID> = []
+    /// So many different files in a row: the server is in trouble, not the files (as `BackupPolicy.maxServerFailures`).
+    static let maxServerFailures = 3
+    /// Times in a row the queue could not be written (a full disk, a suspended app).
+    private var storageFailures = 0
+    /// Operations the server has done whose rows could not be deleted yet (a full disk): they are never sent again, and
+    /// nothing else is sent before their rows are gone (`readyOperations`).
+    private var settled: [Int64: PendingOperation] = [:]
     /// Timer that kicks the outbox when the next retry is due.
     private var wakeUp: Task<Void, Never>?
     /// When `wakeUp` fires.
@@ -219,9 +233,20 @@ public actor Outbox {
         worker = Task { await self.drain() }
     }
 
+    /// The server lets the account in again: a new login, a certificate that was trusted, a sync that got answers. Goes on
+    /// with the queue when it waited for that; otherwise nothing changes.
+    public func accessRestored() {
+        guard accessRefusals > 0 else { return }
+        kickNow()
+    }
+
+    /// Whether the queue waits for a login or for a certificate to be trusted.
+    public var isWaitingForAccess: Bool { accessRefusals > 0 }
+
     /// Retries now, without waiting for the backoff: call when the network came back.
     public func kickNow() {
         pausedUntil = nil
+        accessRefusals = 0
         try? database.writer.write { db in
             try db.execute(sql: "UPDATE operation SET nextAttemptAt = NULL WHERE state = 'pending' AND nextAttemptAt IS NOT NULL")
         }
@@ -361,6 +386,8 @@ public actor Outbox {
         var result = DeleteWithdrawal()
         var open = fileIds
         while !open.isEmpty {
+            // Done on the server; only their rows are still there.
+            open.subtract(settled.values.filter { $0.kind == "delete" }.map(\.fileId))
             let sending = Set(inFlight.values.filter { $0.kind == "delete" }.map(\.fileId)).intersection(open)
             do {
                 let (withdrawn, refused) = try takeBackDeletes(of: open.subtracting(sending), restoring: rows)
@@ -446,8 +473,13 @@ public actor Outbox {
                     do {
                         ready = try readyOperations(limit: concurrency - running)
                     } catch {
-                        logger.error("could not read the outbox: \(error.localizedDescription, privacy: .public)")
-                        return false
+                        // Nothing is sent that could not be recorded as done. The wait is short and ends by itself: the
+                        // disk has room again, the app is back in front.
+                        logger.error("could not use the outbox: \(error.localizedDescription, privacy: .public)")
+                        pause(until: Date().addingTimeInterval(retryDelay(storageFailures)))
+                        storageFailures += 1
+                        for await _ in group {}
+                        return true
                     }
                     for operation in ready {
                         inFlight[operation.id] = operation.operation
@@ -473,6 +505,9 @@ public actor Outbox {
 
     /// The operations that may start now, oldest first: due, not being sent, and the oldest pending operation for their
     /// file. Nothing while the queue is paused.
+    ///
+    /// The rows of operations that are done go first, and what is about to be sent is noted (`inFlightKey`): on a full disk
+    /// both fail, and then nothing is sent whose outcome could not be recorded either.
     private func readyOperations(limit: Int) throws -> [Ready] {
         guard limit > 0 else { return [] }
         if let pausedUntil {
@@ -480,7 +515,9 @@ public actor Outbox {
             self.pausedUntil = nil
         }
         let sending = Set(inFlight.keys)
-        return try database.writer.write { db in
+        let done = settled
+        let ready: [Ready] = try database.writer.write { db in
+            try Self.deleteSettled(done, db: db)
             let decoder = JSONDecoder()
             var ready: [Ready] = []
             while true {
@@ -510,8 +547,29 @@ public actor Outbox {
                             etag: row["etag"]))
                 }
                 // Rows that were set aside as unknown leave room for others.
-                if !unknown || ready.count >= limit { return ready }
+                if !unknown || ready.count >= limit { break }
             }
+            if !ready.isEmpty {
+                let ids = sending.union(ready.map(\.id)).sorted().map(String.init).joined(separator: ",")
+                try db.execute(
+                    sql: "INSERT OR REPLACE INTO syncState(key, value) VALUES (?, ?)", arguments: [Self.inFlightKey, ids])
+            }
+            return ready
+        }
+        for id in done.keys { settled[id] = nil }
+        storageFailures = 0
+        return ready
+    }
+
+    /// `syncState`: the operations sent last. Written before they are sent (`readyOperations`).
+    static let inFlightKey = "outboxInFlight"
+
+    /// Removes the rows of operations that are done and remembers that their files just changed on the server: an answer
+    /// a sync asked for before that does not show the change yet (`FinishedOperations`).
+    static func deleteSettled(_ done: [Int64: PendingOperation], db: Database) throws {
+        for (id, operation) in done.sorted(by: { $0.key < $1.key }) {
+            try db.execute(sql: "DELETE FROM operation WHERE id = ?", arguments: [id])
+            try FinishedOperations.note(operation.fileId, db: db)
         }
     }
 
@@ -521,14 +579,18 @@ public actor Outbox {
         let operation = ready.operation
         do {
             try await execute(operation, etag: ready.etag)
-            remove(ready.id)
+            accessRefusals = 0
+            serverFailures = []
+            settle(ready)
             if case .delete(let fileId, _) = operation { deleteRequestsSent.remove(fileId) }
         } catch  where Task.isCancelled {
             return  // shut down: the operation stays pending
+        } catch let error as NetworkError where Self.isAccessProblem(error) {
+            waitForAccess(after: error)
         } catch let error as NetworkError where Self.shouldRetry(error, lockedAttempts: ready.lockedAttempts) {
             backOff(ready, after: error)
         } catch let error as NetworkError where Self.isAlreadyDone(error, operation) {
-            remove(ready.id)
+            settle(ready)
         } catch {
             logger.error("operation \(operation.kind, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
             let message = error.localizedDescription
@@ -541,8 +603,38 @@ public actor Outbox {
         }
     }
 
-    private func remove(_ id: Int64) {
-        try? database.writer.write { db in try db.execute(sql: "DELETE FROM operation WHERE id = ?", arguments: [id]) }
+    /// The server has done the operation: its row goes, now or (when that fails) before anything else is sent.
+    private func settle(_ ready: Ready) {
+        settled[ready.id] = ready.operation
+        let done = settled
+        do {
+            try database.writer.write { db in try Self.deleteSettled(done, db: db) }
+            for id in done.keys { settled[id] = nil }
+        } catch {
+            logger.error("a finished operation is still in the queue: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// The server does not let this account in: the app password no longer works, or the connection was refused because of
+    /// a certificate. That is no answer to the operation, which stays as it is.
+    static func isAccessProblem(_ error: NetworkError) -> Bool {
+        switch error {
+        case .unauthorized, .untrustedCertificate, .clientCertificateRequired: true
+        default: false
+        }
+    }
+
+    /// Pauses the queue until `accessRestored()` (or a new session of the account, which starts with a fresh outbox: the
+    /// wait is not stored). A single 401 of a server that is fine otherwise must not hold the queue for ever, so it looks
+    /// again by itself, at growing intervals.
+    private func waitForAccess(after error: NetworkError) {
+        if accessRefusals == 0 {
+            logger.notice("queue waits for access to the server: \(error.localizedDescription, privacy: .public)")
+        }
+        // The answers of the operations sent together count once.
+        if let pausedUntil, pausedUntil > Date(), accessRefusals > 0 { return }
+        pausedUntil = Date().addingTimeInterval(retryDelay(accessRefusals))
+        accessRefusals += 1
     }
 
     private func finished(_ id: Int64) {
@@ -552,8 +644,8 @@ public actor Outbox {
         for waiter in waiters { waiter.resume() }
     }
 
-    /// Schedules the retry. A connection problem hits every operation alike and pauses the queue; a locked file only
-    /// holds back the operations for that file, and only its 423 answers count towards giving up.
+    /// Schedules the retry. A connection problem hits every operation alike and pauses the queue; a locked file and a file
+    /// the server fails on only hold back the operations for that file, and only 423 answers count towards giving up.
     private func backOff(_ ready: Ready, after error: NetworkError) {
         let date = Date().addingTimeInterval(retryDelay(ready.attempts))
         let locked = error == .locked
@@ -563,7 +655,18 @@ public actor Outbox {
                     "UPDATE operation SET attempts = attempts + 1, lockedAttempts = lockedAttempts + ?, lastError = ?, nextAttemptAt = ? WHERE id = ?",
                 arguments: [locked ? 1 : 0, error.localizedDescription, date.timeIntervalSince1970, ready.id])
         }
-        guard !locked else { return }
+        if !locked && !isAboutOneFile(error, ready.operation.fileId) { pause(until: date) }
+    }
+
+    /// An error of the server while it did one operation (500, 502, 504 …; 503 is maintenance and concerns all of them):
+    /// the others go on, until `maxServerFailures` different files got one without a success in between.
+    private func isAboutOneFile(_ error: NetworkError, _ fileId: FileID) -> Bool {
+        guard case .http = error else { return false }
+        serverFailures.insert(fileId)
+        return serverFailures.count < Self.maxServerFailures
+    }
+
+    private func pause(until date: Date) {
         if let pausedUntil, pausedUntil > Date() {
             self.pausedUntil = min(pausedUntil, date)
         } else {
@@ -646,26 +749,26 @@ public actor Outbox {
             if let etag, !Self.isArchivePath(path) {
                 let target = Self.archivePrefix + path
                 if try await ifUnchanged({ try await self.api.move(userPath: path, to: target, ifMatch: etag) }) {
-                    try recordMove(fileId, to: target)
+                    recordMove(fileId, to: target)
                     return
                 }
             }
             guard let current = try await api.currentPath(fileId: fileId) else { throw NetworkError.notFound }
             let target = Self.isArchivePath(current) ? current : Self.archivePrefix + current
             if target != current { try await api.move(userPath: current, to: target) }
-            try recordMove(fileId, to: target)
+            recordMove(fileId, to: target)
         case .unarchive(let fileId, let path):
             if let etag, Self.isArchivePath(path) {
                 let target = String(path.dropFirst(Self.archivePrefix.count))
                 if try await ifUnchanged({ try await self.api.move(userPath: path, to: target, ifMatch: etag) }) {
-                    try recordMove(fileId, to: target)
+                    recordMove(fileId, to: target)
                     return
                 }
             }
             guard let current = try await api.currentPath(fileId: fileId) else { throw NetworkError.notFound }
             let target = Self.isArchivePath(current) ? String(current.dropFirst(Self.archivePrefix.count)) : current
             if target != current { try await api.move(userPath: current, to: target) }
-            try recordMove(fileId, to: target)
+            recordMove(fileId, to: target)
         case .addToAlbum(_, let name, let kind, let fileId, let path):
             try await atCurrentPath(fileId, path) { try await self.api.addToAlbum(Album(kind: kind, name: name), userPath: $0) }
         case .removeFromAlbum(_, let name, let kind, _, let childName):
@@ -718,8 +821,18 @@ public actor Outbox {
         }
     }
 
-    /// The file is at a new path: the index row and every operation still queued for the file follow.
-    private func recordMove(_ fileId: FileID, to path: String) throws {
+    /// The file is at a new path: the index row and every operation still queued for the file follow. The move itself is
+    /// done, so a failure here must not make it count as failed: the sync brings the row its path, and the operations
+    /// look the file up by its id when nothing is at the old one.
+    private func recordMove(_ fileId: FileID, to path: String) {
+        do {
+            try storeMove(fileId, to: path)
+        } catch {
+            logger.error("could not store a file's new path: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    private func storeMove(_ fileId: FileID, to path: String) throws {
         try database.writer.write { db in
             if var item = try MediaItem.fetchOne(db, key: fileId), item.path != path {
                 item.path = path

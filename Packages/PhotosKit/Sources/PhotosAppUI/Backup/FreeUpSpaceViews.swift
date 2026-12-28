@@ -144,7 +144,7 @@ private struct FreeUpHeadline: View {
     var body: some View {
         VStack(spacing: 4) {
             Text(Formatters.bytes(bytes))
-                .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                .font(.system(.largeTitle, weight: .bold))
                 .contentTransition(reduceMotion ? .identity : .numericText())
                 .animation(reduceMotion ? nil : .snappy, value: bytes)
             Text(FreeUpWording.headline(count: count))
@@ -283,6 +283,8 @@ private struct FreeUpKeptSection: View {
             if kept[.notVerified] != nil || kept[.incomplete] != nil || kept[.editNotBackedUp] != nil {
                 Text(FreeUpWording.keptFooter)
             }
+            if kept[.otherStorage] != nil { Text(FreeUpWording.otherStorageFooter) }
+            if kept[.burst] != nil { Text(FreeUpWording.burstFooter) }
         }
     }
 }
@@ -572,6 +574,16 @@ struct FreeUpOfferSection: View {
             String(
                 localized: "Edit not backed up", bundle: .module,
                 comment: "Free up space: edited photos that stay because the edit is not on the server.")
+        case .burst:
+            String(
+                localized: "Bursts not completely backed up", bundle: .module,
+                comment: "Free up space: photos of a burst that stay because the burst has more photos that are not on the server.")
+        case .otherStorage:
+            String(
+                localized: "Only in shared storage", bundle: .module,
+                comment:
+                    "Free up space: photos that stay because their copy is in a folder somebody shared, a group folder or an external storage."
+            )
         case .incomplete:
             String(
                 localized: "Not completely backed up", bundle: .module,
@@ -590,7 +602,9 @@ struct FreeUpOfferSection: View {
         case .favorite: "heart"
         case .recent: "clock"
         case .editNotBackedUp: "slider.horizontal.3"
+        case .burst: "square.stack.3d.down.right"
         case .incomplete: "icloud.slash"
+        case .otherStorage: "externaldrive.badge.person.crop"
         case .notVerified: "exclamationmark.shield"
         }
     }
@@ -606,6 +620,20 @@ struct FreeUpOfferSection: View {
             localized:
                 "Your Nextcloud does not have exactly the same file of these right now: a copy converted to JPEG, a photo found by its name only, a part that is missing, or a file changed since. They stay until backup has uploaded them.",
             bundle: .module, comment: "Free up space: footer explaining photos that are not verified or not completely backed up.")
+    }
+
+    static var otherStorageFooter: String {
+        String(
+            localized:
+                "A copy in a folder somebody shared with you, in a team folder or in an external storage can disappear without you. It does not count as your backup.",
+            bundle: .module, comment: "Free up space: footer explaining photos whose copy is not in the user's own storage.")
+    }
+
+    static var burstFooter: String {
+        String(
+            localized:
+                "Of a burst, only the key photo and the ones you picked are backed up. The burst stays as long as others are missing.",
+            bundle: .module, comment: "Free up space: footer explaining bursts that stay.")
     }
 
     static var reviewHint: String {

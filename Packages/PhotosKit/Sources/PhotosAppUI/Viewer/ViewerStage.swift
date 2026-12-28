@@ -156,8 +156,9 @@ extension EnvironmentValues {
     struct ViewerStageControls<MoreMenu: View>: View {
         let item: MediaItem?
         let isVisible: Bool
-        /// 0…1 while the photo is dragged down to close: the controls fade with the backdrop.
-        var dismissProgress: CGFloat = 0
+        /// The photo is dragged down to close: the controls fade with the backdrop.
+        let drag: ViewerDismissDrag
+        var dismissProgress: CGFloat { drag.pose.progress }
         var offersActions = true
         let close: () -> Void
         let toggleFavorite: (MediaItem) -> Void

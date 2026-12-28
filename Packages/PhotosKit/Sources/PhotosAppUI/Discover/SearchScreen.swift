@@ -14,6 +14,11 @@ enum SearchEvaluator {
     /// which knows the latest; without a connection the copies stored for search answer (`LabelSync`).
     @MainActor static func search(for filters: [SearchFilter], session: SessionModel) async throws -> LibrarySearch? {
         guard let services = session.services else { return nil }
+        try await readUnreadAlbums(
+            in: filters, wasRead: { try services.collections.albumContentFetchedAt(albumId: $0) != nil },
+            read: { id in
+                if let album = try services.collections.album(id: id) { try await session.refreshAlbumContent(album) }
+            })
         var search = LibrarySearch(filters: filters)
         let labels = LabelStore(database: services.database)
         let tagIds = filters.compactMap { if case .tag(let id, _) = $0 { id } else { nil } }
@@ -40,6 +45,14 @@ enum SearchEvaluator {
             search.memberships.append(allowed)
         }
         return search
+    }
+
+    /// Which photos an album holds is stored when the album is first read. An album nobody opened on this device is read
+    /// now: without its members the search would claim that nothing matches. One that was read answers from the index.
+    @MainActor static func readUnreadAlbums(
+        in filters: [SearchFilter], wasRead: (String) throws -> Bool, read: (String) async throws -> Void
+    ) async throws {
+        for case .album(let id, _) in filters where try !wasRead(id) { try await read(id) }
     }
 
     /// The server's answer, or the stored copy when the server cannot be asked. Nothing stored: the server's error.
@@ -195,6 +208,15 @@ struct SearchScreen: View {
     @State private var understoodByModel = false
     /// Words photos are known to show (on-device labels), for reading searches.
     @State private var labels: [String] = []
+    /// Albums and people of the start screen: cover art and portraits to start a search from.
+    @State private var albumCards: [Album] = []
+    @State private var peopleCards: [Person] = []
+    /// The places with the most photos, and the people hidden on this device (not offered on the start screen).
+    @State private var topPlaces: [String] = []
+    @State private var hiddenPeople: Set<String> = []
+    /// What is stored on the device has been read: until then the start screen stays empty instead of flashing the hint
+    /// of an empty library.
+    @State private var vocabularyLoaded = false
 
     var suggestions: [SearchFilter] { matches.filter { !filters.contains($0) } }
 
@@ -306,6 +328,8 @@ struct SearchScreen: View {
         .task(id: SuggestionInput(query: query, vocabularyRevision: vocabularyRevision)) { await updateSuggestions() }
         .task(id: SearchRun(filters: filters, attempt: searchAttempt)) { await runSearch() }
         .onChange(of: submissions) { _, _ in commit() }
+        // A tick when a chip is added, changed or removed (iPhone, iPad).
+        .photosHaptic(.selection, trigger: filters)
         .alert(String(localized: "Save as smart album", bundle: .module), isPresented: $saving) {
             TextField(String(localized: "Name", bundle: .module), text: $smartName)
             Button(String(localized: "Save", bundle: .module)) {
@@ -412,12 +436,21 @@ struct SearchScreen: View {
                 filters.append(suggestion)
                 query = ""
             } label: {
-                // A full-width row: what it is, and what kind of thing it is.
-                HStack {
-                    Label(suggestion.label, systemImage: suggestion.systemImage)
-                    Spacer()
-                    Text(kind(suggestion)).font(.callout).foregroundStyle(.secondary)
+                // A full-width row: its icon, what it is, and what kind of thing it is.
+                HStack(spacing: 12) {
+                    Image(systemName: suggestion.systemImage)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.tint)
+                        .frame(width: 32, height: 32)
+                        .background(.fill.tertiary, in: .rect(cornerRadius: 8, style: .continuous))
+                        .accessibilityHidden(true)
+                    Text(suggestion.label)
+                        .font(.body)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 8)
+                    Text(kind(suggestion)).font(.subheadline).foregroundStyle(.secondary)
                 }
+                .padding(.vertical, 2)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -464,9 +497,15 @@ struct SearchScreen: View {
                 comment: "VoiceOver: the typed words understood as search filters, e.g. Search for Videos, Anna, beach, Summer 2026."))
     }
 
-    /// Before anything is typed: what can be searched for, or the recent searches.
+    /// Before anything is typed: what can be searched for and the recent searches (SPEC §16.2), or the short hint
+    /// while the library has nothing to suggest yet.
     @ViewBuilder var startScreen: some View {
-        if recents.isEmpty {
+        let offered = SearchLanding.offered(vocabulary, topPlaces: topPlaces, hiddenPeople: hiddenPeople)
+        let isEmpty = SearchLanding.isEmpty(
+            vocabulary: offered, labels: labels, albums: albumCards, people: peopleCards, recents: recents)
+        if isEmpty && !vocabularyLoaded {
+            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if isEmpty {
             ContentUnavailableView {
                 Label(String(localized: "Search your photos", bundle: .module), systemImage: "magnifyingglass")
             } description: {
@@ -476,42 +515,13 @@ struct SearchScreen: View {
             }
             .emptyStateBackground()
         } else {
-            List {
-                Section {
-                    ForEach(recents.entries, id: \.self) { (search: [SearchFilter]) in
-                        Button {
-                            filters = search
-                        } label: {
-                            Label(RecentSearches.title(search), systemImage: "clock.arrow.circlepath")
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .swipeActions {
-                            Button(String(localized: "Remove", bundle: .module), role: .destructive) { forget(search) }
-                        }
-                        .contextMenu {
-                            Button(String(localized: "Remove from recent searches", bundle: .module)) { forget(search) }
-                        }
-                    }
-                } header: {
-                    HStack {
-                        Text("Recent searches", bundle: .module)
-                        Spacer()
-                        Button(String(localized: "Clear", bundle: .module)) {
-                            recents.clear()
-                            saveRecents()
-                        }
-                        .buttonStyle(.borderless)
-                        .font(.callout)
-                        .accessibilityLabel(Text("Clear recent searches", bundle: .module))
-                    }
-                }
-                Section {
-                    quickFilters
-                }
-            }
-            .listStyle(.inset)
+            SearchLandingView(
+                vocabulary: offered, albums: albumCards, people: peopleCards, labels: labels, recents: recents, filters: $filters,
+                openRecent: { search in filters = search }, forgetRecent: { forget($0) },
+                clearRecents: {
+                    recents.clear()
+                    saveRecents()
+                })
         }
     }
 
@@ -575,18 +585,26 @@ struct SearchScreen: View {
         (try? PhotoDescriptionStore(database: database).knownLabels(limit: 1500)) ?? []
     }
 
+    /// The albums in the local index, off the main thread.
+    nonisolated static func knownAlbums(_ collections: CollectionStore) async -> (own: [Album], shared: [Album]) {
+        ((try? collections.albums(.own)) ?? [], (try? collections.albums(.shared)) ?? [])
+    }
+
     func loadVocabulary() async {
         guard let services = session.services else { return }
+        let known = await Self.knownAlbums(services.collections)
         var places = Set((try? await services.library.placeNames()) ?? [])
-        places.formUnion(((try? services.collections.albums(.own)) ?? []).map(\.location).filter { !$0.isEmpty })
-        let albums = (((try? services.collections.albums(.own)) ?? []) + ((try? services.collections.albums(.shared)) ?? [])).map {
-            ($0.id, $0.title)
-        }
+        places.formUnion(known.own.map(\.location).filter { !$0.isEmpty })
+        topPlaces = (try? await services.library.mostPhotographedPlaces(limit: SearchLanding.limit)) ?? []
+        hiddenPeople = session.hiddenPeopleFile.map { HiddenPeople.load(from: $0).names } ?? []
+        let albums = (known.own + known.shared).map { ($0.id, $0.title) }
+        albumCards = SearchLanding.albums(known.own + known.shared, used: RecentAlbumsStore.used(session.account.id))
         // Cameras and lenses from the camera data read for Insights (SPEC §22.3).
         let camera = try? await InsightsStore(database: services.database).cameraVocabulary(limit: 200)
         vocabulary = SearchSuggestions.Vocabulary(
             places: places.sorted(), albums: albums, cameras: camera?.cameras ?? [], lenses: camera?.lenses ?? [])
         vocabularyRevision += 1
+        vocabularyLoaded = true
         // Tags and people from the server; offline, the ones stored for search.
         let labels = LabelStore(database: services.database)
         if session.features.has(.systemtags),
@@ -596,8 +614,12 @@ struct SearchScreen: View {
             vocabularyRevision += 1
         }
         if let directory = session.peopleDirectory {
-            let people = (try? await directory.people())?.filter { !$0.isUnnamed }.map(\.name)
-            if let names = people ?? (try? labels.personNames()) {
+            let people = (try? await directory.people())?.filter { !$0.isUnnamed }
+            if let people {
+                peopleCards = SearchLanding.people(people, hidden: hiddenPeople)
+                vocabulary.people = people.map(\.name)
+                vocabularyRevision += 1
+            } else if let names = try? labels.personNames() {
                 vocabulary.people = names
                 vocabularyRevision += 1
             }

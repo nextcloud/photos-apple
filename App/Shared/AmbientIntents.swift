@@ -37,6 +37,8 @@
     struct SetBackupIntent: SetValueIntent, LiveActivityIntent {
         static let title: LocalizedStringResource = "Turn Backup On or Off"
         static let description = IntentDescription("Turns the backup of this device's photos to your Nextcloud on or off.")
+        /// A setting of the app: not switched from a locked device's Lock Screen or Control Center.
+        static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
         static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
         @Parameter(title: "Backup") var value: Bool
@@ -45,6 +47,12 @@
 
         @MainActor func perform() async throws -> some IntentResult {
             #if !WIDGET_EXTENSION
+                // App lock protects the app's settings too: turning backup off goes through the unlocked app.
+                if !value, (try? IntentAccess.check()) == nil {
+                    try await continueInForeground(IntentDialog("Unlock Nextcloud Photos to turn off backup."))
+                    AppHost.model.requestedDestination = "backup"
+                    return .result()
+                }
                 if await BackupPresence.shared.setBackup(AppHost.model.backup, enabled: value) == .needsSetup {
                     try await continueInForeground(IntentDialog("Set up backup in Nextcloud Photos first."))
                     AppHost.model.requestedDestination = "backup"

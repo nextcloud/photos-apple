@@ -157,7 +157,7 @@ private struct UndoHistoryRow: View {
                         .foregroundStyle(.secondary)
                 }
                 if entry.failures > 0 {
-                    Text("\(entry.failures) items couldn't be restored from the trash bin.", bundle: .module)
+                    Text("\(entry.failures) items couldn't be restored from Recently deleted.", bundle: .module)
                         .font(.footnote)
                         .foregroundStyle(.red)
                 }

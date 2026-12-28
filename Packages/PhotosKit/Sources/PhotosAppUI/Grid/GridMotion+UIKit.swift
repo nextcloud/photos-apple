@@ -25,6 +25,10 @@
     final class GridCollectionLayout: UICollectionViewCompositionalLayout {
         /// The style of the batch that is being applied; nil outside one.
         var leaveStyle: GridLeaveStyle?
+        /// Where the batch that is being applied leaves the grid; nil: where the collection view thinks best.
+        var offsetAfterUpdate: (() -> CGFloat?)?
+        /// Told before the grid gets another width, while everything is still laid out for the old one.
+        var widthWillChange: (() -> Void)?
         private var leaving: Set<IndexPath> = []
         private var leavingSections = IndexSet()
         private var coming: Set<IndexPath> = []
@@ -48,6 +52,16 @@
                 default: break
                 }
             }
+        }
+
+        override func shouldInvalidateLayout(forBoundsChange newBounds: CGRect) -> Bool {
+            if let old = collectionView?.bounds.width, old > 0, old != newBounds.width { widthWillChange?() }
+            return super.shouldInvalidateLayout(forBoundsChange: newBounds)
+        }
+
+        override func targetContentOffset(forProposedContentOffset proposed: CGPoint) -> CGPoint {
+            if let y = offsetAfterUpdate?() { return CGPoint(x: proposed.x, y: y) }
+            return super.targetContentOffset(forProposedContentOffset: proposed)
         }
 
         override func finalizeCollectionViewUpdates() {
@@ -122,6 +136,7 @@
             glass.contentView.addSubview(label)
             isAccessibilityElement = true
             accessibilityTraits = [.staticText, .updatesFrequently]
+            accessibilityIdentifier = "grid-date-pill"
             // Over the photos: soft shadow so the capsule stands off bright pictures (the glass itself has none here).
             layer.shadowColor = UIColor.black.cgColor
             layer.shadowOpacity = 0.12

@@ -63,6 +63,7 @@ public struct SettingsView: View {
             }
         case .accounts: accountsSections
         case .library: librarySections
+        case .sharing: sharingSections
         case .notifications: notificationsSections
         case .general:
             librarySections
@@ -101,18 +102,6 @@ public struct SettingsView: View {
         .certificateReview($reviewedCertificate) { problem in
             Task { await session.trust(problem) }
         }
-        .confirmationDialog(
-            String(localized: "Remove this account?", bundle: .module),
-            isPresented: Binding(get: { removeAccount != nil }, set: { if !$0 { removeAccount = nil } }), titleVisibility: .visible
-        ) {
-            Button(String(localized: "Remove account", bundle: .module), role: .destructive) {
-                if let account = removeAccount { Task { await app.removeAccount(account.id) } }
-            }
-        } message: {
-            Text(
-                "The app's access to the account is revoked and all its data is removed from this device. Nothing is deleted on the server.",
-                bundle: .module)
-        }
     }
 
     // MARK: Pages
@@ -145,12 +134,27 @@ public struct SettingsView: View {
                     Button(String(localized: "Log out…", bundle: .module), role: .destructive) { removeAccount = account }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(Text("Log out \(account.displayName)", bundle: .module))
+                        // On the button: on the iPad the question points at what it is about.
+                        .confirmationDialog(
+                            String(localized: "Log out of \(account.displayName)?", bundle: .module),
+                            isPresented: Binding(
+                                get: { removeAccount?.id == account.id }, set: { shown in if !shown { removeAccount = nil } }),
+                            titleVisibility: .visible
+                        ) {
+                            Button(String(localized: "Log out", bundle: .module), role: .destructive) {
+                                Task { await app.removeAccount(account.id) }
+                            }
+                        } message: {
+                            Text(
+                                "The app's access to the account is revoked and all its data is removed from this device. Nothing is deleted on the server.",
+                                bundle: .module)
+                        }
                 }
                 .contextMenu {
-                    Button(String(localized: "Remove account", bundle: .module), role: .destructive) { removeAccount = account }
+                    Button(String(localized: "Log out…", bundle: .module), role: .destructive) { removeAccount = account }
                 }
                 .swipeActions {
-                    Button(String(localized: "Remove", bundle: .module), role: .destructive) { removeAccount = account }
+                    Button(String(localized: "Log out", bundle: .module), role: .destructive) { removeAccount = account }
                 }
             }
             if app.canAddAccount {
@@ -174,7 +178,7 @@ public struct SettingsView: View {
         }
     }
 
-    /// What the library shows and how, and with whom it is shared.
+    /// What the library shows and how.
     @ViewBuilder var librarySections: some View {
         Section {
             ForEach(session.features.userConfig.photosSourceFolders, id: \.self) { folder in
@@ -212,7 +216,7 @@ public struct SettingsView: View {
                 } label: {
                     Label(
                         String(
-                            localized: "Import from Other Services…", bundle: .module,
+                            localized: "Import from other services…", bundle: .module,
                             comment: "Settings row that opens the import of Google Photos, iCloud, Facebook and Instagram exports."),
                         systemImage: "square.and.arrow.down.on.square")
                 }
@@ -226,12 +230,15 @@ public struct SettingsView: View {
         TimelineDisplaySection()
         // Colour from photos, moving covers (SPEC §16.8).
         LookSettingsSection()
-        // Sharing and family (SPEC §16.7).
-        PartnerSharingSection()
-        FamilyLibrarySettingsSection()
         LockScreenAlbumSettingsSection()
         // Settings › Show Tips (SPEC §22.2).
         TipsSettingsSection()
+    }
+
+    /// Whose photos come into the library, and the folder a family shares (SPEC §16.7).
+    @ViewBuilder var sharingSections: some View {
+        PartnerSharingSection()
+        FamilyLibrarySettingsSection()
     }
 
     @ViewBuilder var notificationsSections: some View {
@@ -407,7 +414,7 @@ public struct SettingsView: View {
             LabeledContent {
                 Button(String(localized: "Log in again", bundle: .module)) { addingAccount = true }
             } label: {
-                Label(String(localized: "Signed out", bundle: .module), systemImage: "person.crop.circle.badge.exclamationmark")
+                Label(String(localized: "Logged out", bundle: .module), systemImage: "person.crop.circle.badge.exclamationmark")
                 SignedOutView.reason(session)
             }
         }

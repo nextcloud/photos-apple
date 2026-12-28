@@ -27,6 +27,8 @@ public final class PreviewCompactor: Sendable {
         var queued: Set<URL> = []
         var running = false
         var scanned = false
+        /// The scan task is still listing the cache; `running` is not set yet while it looks.
+        var scanning = false
         var totals = Totals()
     }
 
@@ -139,13 +141,16 @@ public final class PreviewCompactor: Sendable {
     }
 
     func enqueue(_ urls: [URL]) {
-        let start = state.withLock { state -> Bool in
-            for url in urls where state.queued.insert(url).inserted { state.pending.append(url) }
-            guard !state.running, !state.pending.isEmpty else { return false }
-            state.running = true
-            return true
-        }
+        let start = state.withLock { state in Self.add(urls, to: &state) }
         if start { Task.detached(priority: .background) { [self] in await drain() } }
+    }
+
+    /// Adds the URLs to the queue and says whether a drain has to be started for them.
+    private static func add(_ urls: [URL], to state: inout State) -> Bool {
+        for url in urls where state.queued.insert(url).inserted { state.pending.append(url) }
+        guard !state.running, !state.pending.isEmpty else { return false }
+        state.running = true
+        return true
     }
 
     /// Looks through the cache once (the first launch with this version): earlier lossless previews are queued.
@@ -156,14 +161,21 @@ public final class PreviewCompactor: Sendable {
         let go = state.withLock { state -> Bool in
             guard !state.scanned else { return false }
             state.scanned = true
+            guard !defaults.bool(forKey: key) else { return false }
+            state.scanning = true
             return true
         }
-        guard go, !defaults.bool(forKey: key) else { return }
+        guard go else { return }
         Task.detached(priority: .background) { [self] in
             let found = Self.losslessFiles(in: directory)
             Self.defaults(suiteName).set(true, forKey: key)
             if !found.isEmpty { logger.info("previews: \(found.count) lossless files to convert to HEIC") }
-            enqueue(found)
+            // Clearing `scanning` and queueing happen in one step, so waiting for idle never sees a gap.
+            let start = state.withLock { state -> Bool in
+                state.scanning = false
+                return Self.add(found, to: &state)
+            }
+            if start { await drain() }
         }
     }
 
@@ -211,8 +223,8 @@ public final class PreviewCompactor: Sendable {
         }
     }
 
-    /// Waits until the queue is empty (tests).
+    /// Waits until the scan and the queue are done (tests).
     func waitUntilIdle() async {
-        while state.withLock({ $0.running || !$0.pending.isEmpty }) { try? await Task.sleep(for: .milliseconds(20)) }
+        while state.withLock({ $0.scanning || $0.running || !$0.pending.isEmpty }) { try? await Task.sleep(for: .milliseconds(20)) }
     }
 }

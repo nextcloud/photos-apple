@@ -27,6 +27,8 @@ public final class PreviewCache: @unchecked Sendable {
     /// The Library's pre-rendered tiles (SPEC §22.4.1), in `tiles/` of the cache directory: removed with the cache, not
     /// part of its trim (the builder keeps them within their own budget, which the trim leaves free).
     public let tiles: TileCache
+    /// What the on-device indexers still have to look at.
+    public let work = PreviewWork()
     /// Decoded previews (`MemoryImageCache`: LRU within a byte budget, gives back by `MemoryPressurePolicy`).
     let memory: MemoryImageCache
     private let fileManager = FileManager.default
@@ -179,7 +181,7 @@ public final class PreviewCache: @unchecked Sendable {
         let key = Self.key(fileId: fileId, etag: etag, bucket: bucket)
         let url = fileURL(key: key)
         try? fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: url, options: .atomic)
+        if (try? data.write(to: url, options: .atomic)) != nil { work.note(fileId, bucket: bucket) }
         // A PNG preview of 1024 px or more becomes HEIC a few seconds later, not on the way to the screen.
         compactor.didStore(url, data: data, bucket: bucket)
         let limit = Self.decodeLimit(maxPixelSize, bucket: bucket)

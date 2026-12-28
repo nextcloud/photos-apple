@@ -79,21 +79,28 @@ enum CollectionsOverview {
         /// card shows its gradient and heart).
         var favoritesCover: FileID?
         private var loadedKey: CollectionsOverview.LoadKey?
+        /// The library the memories and the map were made of (`SessionModel.libraryRevision`).
+        private var loadedRevision: Int?
 
         func load(session: SessionModel, people withPeople: Bool) async {
             let key = CollectionsOverview.LoadKey(session.syncStatus, account: session.account.id.rawValue)
             guard key != loadedKey, let services = session.services else { return }
-            // Each part on its own: the memories need a pass over the index, people the server.
-            async let memories: [Memory]? = MemoriesStrip.load(services)
-            async let map: MapSummary? = Self.mapSummary(services.library)
+            // Once per sync, when it has ended, not also when it starts.
+            guard loadedKey == nil || !session.syncStatus.isWorking else { return }
+            let revision = session.libraryRevision
+            let isUnchanged = loadedRevision == revision && loadedKey?.day == key.day && loadedKey?.account == key.account
+            // Each part on its own: the memories need a pass over the index (not again for the same photos), people the server.
+            async let memories: [Memory]? = isUnchanged ? nil : MemoriesStrip.load(services)
+            async let map: MapSummary? = isUnchanged ? nil : Self.mapSummary(services.library)
             let people: [Person]? = withPeople ? await Self.people(session: session) : []
             let loadedMemories = await memories
             let loadedMap = await map
             guard !Task.isCancelled else { return }
             if let loadedMemories { self.memories = loadedMemories }
             self.people = people ?? self.people ?? []
-            self.map = loadedMap
+            if !isUnchanged { self.map = loadedMap }
             mapLoaded = true
+            loadedRevision = revision
             loadedKey = key
         }
 
@@ -143,7 +150,9 @@ enum CollectionsOverview {
         static func people(session: SessionModel) async -> [Person]? {
             guard let directory = session.peopleDirectory else { return nil }
             guard let all = try? await directory.people() else { return nil }
-            return CollectionsOverview.shelfPeople(all)
+            // As the People screen: the ones hidden on this device stay out.
+            let hidden = session.hiddenPeopleFile.map { HiddenPeople.load(from: $0).names } ?? []
+            return CollectionsOverview.shelfPeople(all.filter { !hidden.contains($0.name) })
         }
 
         static func mapSummary(_ library: LibraryStore) async -> MapSummary? {
@@ -170,11 +179,13 @@ enum CollectionsOverview {
         @Environment(SessionModel.self) private var session
         @Environment(\.routeTransitionNamespace) private var transitions
         @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-        /// A memory zooms out of its card (SPEC §17.4).
-        @Namespace private var zoom
+        /// "Show memories" (Settings, a memory card's menu).
+        @AppStorage(TimelineDisplay.showsMemoriesKey) private var showsMemories = true
+        /// The stories play only while they are seen: not scrolled away, not on another tab.
+        @State private var memoriesOnScreen = true
+        @State private var tabIsShown = true
 
         static let albumSide: CGFloat = 150
-        static let memorySize = CGSize(width: 210, height: 150)
         static let personSide: CGFloat = 84
 
         var title: String {
@@ -250,13 +261,13 @@ enum CollectionsOverview {
             }
         }
 
-        var sharedRow: some View {
-            Group {
-                if !model.shared.isEmpty {
-                    row {
-                        ForEach(Array(model.shared.prefix(CollectionsOverview.shelfLimit))) { (album: Album) in albumLink(album) }
-                    }
+        @ViewBuilder var sharedRow: some View {
+            if !model.shared.isEmpty {
+                row {
+                    ForEach(Array(model.shared.prefix(CollectionsOverview.shelfLimit))) { (album: Album) in albumLink(album) }
                 }
+            } else if showsAlbums && model.albumsLoaded {
+                emptyNote(Text("No shared albums", bundle: .module))
             }
         }
 
@@ -273,27 +284,22 @@ enum CollectionsOverview {
         @ViewBuilder var memoriesRow: some View {
             if let memories = model.memories, memories.isEmpty {
                 emptyNote(Text("Memories appear here as your library grows.", bundle: .module, comment: "Collections: no memories yet."))
+            } else if !showsMemories {
+                // Hidden by the user (a card's menu, Settings): the title still opens them all.
+                EmptyView()
+            } else if let memories = model.memories {
+                MemoriesStrip(memories: memories)
+                    .environment(\.memoryStoriesOnScreen, memoriesOnScreen && tabIsShown)
+                    .onScrollVisibilityChange(threshold: 0.3) { visible in memoriesOnScreen = visible }
+                    .onAppear { tabIsShown = true }
+                    .onDisappear { tabIsShown = false }
             } else {
-                row {
-                    if let memories = model.memories {
-                        ForEach(Array(memories.prefix(CollectionsOverview.shelfLimit))) { (memory: Memory) in
-                            NavigationLink {
-                                MemoryScreen(memory: memory).cardTransitionDestination(id: memory.id, in: zoom)
-                            } label: {
-                                // At accessibility text sizes the titles go below the picture (`MemoryCard`).
-                                MemoryCard(memory: memory, compact: true, pictureHeight: Self.memorySize.height)
-                                    .frame(
-                                        width: Self.memorySize.width,
-                                        height: dynamicTypeSize.isAccessibilitySize ? nil : Self.memorySize.height
-                                    )
-                                    .cardTransitionSource(id: memory.id, in: zoom, cornerRadius: 12)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    } else {
-                        placeholders(count: 2, size: Self.memorySize)
-                    }
-                }
+                // The stories' shape, so that the shelves below do not move when they come.
+                RoundedRectangle(cornerRadius: 16).fill(.quaternary)
+                    .frame(height: MemoryStory.height(compact: true))
+                    .padding(.horizontal)
+                    .padding(.vertical, MemoriesStrip.verticalPadding)
+                    .accessibilityHidden(true)
             }
         }
 
@@ -314,6 +320,11 @@ enum CollectionsOverview {
                 }
             } else if model.people == nil {
                 row { placeholders(count: 4, size: CGSize(width: Self.personSide, height: Self.personSide), circular: true) }
+            } else if session.peopleDirectory?.isOnDevice == true {
+                emptyNote(
+                    Text(
+                        "People appear here as this device looks at your photos.", bundle: .module,
+                        comment: "People on this device: empty state while faces are still being looked for."))
             }
         }
 
@@ -353,14 +364,14 @@ enum CollectionsOverview {
     }
 
     /// Favorites as the first card of the Albums shelf, the size of an album's cover: the newest favourite as its cover
-    /// and a small heart before the title, as in Apple's Photos; the gradient with a large heart while there are none.
+    /// with a small heart badge and the title below, as in Apple's Photos; the gradient with a large heart while there
+    /// are none.
     struct FavoritesCard: View {
         /// The newest favourite photo; nil when there are no favourites.
         let cover: FileID?
-        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
         var body: some View {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 // The gradient stays behind the cover, as on album cards: a cover still loading (or without a preview)
                 // is not blank.
                 ZStack {
@@ -372,45 +383,29 @@ enum CollectionsOverview {
                             .font(.system(size: 44, weight: .semibold))
                             .foregroundStyle(.white)
                             .shadow(radius: 6)
+                            .accessibilityHidden(true)
                     }
                 }
                 .aspectRatio(1, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: Design.coverCornerRadius))
-                .overlay(alignment: .bottom) {
-                    if !dynamicTypeSize.isAccessibilitySize {
-                        CaptionPlate(cornerRadius: Design.coverCornerRadius - 3) { title.font(Typography.cardTitle).lineLimit(1) }
-                            .padding(6)
-                    }
-                }
                 .overlay(alignment: .topLeading) {
-                    if cover != nil && dynamicTypeSize.isAccessibilitySize {
+                    // The heart marks the card as Favorites over a photo, as album cards carry their badges there.
+                    if cover != nil {
                         Image(systemName: "heart.fill")
                             .font(.caption)
-                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                             .frame(width: 26, height: 26)
                             .modifier(GlassCircle())
                             .padding(6)
                             .accessibilityHidden(true)
                     }
                 }
-                if dynamicTypeSize.isAccessibilitySize {
-                    // Large text does not fit on the cover: below it, wrapped instead of cut off, as album cards do; the
-                    // heart then stays on the cover, so that the word keeps the card's whole width.
-                    Text(AppDestination.favorites.title).cardTitleStyle()
-                }
+                Text(AppDestination.favorites.title)
+                    .cardTitleStyle()
+                    .foregroundStyle(.primary)
+                    .padding(.top, 2)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(AppDestination.favorites.title))
-        }
-
-        /// "♥ Favorites": the heart stays with the title when a photo is the cover.
-        var title: some View {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                if cover != nil {
-                    Image(systemName: "heart.fill").imageScale(.small).accessibilityHidden(true)
-                }
-                Text(AppDestination.favorites.title)
-            }
         }
     }
 

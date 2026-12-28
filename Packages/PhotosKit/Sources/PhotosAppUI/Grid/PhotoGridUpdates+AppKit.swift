@@ -14,7 +14,10 @@
     extension PhotoGridScrollView {
         // MARK: Updates
 
-        func update(_ update: GridFeed.Update, zoomStep: Int, selection: Set<FileID>, showsHeaders: Bool, squareTiles: Bool) {
+        func update(
+            _ update: GridFeed.Update, zoomStep: Int, selection: Set<FileID>, showsHeaders: Bool, squareTiles: Bool, opensAtNewest: Bool
+        ) {
+            self.opensAtNewest = opensAtNewest
             let plan = core.begin(update, zoomStep: zoomStep, showsHeaders: showsHeaders, squareTiles: squareTiles)
             if plan.relayouts {
                 let pinched = plan.layoutChanged ? pinchAnchor : nil
@@ -77,6 +80,7 @@
                 _ = collectionView.numberOfSections
                 peek?.end()
                 let wasAtBottom = isAtBottom
+                let offset = contentView.bounds.minY
                 core.show(model, relayout: true)
                 NSAnimationContext.runAnimationGroup(
                     { context in
@@ -92,7 +96,9 @@
                     completionHandler: { [weak self] in
                         // AppKit calls this on the main thread; its type does not say so.
                         MainActor.assumeIsolated {
-                            if wasAtBottom { self?.scrollToBottom() }
+                            // Not when the user has scrolled up since.
+                            guard let self, wasAtBottom, self.contentView.bounds.minY >= min(offset, self.bottomOffset) - 1 else { return }
+                            self.scrollToBottom()
                         }
                     })
                 if !items.headerChanges.isEmpty { reconfigureVisibleHeaders() }

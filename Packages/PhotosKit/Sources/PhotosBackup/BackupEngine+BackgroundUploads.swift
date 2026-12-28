@@ -91,7 +91,6 @@ extension BackupEngine {
         let result = await finish(job, event: event)
         finishing -= 1
         settle(job.resource, result)
-        try? refreshCounts()
         publishProgress()
         wakeWaiters()
     }

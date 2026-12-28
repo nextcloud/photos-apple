@@ -101,7 +101,7 @@ struct SignedOutView: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label(String(localized: "Signed out", bundle: .module), systemImage: "person.crop.circle.badge.exclamationmark")
+            Label(String(localized: "Logged out", bundle: .module), systemImage: "person.crop.circle.badge.exclamationmark")
         } description: {
             Self.reason(session)
         } actions: {

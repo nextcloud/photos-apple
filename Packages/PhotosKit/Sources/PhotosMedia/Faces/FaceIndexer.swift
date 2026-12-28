@@ -41,21 +41,26 @@ public struct FaceIndexer: Sendable {
     public func run(batchSize: Int = 24, pause: Duration = .zero, shouldContinue: @escaping @Sendable () -> Bool = { true }) async throws
         -> Int
     {
-        var cursor: FileID?
+        var walk = PreviewWalk<DeviceFaceStore.Candidate>(.faces, cache: cache, fileId: \.fileId) { try store.candidates(among: $0) }
+        defer { walk.finish() }
         var scanned = 0
         var failures = 0
         var mean = try store.mean()
         let started = ContinuousClock.now
         while shouldContinue(), !Task.isCancelled, failures < 3 {
-            let batch = try store.candidates(limit: batchSize, before: cursor)
-            guard let last = batch.last else { break }
-            cursor = last.fileId
+            let batch = try walk.next(batchSize)
+            guard !batch.isEmpty else { break }
             var did = 0
             for candidate in batch {
                 guard shouldContinue(), !Task.isCancelled, failures < 3 else { break }
                 do {
-                    guard let faces = try await faces(in: candidate) else { continue }
+                    guard let faces = try await faces(in: candidate) else {
+                        // No preview, or one that shows a face: then it waits for the larger one.
+                        walk.park(candidate)
+                        continue
+                    }
                     try store.save(candidate, faces: faces)
+                    walk.done(candidate)
                     for face in faces { if let print = face.print { mean.add(print) } }
                     did += 1
                 } catch is FaceAnalysis.SimulatorUnsupported {
@@ -121,6 +126,8 @@ public actor DevicePeopleEngine {
     public func group(scanFinished: Bool, shouldContinue: @Sendable () -> Bool = { true }) async throws -> Int {
         let mean = try store.mean()
         guard mean.count >= Self.bootstrapFaces || (scanFinished && mean.count >= 2) else { return 0 }
+        // Every run ends here, most without a new face: the people are not read for nothing.
+        guard try !store.ungrouped(limit: 1).isEmpty else { return 0 }
         var clusterer = FaceClusterer(clusters: try store.clusters(), mean: mean.mean)
         var grouped = 0
         var touched = Set<Int64>()

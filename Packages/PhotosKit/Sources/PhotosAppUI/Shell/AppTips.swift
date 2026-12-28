@@ -19,7 +19,6 @@ public enum AppTips {
     // Facts the rules read, kept current by the Library (`LibraryTips`) and the switch.
     @Parameter static var showsTips: Bool = true
     @Parameter static var notificationsUndetermined: Bool = false
-    @Parameter static var backupOffered: Bool = false
     @Parameter static var menuBarShown: Bool = true
     @Parameter static var advancedFeaturesOn: Bool = true
     @Parameter static var libraryCount: Int = 0
@@ -76,7 +75,8 @@ public enum TipPlan {
     /// At most one new tip a day.
     static let frequency: Tips.ConfigurationOption.DisplayFrequency = .daily
 
-    /// The order in the Library: the first that is due is shown.
+    /// The order in the Library: the first that is due is shown. Backup is not a TipKit tip: it has its own notice, which
+    /// goes before all of them (`BackupReminderNotice`).
     public static let order: [Kind] = [.backup, .notifications, .menuBar, .importLibrary, .cleanUp, .advancedFeatures]
 
     /// The launch from which a tip may come (1 is the first launch: none comes then).
@@ -113,34 +113,6 @@ public enum TipPlan {
 }
 
 // MARK: - The tips
-
-struct BackupTip: Tip {
-    var id: String { "tip-backup" }
-    var title: Text {
-        #if os(macOS)
-            Text("Back up this Mac's photos", bundle: .module, comment: "Tip title (Mac): backup of the Photos library.")
-        #else
-            Text("Back up this device's photos", bundle: .module, comment: "Tip title: backup was not turned on in the first run.")
-        #endif
-    }
-    var message: Text? {
-        Text(
-            "New photos and videos go to your Nextcloud by themselves; those already there are not uploaded again.", bundle: .module,
-            comment: "Tip message: what backup does.")
-    }
-    var image: Image? { Image(systemName: "icloud.and.arrow.up") }
-    var actions: [Action] {
-        [Action(id: "open", title: String(localized: "Set Up Backup", bundle: .module, comment: "Tip button: opens the backup set-up."))]
-    }
-    var rules: [Rule] {
-        let launches = TipPlan.fromLaunch(.backup)
-        return [
-            #Rule(AppTips.$showsTips) { $0 },
-            #Rule(AppTips.$backupOffered) { $0 },
-            #Rule(AppTips.$launches) { $0 >= launches },
-        ]
-    }
-}
 
 struct NotificationsTip: Tip {
     var id: String { "tip-notifications" }
@@ -286,13 +258,13 @@ struct LibraryTips: View {
     /// The tips this platform has, in the order of `TipPlan.order`.
     static func makeGroup() -> TipGroup {
         let platform = TipPlan.platform
-        let tips: [any Tip] = TipPlan.order.filter { TipPlan.isOffered($0, on: platform) }.map(tip)
+        let tips: [any Tip] = TipPlan.order.filter { TipPlan.isOffered($0, on: platform) }.compactMap(tip)
         return TipGroup(.firstAvailable) { tips }
     }
 
-    static func tip(_ kind: TipPlan.Kind) -> any Tip {
+    static func tip(_ kind: TipPlan.Kind) -> (any Tip)? {
         switch kind {
-        case .backup: BackupTip()
+        case .backup: nil
         case .notifications: NotificationsTip()
         case .menuBar: MenuBarTip()
         case .importLibrary: ImportLibraryTip()
@@ -305,13 +277,10 @@ struct LibraryTips: View {
         TipView(group.currentTip) { action in perform(action) }
             .padding(.horizontal, 12)
             .padding(.top, 8)
-            .task(id: session.account.id) { await updateFacts() }
     }
 
-    /// The facts the rules read, from this device and account.
-    func updateFacts() async {
-        let backup = session.backup
-        AppTips.backupOffered = backup.isAvailable && !backup.settings.isEnabled && backup.settings.filesAppMode != .keepFiles
+    /// The facts the rules read, from this device and account (read by the Library, whether or not a tip is due).
+    static func updateFacts(_ session: SessionModel) async {
         AppTips.menuBarShown = UserDefaults.standard.bool(forKey: MenuBarExtraSettings.isShownKey)
         AppTips.advancedFeaturesOn = AdvancedFeatures.isOn()
         AppTips.libraryCount = (try? session.services?.library.count()) ?? 0
@@ -322,8 +291,6 @@ struct LibraryTips: View {
     func perform(_ action: Tips.Action) {
         let current = group.currentTip
         switch current {
-        case is BackupTip:
-            BackupSummaryNavigation.openBackup(app: app, openSettings: settingsOpener)
         case is NotificationsTip:
             Task {
                 if app.pushEnabled { _ = await PushNotifications.requestAuthorization() } else { await app.setPushEnabled(true) }
@@ -345,14 +312,6 @@ struct LibraryTips: View {
             break
         }
         current?.invalidate(reason: .actionPerformed)
-    }
-
-    var settingsOpener: (() -> Void)? {
-        #if os(macOS)
-            { openSettings() }
-        #else
-            nil
-        #endif
     }
 }
 

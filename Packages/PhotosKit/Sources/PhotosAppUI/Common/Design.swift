@@ -28,6 +28,8 @@ public enum Design {
     }
 
     public static let coverCornerRadius: CGFloat = 10
+    /// The columns of album cards. The captions below the covers take one or two lines: the covers line up at the top.
+    static let cardColumns = [GridItem(.adaptive(minimum: 160, maximum: 240), spacing: 16, alignment: .top)]
 
     /// The system's grouped background, adaptive in light and dark mode: behind forms and first-run steps.
     public static var groupedBackground: Color {
@@ -619,8 +621,8 @@ struct AlbumGradientView: View {
     }
 }
 
-/// A caption on a card's picture (title and count of an album): Liquid Glass, so it stays readable over any photo; a
-/// solid plate with Reduce Transparency or Increase Contrast, a material on Vision Pro (SPEC §17.4).
+/// A caption on a picture (the photo count on the small map of Collections): Liquid Glass, so it stays readable over
+/// any photo; a solid plate with Reduce Transparency or Increase Contrast, a material on Vision Pro (SPEC §17.4).
 struct CaptionPlate<Content: View>: View {
     var cornerRadius: CGFloat = 12
     @ViewBuilder var content: () -> Content
@@ -650,11 +652,16 @@ struct CaptionPlate<Content: View>: View {
     }
 }
 
-/// A small round badge on a card's picture (shared, smart album): glass, or a solid circle with Reduce Transparency.
+/// A small round badge on a card's picture (shared, smart album): glass, or a solid circle with Reduce Transparency. Its
+/// circle has a fixed size, so its symbol stops growing before it would stick out.
 struct GlassCircle: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
+        badge(content.dynamicTypeSize(...DynamicTypeSize.xxLarge))
+    }
+
+    @ViewBuilder func badge(_ content: some View) -> some View {
         if reduceTransparency {
             content.background(.background, in: .circle)
         } else {
@@ -672,28 +679,29 @@ struct GlassCircle: ViewModifier {
 /// The app's text styles, defined once (SPEC §17.5). All of them are Dynamic Type styles, so they grow with the user's
 /// text size; the Mac has its own, smaller type scale and gets the sizes it uses in its own apps.
 ///
-/// - Big numbers (a year, a count that is the point of a card or a statistic) use rounded numerals.
+/// - Big numbers (a year, a count that is the point of a card or a statistic) use the system font (SF Pro) with tabular
+///   digits, as Apple's photo apps do.
 /// - Counts next to a title use tabular digits, so a changing number does not make the line wobble.
 /// - Titles on or under a cover (albums, memories) are a little smaller than a headline and may take two lines.
 /// - Date headers contrast a bold date with a light day line.
 public enum Typography {
     /// A year as the title of a card (Library years, Year in review).
-    public static var yearTitle: Font { .system(.largeTitle, design: .rounded, weight: .bold) }
+    public static var yearTitle: Font { .system(.largeTitle, weight: .bold) }
 
-    /// A figure that is the point of its card (Insights, statistics, a year's photo count): rounded and tabular.
-    public static var figure: Font { .system(.title2, design: .rounded, weight: .semibold).monospacedDigit() }
+    /// A figure that is the point of its card (Insights, statistics, a year's photo count): tabular.
+    public static var figure: Font { .system(.title2, weight: .semibold).monospacedDigit() }
 
     /// The one big figure of a screen (countries visited, a smart album's count).
-    public static var heroFigure: Font { .system(.title, design: .rounded, weight: .bold).monospacedDigit() }
+    public static var heroFigure: Font { .system(.title, weight: .bold).monospacedDigit() }
 
     /// A year under a picture (a year's column, a then-and-now pair).
-    public static var yearLabel: Font { .system(.title2, design: .rounded, weight: .bold).monospacedDigit() }
+    public static var yearLabel: Font { .system(.title2, weight: .bold).monospacedDigit() }
 
-    /// A count beside or under a title ("1,234 photos"): rounded, tabular.
-    public static var count: Font { .system(.subheadline, design: .rounded).monospacedDigit() }
+    /// A count beside or under a title ("1,234 photos"): tabular.
+    public static var count: Font { .system(.subheadline).monospacedDigit() }
 
     /// A small count (rows of a list, chart annotations).
-    public static var smallCount: Font { .system(.caption, design: .rounded, weight: .medium).monospacedDigit() }
+    public static var smallCount: Font { .system(.caption, weight: .medium).monospacedDigit() }
 
     /// The title of an album or memory under its cover.
     public static var cardTitle: Font {
@@ -779,4 +787,7 @@ extension EnvironmentValues {
     /// Height of a control floating over the bottom of a screen (the Library's zoom picker): notices of the screen
     /// underneath stand above it.
     @Entry var floatingBottomInset: CGFloat = 0
+    /// Height of what a screen has in front of the end of its photo grid: a notice, the selection's actions. The grid goes
+    /// edge to edge (SPEC §17.2), and then only the system's bars reach UIKit as safe area, not SwiftUI's own insets.
+    @Entry var gridBottomClearance: CGFloat = 0
 }

@@ -60,22 +60,36 @@ final class StorySnapTourTests: XCTestCase {
         if let link = URL(string: "nextcloudphotos://library") { app.open(link) }
         pause(1)
         if library.exists { library.tap() }
+        // The first shelf of Collections has the stories.
+        app.openCollections()
         // A new login syncs the library first: the stories come after it.
-        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 3 * Self.wait), "No memory story appeared in the Library")
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 3 * Self.wait), "No memory story appeared in Collections")
         pause(2)
+    }
+
+    /// "All memories", the end of the strip: narrower than a card, so it rests at the trailing edge.
+    var isAtTheEnd: Bool {
+        let link = app.buttons["All memories"].firstMatch
+        return link.exists && link.frame.maxX <= app.windows.firstMatch.frame.width - 13
+    }
+
+    /// Every card's frame. The year in review's comes first where there is one (at the turn of the year).
+    var cardFrames: [CGRect] {
+        let review = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' in review'"))
+        return (review.allElementsBoundByIndex + cards.allElementsBoundByIndex).map(\.frame)
     }
 
     /// The leading edges of the cards on screen, in points from the window's leading edge.
     func cardEdges() -> [CGFloat] {
         let width = app.windows.firstMatch.frame.width
-        return cards.allElementsBoundByIndex.map(\.frame).filter { $0.maxX > 0 && $0.minX < width }.map(\.minX).sorted()
+        return cardFrames.filter { $0.maxX > 0 && $0.minX < width }.map(\.minX).sorted()
     }
 
-    /// A card rests at the strip's leading margin (12 pt) after a swipe has settled, as the first card does at the start.
+    /// A card rests at the strip's leading margin (16 pt) after a swipe has settled, as the first card does at the start.
     func assertSnapped(_ what: String, file: StaticString = #filePath, line: UInt = #line) {
         pause(1.5)
         let edges = cardEdges()
-        let snapped = edges.contains { $0 >= 9 && $0 <= 15 }
+        let snapped = edges.contains { $0 >= 13 && $0 <= 19 } || isAtTheEnd
         XCTAssertTrue(snapped, "\(what): no card at the leading edge, cards at \(edges)", file: file, line: line)
         XCTAssertEqual(app.state, .runningForeground, "\(what): the app stopped", file: file, line: line)
     }
@@ -83,9 +97,9 @@ final class StorySnapTourTests: XCTestCase {
     func testStoriesSnapAfterSwipes() {
         app.launch()
         waitForStories()
-        guard let first = cards.allElementsBoundByIndex.first else { return }
-        let strip = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let firstEdge = first.frame.minX
+        guard let first = cardFrames.first else { return XCTFail("No card") }
+        let strip = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: first.midX, dy: first.midY))
+        let firstEdge = first.minX
         shot("01-start")
         // A slow, short drag (under a third of a card) falls back; a fling goes on by one card.
         strip.press(forDuration: 0.05, thenDragTo: strip.withOffset(CGVector(dx: -60, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0)
@@ -107,13 +121,12 @@ final class StorySnapTourTests: XCTestCase {
             assertSnapped("swipe right \(round)")
         }
         shot("03-after-swipes")
-        // The grid under the strip scrolls as before, and the strip comes back unharmed.
-        let grid = app.collectionViews.firstMatch
-        grid.swipeUp(velocity: .fast)
-        grid.swipeDown(velocity: .fast)
-        grid.swipeDown(velocity: .fast)
+        // The shelves under the stories scroll as before, and the stories come back unharmed.
+        app.swipeUp(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
         pause(2)
-        XCTAssertEqual(app.state, .runningForeground, "The app stopped after scrolling the grid")
+        XCTAssertEqual(app.state, .runningForeground, "The app stopped after scrolling Collections")
         shot("04-back")
     }
 }

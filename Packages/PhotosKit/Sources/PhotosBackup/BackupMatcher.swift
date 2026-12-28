@@ -54,11 +54,14 @@ public struct RemoteCandidate: Hashable, Sendable {
     public var modifiedAt: Date
     public var width: Int?
     public var height: Int?
+    /// `nc:mount-type`: empty for the user's own storage, "shared", "group", "external"…
+    public var mountType: String
 
     public init(
         fileId: FileID, path: String, kind: MediaKind, size: Int64, capturedAt: Date?, modifiedAt: Date, width: Int? = nil,
-        height: Int? = nil
+        height: Int? = nil, mountType: String = ""
     ) {
+        self.mountType = mountType
         self.fileId = fileId
         self.path = path
         self.kind = kind
@@ -70,6 +73,21 @@ public struct RemoteCandidate: Hashable, Sendable {
     }
 
     public var name: String { (path as NSString).lastPathComponent }
+
+    /// In the user's own storage. A file in somebody's share, a group folder or an external storage is not the user's to
+    /// keep: it goes when the share ends or when somebody else deletes it.
+    public var isOwnStorage: Bool { mountType.isEmpty }
+
+    /// Whether this file can stand for a photo of the user (SPEC §7.18.4): it is in the user's own storage, or below the
+    /// backup folder when the user put that one into another storage.
+    ///
+    /// - Parameter foreignFolder: the backup folder when it is not in the user's own storage itself; nil otherwise. A
+    ///   share that was moved to below an own folder does not count.
+    func isUsersCopy(foreignFolder: String?) -> Bool {
+        if isOwnStorage { return true }
+        guard let foreignFolder else { return false }
+        return BackupFolder.normalized(path).hasPrefix(BackupFolder.normalized(foreignFolder) + "/")
+    }
 }
 
 /// Why a resource was considered already on the server (SPEC §7.18.3 `matchedBy`).

@@ -2190,43 +2190,40 @@ Pro, iPad Pro 13-inch) against 8089; shots and accessibility trees in `~/aloha-w
   committed).
 
 ## Frontend pass 2026-12-20 — Library picker and library scope (issues #46, #47)
-- ✅ **Compact view picker** (issue #46, `d73fc32`): iPhone, iPad and Vision Pro show the Library's zoom levels as a
+- ✅ **Compact view picker** (issue #46, #49): iPhone, iPad and Vision Pro show the Library's zoom levels as a
   compact capsule with short labels (Years · Months · Days · All) instead of the wide segmented control; the chosen
   level has a soft pill, VoiceOver and the UI tours keep "All Photos", and the capsule falls back to a solid surface
   with Reduce Transparency or Increase Contrast (`chromeGlass`). The Mac keeps its segmented toolbar picker. Unit-tested
-  short labels (`LibraryToolbarTests`); macOS, generic iOS and generic visionOS builds succeed. 🟡 Not viewed in a
-  simulator or on a device (none available in this session).
-- ✅ **"My Photos" / "All Photos" switch** (issue #47, `d73fc32`): while partner folders are in the timeline, the
-  Library's toolbar offers a scope menu; "My Photos" leaves partner photos out, "All Photos" shows them again. It
-  uses the account-scoped partner setting (`showInTimeline`) and the existing timeline folders, so switching needs no
-  fetch and the index is unchanged. Limitation: "All Photos" covers the folders added under Settings › Partner sharing
-  (the app does not index arbitrary received shares); shared albums stay in Shared. Unit-tested the scope mapping
-  (`LibraryToolbarTests`) and the hidden-partner query (`PartnerTimelineTests`). 🟡 UI not viewed.
+  short labels (`LibraryToolbarTests`); macOS, generic iOS and generic visionOS builds succeed. On the iPhone the
+  picker has since become part of the scrolled bar ("Native tab bar at the bottom" above).
+- ⬜ **"My Photos" / "All Photos" switch** (issue #47): not in the code. A first version was made on a local branch and
+  never reached the repository; it is being built in round 13. Until then "Hide partner photos" in the Library's filter
+  menu leaves the partner folders out.
 
 ## Frontend pass 2026-12-21 — iPhone Photos look (search, editor, album cards)
-No iOS simulator runtime, device or test server was available in this session, so nothing here was viewed on a screen;
-the checks are unit tests, the package-level UI suites, lint and the macOS, generic iOS and generic visionOS builds.
-- ✅ **Search tab start screen** (`ad455f5`, `273fb4d`): in place of the short hint (now only for a library with nothing to
+This work was missing from #49 and came back with round 13, which reviewed it and looked at it in the iPhone and iPad
+simulators (see "Round 13 — looks"). The checks named here are those of the first session.
+- ✅ **Search tab start screen** (round 13): in place of the short hint (now only for a library with nothing to
   suggest yet), the start screen offers recent searches as removable rows with Clear, the quick filters Favorites and
   Videos, people as circular face portraits, album covers, and wrapping chips for Places, Categories (on-device labels),
   Tags, Cameras and Lenses; one tap starts the search with that filter. Suggestion rows have a tinted icon tile, the
   name and their kind; a filter change ticks with the selection haptic. Unit-tested (`SearchLandingTests`: section order
-  and limits, label clean-up, people and album ordering, empty landing). 🟡 UI not viewed.
-- ✅ **Editor chrome and Filters** (`4cc8474`): the iPhone editor no longer shows a title cut to "E…" beside Cancel,
-  undo, redo, More and Done (`.toolbar(removing: .title)` on iOS; the Mac keeps its window title). The Filters tool
+  and limits, label clean-up, people and album ordering, empty landing).
+- ✅ **Editor chrome and Filters** (round 13): the iPhone editor no longer shows a title cut to "E…" beside Cancel,
+  undo, redo, More and Done (`.toolbar(removing: .title)` in the narrow layout; iPad and Mac keep it). The Filters tool
   shows thumbnails of the photo per filter with the name below, made off the main thread at 160 px when the tool opens;
-  the chosen filter has an accent ring. 🟡 UI not viewed.
-- ✅ **Album cards, typography, Collections** (`870c47c`, `36893e3`): album, smart album and Favorites cards put the
+  the chosen filter has an accent ring.
+- ✅ **Album cards, typography, Collections** (round 13): album, smart album and Favorites cards put the
   title and count (owner, place) below the cover as in Apple Photos; a depth cover keeps its title on the artwork and
   shows only the count; Favorites marks the cover with a heart badge. Shared `Typography` figures, years and counts and
   the bespoke big numbers (year in review, then and now, free up space, import summary) use SF Pro instead of rounded
-  numerals. Collections puts Utilities and Backup into one grouped card. 🟡 UI not viewed.
+  numerals. Collections puts Utilities and Backup into one grouped card.
 - Checks: `swift-format lint --strict` clean on changed files, `xcstrings-comments.py --check` clean,
   `swift build --build-tests`, `PhotosAppUITests` 344 tests / 62 suites passed (incl. 3 new `SearchLandingTests`),
   unsigned macOS, generic iOS and generic visionOS builds succeeded.
 
 ## Native pass 2026-12-21 — Apple Photos order, system surfaces, speed, video export
-- ✅ **Apple Photos order** (working tree, uncommitted): the grid shows oldest first with the newest photos at the bottom
+- ✅ **Apple Photos order** (#49): the grid shows oldest first with the newest photos at the bottom
   (`GridModel` reverses the newest-first query results once); it opens at the bottom, stays there while new photos arrive
   and keeps the top photo on zoom, resize and rotation (`GridCore`, `PhotoGridScrolling+UIKit/AppKit`,
   `PhotoGridUpdates+UIKit/AppKit`, `PhotoGridHeader+UIKit`). The skeleton puts placeholder tiles before the loaded items
@@ -2244,16 +2241,128 @@ the checks are unit tests, the package-level UI suites, lint and the macOS, gene
   appended with the polled `appendImmediately` (20 s bound) and finishing is bounded (30 s) in `VideoWriting` — a
   stalled encoder now fails the export instead of hanging it. Applies to memory films, then-and-now clips and Live
   Photo effects. The intermittently hanging film tests in `PhotosMediaTests` now pass reliably (3 focused runs).
-- ✅ **Crash and login fixes** (earlier in this branch, uncommitted): `LockedClosure` replaces closure-carrying locks in
+- ✅ **Crash and login fixes** (#49): `LockedClosure` replaces closure-carrying locks in
   the image pipeline and caches (Swift runtime crash with many image reads; regression test with 300,000 reads); the
   keychain falls back to and migrates from the debug file store and removes stale copies, so the debug login survives
   (`MissingLoginTests`, `KeychainFallbackTests`).
-- ✅ **Upstream**: PR #48 (GRDB 7.12.1) merged as `9d75c9c` and `origin/main` merged into `fix/audit-r13` (`a0f1961`);
-  issues #46 and #47 stay open upstream (implemented locally, nothing pushed).
+- ✅ **Upstream**: PR #48 (GRDB 7.12.1) merged as `9d75c9c`. Issue #46 is implemented in #49, #47 is being built in round 13.
 - Checks: full `swift test` with `PHOTOS_SKIP_PERFORMANCE=1`: 1,905 tests in 365 suites passed; focused film suites
   3 × 23 tests in 5 suites passed; `swift-format lint --strict` clean on all changed files;
   `xcstrings-comments.py --check` clean; generic iOS Simulator build and simulator launch in the report.
 - 🟡 Visual result in the simulator and the Mac app not yet checked in this pass (see the report).
+
+## Round 13 — crashes in the background (2026-12-28)
+
+- ✅ **Background tasks crashed the app on devices.** The launch handlers of all eight tasks (backup, photo recognition, similar
+  photos, descriptions, people, smart offline, and continuing a backup or an import) were written in main actor code but
+  registered with `using: nil`, so iOS called them on a background queue and Swift stopped the app. They run on the main queue
+  now. The simulator has no background tasks, so it never showed. Checked by calling the registered handlers with the
+  debugger: the old build crashes, the new one does not. 🟡 Not yet seen on a real device.
+- ✅ **Import from a camera**: the answers to a download and a delete arrive on a queue of ImageCaptureCore and had the same
+  fault. 🟡 Not tried with a real camera.
+- `CallbackThreadTests` reads the source for this mistake; the compiler does not report it.
+
+## Round 13 — security (2026-12-28)
+
+SPEC §8 has the rules these follow. Every point has a test unless it says otherwise.
+
+- ✅ **Lost commits** picked from the branch before the squash (face crop, idle caches, redirects), then reviewed:
+  `URLSession` drops the login on every redirect, also on the same host, and never asks about redirects of background
+  transfers. So same-server redirects now really work, other servers and https → http are refused, and a background
+  upload asks for the address first (`SessionDelegate.redirect`, `BackgroundRedirectGuard`; `RedirectSafetyTests` with
+  real local servers).
+- ✅ **notify_push** of an https account always uses `wss://` (`NotifyPushTests`).
+- ✅ **Shortcuts and Siri** respect app lock and Guest Mode and need an unlocked device (`IntentAccess`,
+  `IntentAccessTests`, which also reads the intents' source for a forgotten check).
+- ✅ **Windows without the lock**: Mac menu bar panel, loupe and shared film window, Vision Pro's memory room, spatial
+  viewer and panorama space (`PrivacyGateTests` for the panel's decision). 🟡 The immersive spaces were only built, and the
+  menu bar panel was not opened for real (its visibility check was tried in a panel of a test program).
+- ✅ **File names from the server** are one path component (`SafeFileNameTests`). Rows indexed earlier keep their name
+  until the photo is listed again. Exported photos with the same name no longer overwrite each other.
+- ✅ **Leftovers**: temporary photos go with their account and at launch, the Mac's desktop pictures and what waits for
+  the watch go with the account (`TemporaryFilesTests`, `AmbientTests`, `AccountsFileTests`). 🟡 Watch: only built.
+- ✅ **ZIP parts** with made-up sizes and offsets are refused instead of a trap or a full disk (`ZipSafetyTests`).
+- ✅ **Recently deleted** locks again when the app is no longer in front, as the Archive does (`PrivacyGateTests`).
+- ✅ **Accounts file** that cannot be read is waited for, never overwritten, and the backup options and trusted
+  certificates stay (`AccountsFileTests`). 🟡 The first start after a restart of a locked iPhone was not tried on a device.
+- Checks: full macOS unit suite without the performance tests (1,924 tests) passed.
+
+## Round 13 — backup (2026-12-28)
+- ✅ **One broken file does not stop the backup** (SPEC §7.18.3): a 5xx is recorded with back-off and the pass goes on;
+  it ends for the connection, maintenance, 429, a full account, or 5 different files in a row. Files that ended a pass go
+  last. The same in the background-upload extension (`BackupServerErrorTests`, `UploadJobsTests`).
+- ✅ **Only the user's own storage counts** (§7.18.4): copies in shares, team folders and external storages are no
+  backup; entries matched there earlier are checked again. New ledger columns `byteSize` and `mountType`, migration
+  `v_r13_backup_ledger`.
+- ✅ **Free up** (§22.1): every picture, video and sound must be on the server, in the user's own storage, and a burst
+  completely; only the recipe of an edit may go.
+- ✅ **Card import** (§15.2): a file that was on the server before leaves the card only when its checksum matches.
+- ✅ **Bursts** (§7.18.2): photos of bursts that are not backed up are counted and named, instead of "all backed up".
+- ✅ **Speed**: counts are kept while a pass runs, server files are found by index, the Library's device layer is built
+  every 5 s at most during a pass and not in the background (§21.1.1).
+- ✅ **Screens** (§7.18.7): list of failed uploads with reason and retry, calmer account badge, a question before backup
+  is turned off, "Backup is off" in the account menu, `BackupReminderNotice` for the Library.
+- 🟡 Not checked on a device: bursts and unusual PhotoKit resources, the upload extension, the new screens with a real
+  photo library.
+
+## Round 13 — looks (2026-12-28)
+- ✅ **The lost frontend work is back** (search start screen, filter thumbnails, captions below album covers, system
+  numerals, grouped utilities; made on 2026-12-21, missing from #49) and reviewed. Fixed in the review: people hidden on
+  this device were offered on the search start screen and shown on the People shelf of Collections; places were the first
+  twelve of the alphabet instead of the most photographed; albums were read on the main thread; the hint of an empty
+  library flashed before the vocabulary was there; cards lost their button trait for VoiceOver; the quick filters did not
+  wrap and the badges on covers outgrew their circle at the accessibility text sizes; the iPad's editor lost its title
+  though it has room; a tap on an album nobody had opened on this device found nothing (its photos are now read first,
+  for the album chip of a typed search too); album covers next to a longer caption hung lower; the album cards ignored
+  which albums were used last; the empty People and Shared shelves of Collections said nothing useful;
+  the question before logging out pointed at the top of the sheet on the iPad.
+- ✅ **Documents match the code**: the engineering report, this file and SPEC SH-8 no longer name commits that do not exist
+  or call issue #47 done.
+- ✅ **One wording** ([GLOSSARY.md](GLOSSARY.md)): log in / log out ("Log out of *name*?" instead of "Remove this
+  account?"), Recently deleted, Smart albums, Family library. UI tours follow the new texts.
+- ✅ **Settings › Sharing & family** (Mac: the tab Sharing): partner sharing and the family library left Settings › Library.
+- ✅ **Video exports survive a pause** (`VideoWriting`, `RunningTime`): the time limits count only while the app runs. The
+  system may still stop the encoder of a suspended app itself; the export then ends with the system's error.
+- Tour: `UITests/StartScreensTourTests` (iPhone and iPad, standard and accessibility text size).
+
+## Round 13 — store (2026-12-28)
+- ✅ **Queued edits survive a lost login** (SPEC §5.4.5): 401 and refused certificates pause the outbox instead of failing
+  its operations; a finished operation is not sent again when it cannot be removed. A sync reads the queue in the
+  transaction that writes, so it no longer overwrites newer local changes. Changing the timeline folders keeps the
+  account's settings (partner sharing, family library, Lock Screen album, upload folders).
+- ✅ **Database problems are their own state** (SPEC §5.4.2): full disk, unreachable, damaged; a damaged file is kept aside
+  and what only the device knew is carried over (`DatabaseRecovery`). iPhone, iPad, Mac, Vision Pro, TV.
+- ✅ **Duplicates** (SPEC §7.15): identical only with equal checksums, otherwise equal base names and "probably".
+- ✅ **Suspension** (SPEC §5.4.2): GRDB lets go of its locks before iOS suspends the app (`DatabaseSuspension`).
+- ✅ **Performance** (100 000 items, debug build, Mac under load both times; lines the change does not touch were about
+  20–25 % faster in the second run): one favourite until the timeline is delivered 313.7 → 12.3 ms; aesthetics scores of
+  50 000 photos 107.8 → 22.6 ms; a look for photos to compare with nothing cached 62 s → under 1 ms; `LibrarySummary`
+  176.6 → 168.2 ms (no real change), but only built when a zoom level opens; memories, moments and the map card only
+  after the library changed.
+- ✅ **One photo the server fails on** (5xx) holds back only its own changes; three different ones in a row pause the queue.
+- 🟡 Left: `GridFeed`/`GridModel` still build their sections from all rows after a patch; extensions that open the database do not post GRDB's suspend notification.
+- 🟡 Not checked on a device: that the 0xdead10cc terminations are gone.
+
+## Round 13 — grid (2026-12-28)
+- ✅ **One bottom bar, readable** (iPhone, SPEC §17.5): `LibraryBottomBar` decides which of the two bars is wanted and
+  `LibraryBarHandover` lets one leave before the other comes; the native tab bar during the first sync and for a library
+  shorter than the screen. Labels in the text colour on lightly tinted glass, a plain capsule with Reduce Transparency
+  or Increase Contrast, growing with the text size. The leading circle is Collections (Library inside Favorites); the
+  toolbar's Collections button is gone; a Days segment while the days are shown. Captions on year and month cards stand
+  on `CaptionScrim` like the memory cards.
+- ✅ **Newest photos in one tap** (SPEC §15.5): Library again, All again, Go › Newest Photos ⌥⌘↓ on Mac and iPad.
+- ✅ **Where grids open** (SPEC §17.2): only newest-last timelines open at the bottom; albums, Similar Photos and smart
+  albums at the top, the smart album's Sort is respected. A sync that adds photos above keeps the place and waits for
+  the finger (`GridBottomPin`, `GridMotion`). Turning an iPhone or iPad keeps the place too: the anchor is worked out
+  before the width changes (`GridCore.anchorBeforeResizing`).
+- ✅ **Memories** are the first shelf of Collections (iPhone) and stay above the grid on the Mac; the header above the
+  oldest photo is gone, tips are a compact notice under the newest photos (`LibraryNotices`).
+- ✅ **Slideshow and culling** without a selection start at the newest photo and go back in time.
+- ✅ **Viewer:** the pages are computed once per change of the library (`ViewerPagesCache`), the drag pose lives in its
+  own views, so a drag frame no longer maps the whole library.
+- ✅ **Context menu:** the everyday actions, the rare ones under More.
+- ✅ **One thing at a time:** "Backup is off" (`BackupReminderNotice`) took the place of the backup tip; while it shows, no
+  other tip does.
 
 ## Prerequisites from SPEC §14 still open
 App Group / keychain group provisioning and the Push Notifications capability (table in the README), Apple's notification

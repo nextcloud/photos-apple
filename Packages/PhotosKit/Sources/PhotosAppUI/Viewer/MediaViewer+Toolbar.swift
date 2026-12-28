@@ -12,7 +12,7 @@ extension MediaViewer {
         /// The floating glass controls (SPEC §17.1); a tap on the photo hides and shows them.
         var stageControls: some View {
             ViewerStageControls(
-                item: currentItem, isVisible: !chromeHidden, dismissProgress: dismissPose.progress,
+                item: currentItem, isVisible: !chromeHidden, drag: dismissDrag,
                 close: { dismiss() },
                 toggleFavorite: { item in toggleFavorite(item) },
                 toggleInfo: { toggleInfo() },
@@ -237,13 +237,14 @@ extension MediaViewer {
     /// A slideshow of the viewer's photos, from the one shown on (SPEC VW-5).
     func playSlideshow() {
         let title: String = String(localized: "Slideshow", bundle: .module)
-        slideshow = SlideshowRequest(title: title, ids: shownIds.map { fileId(ofPage: $0) }, startId: currentFileId)
+        slideshow = SlideshowRequest(title: title, ids: pages.files, startId: currentFileId)
     }
 
     /// After the slideshow the viewer shows the photo it ended on.
     func showAfterSlideshow(_ last: FileID) {
-        let page: FileID = shownIds.contains(last) ? last : (ViewerStacks.tile(of: last, in: stacks) ?? last)
-        guard shownIds.contains(page), page != current else { return }
+        let pages: ViewerPages = pages
+        let page: FileID = pages.index(of: last) != nil ? last : (ViewerStacks.tile(of: last, in: stacks) ?? last)
+        guard pages.index(of: page) != nil, page != current else { return }
         current = page
         realignments += 1
     }

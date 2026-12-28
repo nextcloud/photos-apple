@@ -47,7 +47,8 @@ import Testing
         for asset in assets {
             for resource in asset.required {
                 files["/Photos/\(asset.localIdentifier).\(resource.kind.rawValue)"] = ServerFileInfo(
-                    fileId: nil, size: resource.byteSize ?? 0, checksums: checksums[asset.localIdentifier] ?? [:])
+                    fileId: nil, size: resource.byteSize ?? 0, checksums: checksums[asset.localIdentifier] ?? [:],
+                    isOwnStorage: true)
             }
         }
         return FakeListing(["/Photos": files])
@@ -214,7 +215,7 @@ import Testing
     @Test func aFileReplacedOnTheServerIsNotTheOneThatWasBackedUp() async throws {
         let asset = local("a")
         let entries = ["a": [entry("a", fileId: 7)]]
-        let replaced = FakeListing(["/Photos": ["/Photos/a.photo": ServerFileInfo(fileId: 8, size: 100)]])
+        let replaced = FakeListing(["/Photos": ["/Photos/a.photo": ServerFileInfo(fileId: 8, size: 100, isOwnStorage: true)]])
         let plan = try await DeviceCleanup.plan(
             [asset], ledger: entries, options: FreeUpOptions(keepRecent: .none), listing: replaced, now: now)
         #expect(plan.candidates.isEmpty)
@@ -226,9 +227,9 @@ import Testing
     @Test func theServersChecksumsAreRead() {
         let parsed = ServerFileInfo.parseChecksums(["SHA1:AbC123 MD5:ff00 ADLER32:0a0b", "sha256:00ff", "SHA3:12", "MD5:", "SHA1:zz"])
         #expect(parsed == [.sha1: "abc123", .md5: "ff00", .sha256: "00ff"])
-        #expect(ServerFileInfo(fileId: nil, size: 1, checksums: parsed).preferredChecksum?.algorithm == .sha256)
-        #expect(ServerFileInfo(fileId: nil, size: 1, checksums: [.md5: "ff00"]).preferredChecksum?.digest == "ff00")
-        #expect(ServerFileInfo(fileId: nil, size: 1).preferredChecksum == nil)
+        #expect(ServerFileInfo(fileId: nil, size: 1, checksums: parsed, isOwnStorage: true).preferredChecksum?.algorithm == .sha256)
+        #expect(ServerFileInfo(fileId: nil, size: 1, checksums: [.md5: "ff00"], isOwnStorage: true).preferredChecksum?.digest == "ff00")
+        #expect(ServerFileInfo(fileId: nil, size: 1, isOwnStorage: true).preferredChecksum == nil)
         #expect(ServerFileInfo.parseChecksums([""]).isEmpty)
     }
 

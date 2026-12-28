@@ -143,6 +143,18 @@ extension LibraryStore {
         return search.memberships.allSatisfy { $0.contains(item.fileId) }
     }
 
+    /// The places most visible items were taken at, the ones with more photos first (the search start screen).
+    public func mostPhotographedPlaces(limit: Int) async throws -> [String] {
+        try await database.writer.read { db in
+            try String.fetchAll(
+                db,
+                sql: """
+                    SELECT media.place FROM media WHERE media.place IS NOT NULL AND media.place <> '' AND \(Self.visible)
+                    GROUP BY media.place ORDER BY count(*) DESC, media.place LIMIT ?
+                    """, arguments: [limit])
+        }
+    }
+
     /// The names of the places visible items were taken at, sorted (search suggestions).
     public func placeNames() async throws -> [String] {
         try await database.writer.read { db in

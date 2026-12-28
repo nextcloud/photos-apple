@@ -241,21 +241,19 @@ struct MemoryCard: View {
 struct ArchiveScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var unlocked = false
-    /// The padlock clicks open before the archive replaces it (SPEC §17.3).
-    @State private var lockOpen = false
+    @State private var lock = SectionLock()
     @State private var error: String?
 
     var body: some View {
         Group {
-            if unlocked {
+            if lock.isOpen {
                 TimelineScreenArchived()
             } else {
                 ContentUnavailableView {
                     Label {
                         Text("Archive is locked", bundle: .module)
                     } icon: {
-                        ChromeLockSymbol(isOpen: lockOpen)
+                        ChromeLockSymbol(isOpen: lock.isOpening)
                     }
                 } description: {
                     Text(error ?? String(localized: "Archived photos are hidden from your library.", bundle: .module))
@@ -266,13 +264,8 @@ struct ArchiveScreen: View {
         }
         .navigationTitle(String(localized: "Archive", bundle: .module))
         .task { await unlock() }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { lock() } }
-        .onDisappear { lock() }
-    }
-
-    func lock() {
-        unlocked = false
-        lockOpen = false
+        .onChange(of: scenePhase) { _, phase in lock.sceneChanged(to: phase) }
+        .onDisappear { lock.close() }
     }
 
     func unlock() async {
@@ -281,11 +274,10 @@ struct ArchiveScreen: View {
             let granted: Bool = try await context.evaluatePolicy(
                 .deviceOwnerAuthentication, localizedReason: String(localized: "Show archived photos", bundle: .module))
             guard granted else { return }
-            lockOpen = true
+            lock.startOpening()
             if !reduceMotion { try? await Task.sleep(for: ChromeMotion.unlockedLinger) }
             // Left (or sent to the background) while the lock opened: it stays locked.
-            guard lockOpen else { return }
-            unlocked = true
+            lock.finishOpening()
         } catch {
             self.error = error.localizedDescription
         }

@@ -35,11 +35,16 @@ public enum BackupOutcome: Sendable, Equatable {
     /// Everything that may be uploaded is, but this many items were left out: their originals are only in iCloud and
     /// "Download originals from iCloud" is off.
     case skipped(Int)
+    /// Everything backup takes is on the server, and this many photos of bursts are not: it takes the key photo and the
+    /// picked ones.
+    case burstsLeftOut(Int)
 
     /// Derives the outcome from the engine's status after a pass.
     public init(status: BackupStatus) {
         switch status.phase {
-        case .upToDate: self = status.skipped > 0 ? .skipped(status.skipped) : .upToDate
+        case .upToDate where status.skipped > 0: self = .skipped(status.skipped)
+        case .upToDate where status.burstFramesLeftOut > 0: self = .burstsLeftOut(status.burstFramesLeftOut)
+        case .upToDate: self = .upToDate
         // The pass ran to its end, but items failed (now or in an earlier pass, still waiting for their next attempt).
         case .incomplete(let failed):
             self = .finished(uploaded: status.uploadedThisPass, remaining: status.pending, failed: failed)
@@ -68,13 +73,14 @@ public enum BackupOutcome: Sendable, Equatable {
         case .unavailable: "unavailable"
         case .interrupted(let uploaded): "interrupted after \(uploaded) uploads"
         case .skipped(let count): "up to date, \(count) skipped"
+        case .burstsLeftOut(let count): "up to date, \(count) burst photos left out"
         }
     }
 
     /// True when nothing is left to do.
     public var isComplete: Bool {
         switch self {
-        case .upToDate: true
+        case .upToDate, .burstsLeftOut: true
         case .finished(_, let remaining, let failed): remaining == 0 && failed == 0
         default: false
         }
@@ -114,6 +120,10 @@ public enum BackupOutcome: Sendable, Equatable {
                 localized:
                     "Backup finished. \(count) items that are only in iCloud were not backed up, because downloading from iCloud is turned off.",
                 bundle: .module)
+        case .burstsLeftOut(let count):
+            String(
+                localized: "Your photos are backed up, except \(count) photos in bursts that you have not picked.", bundle: .module,
+                comment: "Result of a backup run: of a burst only the key photo and the picked photos are backed up.")
         case .notAuthorized: String(localized: "Nextcloud Photos has no access to your photos.", bundle: .module)
         case .unavailable(let reason): reason
         }
@@ -240,8 +250,8 @@ public final class BackupModel {
     func attach(_ app: AppModel) {
         self.app = app
         deviceLayer.attach(self)
-        if let id = settings.accountId, !app.accounts.contains(where: { $0.id == id }) { forgetSettings() }
-        updateUploadJobExtension()
+        if let id = settings.accountId, !app.accountsUncertain, !app.accounts.contains(where: { $0.id == id }) { forgetSettings() }
+        if !app.accountsUnavailable { updateUploadJobExtension() }
         keepScreenOn = app.defaults.bool(forKey: Self.keepScreenOnKey)
         if let data = app.defaults.data(forKey: Self.freeUpOptionsKey),
             let options = try? JSONDecoder().decode(FreeUpOptions.self, from: data)
@@ -259,6 +269,13 @@ public final class BackupModel {
                 Task { @MainActor in await self?.resumeIfInterrupted() }
             }
         #endif
+    }
+
+    /// The accounts file could not be read at launch and can be now (`AppModel.retryAccounts`): the backup options, which are
+    /// next to it, could not either.
+    func accountsBecameAvailable() {
+        settings = BackupSettings.load(from: settingsFile)
+        updateUploadJobExtension()
     }
 
     /// Gives the backup a background transfer session and starts listening to what the system reports about it. Called
@@ -479,6 +496,11 @@ public final class BackupModel {
 
     public func entries() async -> [BackupLedgerEntry] {
         (try? await prepareEngine()?.entries()) ?? []
+    }
+
+    /// The photos and videos whose upload failed, the most recent failure first.
+    public func failedEntries() async -> [BackupLedgerEntry] {
+        (try? await prepareEngine()?.failedEntries()) ?? []
     }
 
     public func forceUpload(_ entry: BackupLedgerEntry) async {

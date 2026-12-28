@@ -35,13 +35,14 @@ extension BackupEngine {
         var held = held
         var toUpload = false
         var large: [BackupResource] = []
+        var later: [BackupResource] = []
         let total = unchecked.count
         var checked = 0
         repeat {
             try Task.checkCancellation()
             let chunk = dryRun ? unchecked : unchecked.prefix(serverCheckChunk)
             unchecked = unchecked.dropFirst(chunk.count)
-            let notOnServer = try await reconcile(Array(chunk), checkedBefore: checked, total: total)
+            let notOnServer = try await reconcile(Array(chunk), settings: settings, checkedBefore: checked, total: total)
             checked += chunk.count
             let round = prioritized((ready + notOnServer).sorted(by: BackupPolicy.isOlder))
             ready = []
@@ -49,8 +50,11 @@ extension BackupEngine {
             if dryRun { continue }
             let order = BackupPolicy.uploadOrder(round, backgroundLimit: background?.maxFileSize)
             large += order.last
+            // What failed or ended a pass before waits for the end too.
+            let now = BackupPolicy.deferring(troubled, in: order.first)
+            later += now.last
             let isLast = unchecked.isEmpty
-            let batch = isLast ? order.first + large : order.first
+            let batch = isLast ? now.first + large + later : now.first
             // The last round waits for what the system still uploads for this pass.
             guard !batch.isEmpty || (isLast && cleanedUp && activeBackgroundUploads > 0) else { continue }
             if !cleanedUp {
@@ -78,7 +82,9 @@ extension BackupEngine {
 
     /// Returns the resources that are not on the server yet; records the matched ones, and when the server was asked
     /// about the others, one transaction per batch.
-    func reconcile(_ work: [BackupResource], checkedBefore: Int = 0, total: Int? = nil) async throws -> [BackupResource] {
+    func reconcile(_ work: [BackupResource], settings: BackupSettings, checkedBefore: Int = 0, total: Int? = nil) async throws
+        -> [BackupResource]
+    {
         // Batches of ≤ 200 resources spanning ≤ 7 days, so each SEARCH stays small.
         var batches: [[BackupResource]] = []
         for resource in work {
@@ -90,12 +96,16 @@ extension BackupEngine {
                 batches.append([resource])
             }
         }
+        guard !batches.isEmpty else { return [] }
+        let foreignFolder = try await foreignBackupFolder(settings)
         var remaining: [BackupResource] = []
         var checked = checkedBefore
         for batch in batches {
             try Task.checkCancellation()
             guard let first = batch.first?.createdAt, let last = batch.last?.createdAt else { continue }
+            // Only what is the user's own counts as a backup; a copy in somebody else's folder does not (SPEC §7.18.4).
             let candidates = try await remote.candidates(from: first.addingTimeInterval(-2), to: last.addingTimeInterval(2))
+                .filter { $0.isUsersCopy(foreignFolder: foreignFolder) }
             var index = BackupMatcher.Index(candidates: candidates, locals: batch.map(\.local))
             var matches: [Match] = []
             var notFound: [BackupResource] = []
@@ -115,6 +125,14 @@ extension BackupEngine {
             publish(.reconciling(checked: checked, total: total ?? work.count))
         }
         return remaining
+    }
+
+    /// The backup folder when it is not in the user's own storage (a group folder, an external storage, a share the user
+    /// chose): asked once per pass. Nil when it is.
+    func foreignBackupFolder(_ settings: BackupSettings) async throws -> String? {
+        let folder = BackupFolder.normalized(settings.folder)
+        if folderMount?.folder != folder { folderMount = (folder, try await remote.mountType(ofFolder: folder)) }
+        return folderMount?.mountType.isEmpty == false ? folder : nil
     }
 
     /// A resource the reconciliation found on the server.

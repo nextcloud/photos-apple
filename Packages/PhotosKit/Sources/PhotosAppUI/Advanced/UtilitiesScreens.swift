@@ -17,9 +17,8 @@ import Vision
 struct RecentlyDeletedScreen: View {
     @Environment(SessionModel.self) private var session
     @State private var items: [TrashedItem] = []
-    @State private var unlocked = false
-    /// The padlock clicks open before the list replaces it (SPEC §17.3).
-    @State private var lockOpen = false
+    @State private var lock = SectionLock()
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var confirmEmpty = false
     /// The item waiting for the confirmation of its permanent deletion.
@@ -28,12 +27,12 @@ struct RecentlyDeletedScreen: View {
 
     var body: some View {
         Group {
-            if !unlocked {
+            if !lock.isOpen {
                 ContentUnavailableView {
                     Label {
                         Text("Recently deleted is locked", bundle: .module)
                     } icon: {
-                        ChromeLockSymbol(isOpen: lockOpen)
+                        ChromeLockSymbol(isOpen: lock.isOpening)
                     }
                 } actions: {
                     Button(String(localized: "Unlock", bundle: .module)) { Task { await unlock() } }.buttonStyle(.borderedProminent)
@@ -67,7 +66,7 @@ struct RecentlyDeletedScreen: View {
         }
         .navigationTitle(String(localized: "Recently deleted", bundle: .module))
         .toolbar {
-            if unlocked && !items.isEmpty {
+            if lock.isOpen && !items.isEmpty {
                 Button(String(localized: "Empty", bundle: .module), role: .destructive) { confirmEmpty = true }
             }
         }
@@ -88,7 +87,7 @@ struct RecentlyDeletedScreen: View {
             }
             Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: { _ in
-            Text("It is removed from the trash bin of your Nextcloud and cannot be restored.", bundle: .module)
+            Text("It is deleted from your Nextcloud for good and cannot be restored.", bundle: .module)
         }
         .alert(
             String(localized: "Something went wrong", bundle: .module),
@@ -99,6 +98,16 @@ struct RecentlyDeletedScreen: View {
         }
         .task { await unlock() }
         .refreshable { await load() }
+        // As the Archive: left, or the app sent to the background, it asks again.
+        .onChange(of: scenePhase) { _, phase in lock.sceneChanged(to: phase, isAsking: confirmEmpty || confirmDelete != nil) }
+        .onDisappear { lock.close() }
+        .onChange(of: lock.isOpen) { _, isOpen in
+            guard !isOpen else { return }
+            // Nothing of the list stays, nor a question that names a file.
+            items = []
+            confirmDelete = nil
+            confirmEmpty = false
+        }
     }
 
     func unlock() async {
@@ -108,12 +117,13 @@ struct RecentlyDeletedScreen: View {
                 .deviceOwnerAuthentication, localizedReason: String(localized: "Show recently deleted photos", bundle: .module)))
             ?? false
         guard granted else { return }
-        lockOpen = true
+        lock.startOpening()
         // The list loads while the lock opens.
         async let loaded: Void = load()
         if !reduceMotion { try? await Task.sleep(for: ChromeMotion.unlockedLinger) }
         await loaded
-        unlocked = true
+        lock.finishOpening()
+        if !lock.isOpen { items = [] }
     }
 
     func load() async {
@@ -179,7 +189,7 @@ enum ServerDeleteWording {
     static func keepInAlbumsButton(count: Int, trashbin: Bool) -> String {
         trashbin
             ? String(
-                localized: "Keep in albums and move \(count) items to the trash bin", bundle: .module,
+                localized: "Keep in albums and move \(count) items to Recently deleted", bundle: .module,
                 comment: "Duplicates: add the kept copy to the deleted copies' albums, then delete them.")
             : String(
                 localized: "Keep in albums and delete \(count) items permanently", bundle: .module,
@@ -188,7 +198,7 @@ enum ServerDeleteWording {
 
     static func button(count: Int, trashbin: Bool) -> String {
         trashbin
-            ? String(localized: "Move \(count) items to the trash bin", bundle: .module)
+            ? String(localized: "Move \(count) items to Recently deleted", bundle: .module)
             : String(localized: "Delete \(count) items permanently", bundle: .module)
     }
 }
@@ -311,20 +321,23 @@ struct FileNameLabel: View {
 
 // MARK: - Duplicates and Free up space (SPEC §7.15; reached from Clean up, §19.3)
 
-/// One set of identical files, with the copy suggested to keep.
+/// One set of files that are copies of each other, with the one suggested to keep.
 struct DuplicateSet: Identifiable, Sendable {
     var id: String
+    /// Identical by the server's checksums. Otherwise they are only probably the same, and the texts say so.
+    var isVerified: Bool
     var copies: [MediaItem]
     var suggested: Duplicates.Keeper
 
     /// Reads the possible duplicates (a store query, not the whole index) and groups them, off the main actor.
-    nonisolated static func load(_ library: LibraryStore) async -> [DuplicateSet] {
-        let all = (try? await library.duplicateCandidates()) ?? []
+    nonisolated static func load(_ services: AccountServices) async -> [DuplicateSet] {
+        let all = (try? await services.library.duplicateCandidates()) ?? []
+        let checksums = await services.duplicateChecksums.checksums(of: all)
         let byId = Dictionary(all.map { ($0.fileId, $0) }, uniquingKeysWith: { first, _ in first })
-        return Duplicates.groups(all).compactMap { group in
+        return Duplicates.groups(all, checksums: checksums).compactMap { group in
             let copies = group.items.compactMap { byId[$0] }
             guard copies.count >= 2, let keeper = Duplicates.keeper(of: copies) else { return nil }
-            return DuplicateSet(id: group.id, copies: copies, suggested: keeper)
+            return DuplicateSet(id: group.id, isVerified: group.isVerified, copies: copies, suggested: keeper)
         }
     }
 }
@@ -337,15 +350,24 @@ struct DuplicatesScreen: View {
     @State private var loaded = false
     @State private var pending: PendingServerDeletion?
 
+    var explanation: String {
+        if sets.allSatisfy(\.isVerified) {
+            return String(
+                localized:
+                    "These files are identical copies in your Nextcloud. Choose the copy to keep in each set; the others can be deleted from the server.",
+                bundle: .module, comment: "Explanation at the top of the Duplicates screen.")
+        }
+        return String(
+            localized:
+                "These files are copies in your Nextcloud. Where it says “probably”, there was no checksum to compare: look at the photos before you delete one. Choose the copy to keep in each set; the others can be deleted from the server.",
+            bundle: .module, comment: "Explanation at the top of the Duplicates screen when some files could not be compared by content.")
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 28) {
                 if !sets.isEmpty {
-                    Text(
-                        "These files are identical copies stored in different folders of your Nextcloud. Choose the copy to keep in each set; the others can be deleted from the server.",
-                        bundle: .module
-                    )
-                    .font(.callout).foregroundStyle(.secondary)
+                    Text(explanation).font(.callout).foregroundStyle(.secondary)
                 }
                 ForEach(sets) { group in
                     DuplicateSetView(
@@ -370,14 +392,14 @@ struct DuplicatesScreen: View {
             } else if sets.isEmpty {
                 ContentUnavailableView(
                     String(localized: "No duplicates", bundle: .module), systemImage: "checkmark.seal",
-                    description: Text("Identical copies of a photo or video in your Nextcloud appear here.", bundle: .module))
+                    description: Text("Copies of the same photo or video in your Nextcloud appear here.", bundle: .module))
             }
         }
         .navigationTitle(String(localized: "Duplicates", bundle: .module))
         .serverDeleteConfirmation($pending, session: session)
         .task {
             guard let services = session.services else { return }
-            sets = await DuplicateSet.load(services.library)
+            sets = await DuplicateSet.load(services)
             loaded = true
         }
     }
@@ -403,6 +425,15 @@ struct DuplicateSetView: View {
         }
     }
 
+    func title(freed: Int64) -> String {
+        if group.isVerified {
+            return String(localized: "\(group.copies.count) identical copies · \(Formatters.bytes(freed)) can be freed", bundle: .module)
+        }
+        return String(
+            localized: "Probably \(group.copies.count) copies · \(Formatters.bytes(freed)) can be freed", bundle: .module,
+            comment: "Duplicates: files of the same size, time and name whose content could not be compared. Number of files, then a size.")
+    }
+
     var hint: String {
         #if os(macOS)
             String(localized: "Click another copy to keep that one instead.", bundle: .module)
@@ -414,7 +445,7 @@ struct DuplicateSetView: View {
     var body: some View {
         let freed: Int64 = deletable.reduce(0) { $0 + $1.size }
         VStack(alignment: .leading, spacing: 10) {
-            Text("\(group.copies.count) identical copies · \(Formatters.bytes(freed)) can be freed", bundle: .module).font(.headline)
+            Text(title(freed: freed)).font(.headline)
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(group.copies) { item in

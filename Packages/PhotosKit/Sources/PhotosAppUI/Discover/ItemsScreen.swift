@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import PhotosCore
+import PhotosDomain
 import PhotosModel
 import PhotosStore
 import SwiftUI
@@ -11,6 +12,9 @@ struct ItemsScreen<Accessory: View>: View {
     let title: String
     var sectioned = true
     var emptyMessage = ""
+    /// `.newestFirst`: in time, whatever order `load` returns. `.asGiven`: in the order `load` returns (a smart album has
+    /// one of its own); the grid opens at its top then.
+    var order = GridOrder.newestFirst
     var extraActions: ([MediaItem]) -> [GridMenuAction] = { _ in [] }
     /// Loads the items; items not in the index are stored as collection media so the viewer can show them.
     /// A cover with the title above the photos (a memory, a person; SPEC §17.4).
@@ -46,7 +50,7 @@ struct ItemsScreen<Accessory: View>: View {
         do {
             let items = try await load(services).filter { !$0.isLivePhotoVideo }
             error = nil
-            feed.apply(await ItemsPreparation.prepare(items, library: services.library), flat: !sectioned)
+            feed.apply(await ItemsPreparation.prepare(items, order: order, library: services.library), flat: !sectioned, order: order)
         } catch {
             self.error = error.localizedDescription
             feed.apply([], flat: true)
@@ -55,23 +59,32 @@ struct ItemsScreen<Accessory: View>: View {
 }
 
 enum ItemsPreparation {
-    /// Stores the items for the viewer and turns them into grid rows, newest first. Off the main thread: a memory or a
-    /// map area can have tens of thousands of items.
-    static func prepare(_ items: [MediaItem], library: LibraryStore) async -> [GridMedia] {
+    /// Stores the items for the viewer and turns them into grid rows, in `order`. Off the main thread: a memory or a map
+    /// area can have tens of thousands of items.
+    static func prepare(_ items: [MediaItem], order: GridOrder = .newestFirst, library: LibraryStore) async -> [GridMedia] {
         await Task.detached(priority: .userInitiated) {
             try? library.storeCollectionMedia(items)
-            return items.sorted { $0.timestamp > $1.timestamp }.map(GridMedia.init)
+            return rows(items, order: order)
         }.value
+    }
+
+    static func rows(_ items: [MediaItem], order: GridOrder) -> [GridMedia] {
+        switch order {
+        case .newestFirst: items.sorted { $0.timestamp > $1.timestamp }.map(GridMedia.init)
+        case .asGiven: items.map(GridMedia.init)
+        }
     }
 }
 
 extension ItemsScreen where Accessory == EmptyView {
     init(
-        title: String, sectioned: Bool = true, emptyMessage: String = "",
+        title: String, sectioned: Bool = true, emptyMessage: String = "", order: GridOrder = .newestFirst,
         extraActions: @escaping ([MediaItem]) -> [GridMenuAction] = { _ in [] },
         load: @escaping @MainActor (AccountServices) async throws -> [MediaItem]
     ) {
-        self.init(title: title, sectioned: sectioned, emptyMessage: emptyMessage, extraActions: extraActions, load: load) { EmptyView() }
+        self.init(title: title, sectioned: sectioned, emptyMessage: emptyMessage, order: order, extraActions: extraActions, load: load) {
+            EmptyView()
+        }
     }
 }
 
@@ -122,25 +135,45 @@ extension CollectionTile {
     }
 }
 
-/// A preview zoomed onto a face box (margin factor 1.4, as the web app).
+/// A preview zoomed onto a face box (margin factor 1.4, as the web app). The photo's aspect ratio is taken into
+/// account, so the crop shows the same part of the photo on every photo shape and at every preview size.
 struct FaceCroppedPreview: View {
     let fileId: FileID
     var box: FaceBox?
+    @Environment(SessionModel.self) private var session
+    @State private var image: CGImage?
+    /// The photo `image` is of: with a new face in the same place, the box must not be cut out of the previous photo.
+    @State private var imageFileId: FileID?
+
+    private var cropsToFace: Bool { box.map { $0.width > 0 && $0.height > 0 } ?? false }
 
     var body: some View {
         GeometryReader { proxy in
-            if let box, box.width > 0, box.height > 0 {
-                let side = max(box.width, box.height) * 1.4
-                let scale = 1 / max(side, 0.05)
-                let centerX = box.x + box.width / 2
-                let centerY = box.y + box.height / 2
-                PreviewImage(fileId: fileId, etag: "", bucket: 1024, contentMode: .fill)
-                    .frame(width: proxy.size.width * scale, height: proxy.size.height * scale)
-                    .offset(x: proxy.size.width * (0.5 - centerX * scale), y: proxy.size.height * (0.5 - centerY * scale))
+            if cropsToFace, let box, let image, imageFileId == fileId,
+                let placement = FaceCropLayout.placement(
+                    box: box, imageAspect: Double(image.width) / Double(image.height), in: proxy.size)
+            {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .frame(width: placement.size.width, height: placement.size.height)
+                    .offset(x: placement.origin.x, y: placement.origin.y)
             } else {
-                PreviewImage(fileId: fileId, etag: "", bucket: 256)
+                // Until the photo is there (or without a usable box): the whole preview.
+                PreviewImage(fileId: fileId, etag: "", bucket: cropsToFace ? 1024 : 256)
             }
         }
         .clipped()
+        // With the photo's edit (SPEC §16.3): an edit changes the preview, so the crop loads it again.
+        .task(
+            id:
+                "\(fileId)-\(box?.x ?? -1)-\(box?.y ?? -1)-\(box?.width ?? -1)-\(box?.height ?? -1)-\(session.edit(of: fileId)?.renderingDigest ?? "")"
+        ) { await load() }
+    }
+
+    private func load() async {
+        guard cropsToFace else { return }
+        let loaded = await loadPreviewImage(session: session, fileId: fileId, etag: "", bucket: 1024)
+        guard !Task.isCancelled else { return }
+        (image, imageFileId) = (loaded, fileId)
     }
 }

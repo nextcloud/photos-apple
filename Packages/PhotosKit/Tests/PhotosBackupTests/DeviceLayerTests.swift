@@ -189,6 +189,10 @@ import Testing
         #expect(BackupSummary(isEnabled: true, isLoaded: true, snapshot: none, isRunning: false) == .allBackedUp)
         #expect(BackupSummary(isEnabled: true, isLoaded: true, snapshot: some, isRunning: false) == .notBackedUp(2, failed: 1))
         #expect(BackupSummary(isEnabled: true, isLoaded: true, snapshot: some, isRunning: true) == .backingUp(remaining: 2))
+        // The badge is red for what failed only.
+        #expect(BackupSummary.notBackedUp(2, failed: 1).failed == 1)
+        #expect(BackupSummary.notBackedUp(2, failed: 0).failed == 0)
+        #expect(BackupSummary.backingUp(remaining: 2).failed == 0)
         // Handed to the system is not on the server.
         #expect(BackupSummary(isEnabled: true, isLoaded: true, snapshot: sending, isRunning: false) == .backingUp(remaining: 1))
         #expect(BackupSummary.notBackedUp(1, failed: 0).hasRemaining)

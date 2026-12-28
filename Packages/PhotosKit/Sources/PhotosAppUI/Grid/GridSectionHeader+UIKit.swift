@@ -10,34 +10,6 @@
     import SwiftUI
     import UIKit
 
-    /// The place of the grid's header in the collection view: it holds the one hosting view.
-    final class GridHeaderSlot: UICollectionReusableView {
-        static let reuseIdentifier = "GridHeaderSlot"
-
-        func hold(_ content: UIView?) {
-            guard let content else { return }
-            if content.superview !== self {
-                content.removeFromSuperview()
-                addSubview(content)
-            }
-            content.autoresizingMask = []
-            fit(content)
-        }
-
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            subviews.forEach(fit)
-        }
-
-        /// The header takes the slot's size, but never an empty one: a slot can be zero-sized for a moment while it is
-        /// reused, and a SwiftUI scroll view (the memory stories) that is animating in a zero-sized host trapped in
-        /// `ResolvedScrollBehavior.updateTarget` (STATUS §M8).
-        private func fit(_ content: UIView) {
-            guard !bounds.isEmpty, content.frame != bounds else { return }
-            content.frame = bounds
-        }
-    }
-
     final class SectionHeader: UICollectionReusableView {
         static let reuseIdentifier = "SectionHeader"
         // Bold date, light day line (SPEC §17.5).

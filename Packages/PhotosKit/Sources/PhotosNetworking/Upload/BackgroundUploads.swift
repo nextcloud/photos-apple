@@ -66,6 +66,7 @@ public final class BackgroundUploadSession: BackgroundUploading {
     private let session: URLSession
     private let delegate: BackgroundSessionDelegate
     private let completion = BackgroundEventsCompletion()
+    private let redirects: BackgroundRedirectGuard
 
     /// - Parameter sharedContainer: the App Group whose container the session's files are in. An app extension needs it
     ///   (its uploads are finished by the app when the extension has ended), and so does the app when it takes over such a
@@ -79,6 +80,7 @@ public final class BackgroundUploadSession: BackgroundUploading {
         let delegate = BackgroundSessionDelegate(
             trust: SessionDelegate(trustStore: trustStore, clientCredentials: clientCredentials), continuation: continuation)
         self.delegate = delegate
+        redirects = BackgroundRedirectGuard(http: HTTPClient(trustStore: trustStore, clientCredentials: clientCredentials))
         session = URLSession(
             configuration: Self.configuration(identifier: identifier, sharedContainer: sharedContainer), delegate: delegate,
             delegateQueue: nil)
@@ -110,7 +112,8 @@ public final class BackgroundUploadSession: BackgroundUploading {
         guard FileManager.default.isReadableFile(atPath: file.path(percentEncoded: false)) else {
             throw CocoaError(.fileReadNoSuchFile, userInfo: [NSURLErrorKey: file])
         }
-        let task = session.uploadTask(with: request.urlRequest, fromFile: file)
+        let checked = try await redirects.checked(request)
+        let task = session.uploadTask(with: checked.urlRequest, fromFile: file)
         task.taskDescription = jobId
         task.resume()
     }
@@ -129,6 +132,40 @@ public final class BackgroundUploadSession: BackgroundUploading {
 
     public func eventsHandled() {
         completion.eventsHandled()
+    }
+}
+
+/// Looks where a server sends a request before the system gets it.
+///
+/// A background session follows every redirect without asking its delegate (`willPerformHTTPRedirection` is only for
+/// default and ephemeral sessions): the photo would go to whatever server the answer names, and on the user's own server
+/// the request would arrive without its login. So the same address is asked first in the foreground client, which refuses
+/// redirects to other servers; where the server redirects within itself (`http` to `https`), the upload starts at the
+/// final address.
+final class BackgroundRedirectGuard: Sendable {
+    /// Servers that answered without a redirect, and when.
+    private let direct = Mutex<[String: Date]>([:])
+    private let http: HTTPClient
+    /// How long an answer without a redirect counts for the other files.
+    static let validity: TimeInterval = 5 * 60
+
+    init(http: HTTPClient) { self.http = http }
+
+    /// The request to give to the system. Throws when the server redirects elsewhere or cannot be asked.
+    func checked(_ request: HTTPRequest, now: Date = Date()) async throws -> HTTPRequest {
+        var checked = request
+        // Only the Recognize API takes the key; an upload does not need to carry it.
+        checked.headers = request.headers.filter { $0.key.lowercased() != SessionDelegate.recognizeKeyHeader.lowercased() }
+        let server = SessionDelegate.address(of: request.url)
+        if let asked = direct.withLock({ $0[server] }), (0..<Self.validity).contains(now.timeIntervalSince(asked)) { return checked }
+        let login = checked.headers.filter { ["authorization", "user-agent"].contains($0.key.lowercased()) }
+        let answer = try await http.send(HTTPRequest(method: "HEAD", url: request.url, headers: login, timeout: 30))
+        if let final = answer.url, final != request.url {
+            checked.url = final
+        } else {
+            direct.withLock { $0[server] = now }
+        }
+        return checked
     }
 }
 
@@ -243,6 +280,11 @@ final class BackgroundSessionDelegate: NSObject, URLSessionDataDelegate, Sendabl
             return BackgroundUploadEvent(jobId: jobId, error: mapped)
         }
         guard let response else { return BackgroundUploadEvent(jobId: jobId, error: .invalidResponse("no response")) }
+        // The system followed a redirect (it asks nobody, see `BackgroundRedirectGuard`): what another server answered says
+        // nothing about the file being on the user's.
+        if let url, let answered = response.url, !SessionDelegate.isSameServer(url, answered) {
+            return BackgroundUploadEvent(jobId: jobId, error: .redirected(to: SessionDelegate.address(of: answered)))
+        }
         return BackgroundUploadEvent(jobId: jobId, response: HTTPClient.makeResponse(response, data: body))
     }
 }

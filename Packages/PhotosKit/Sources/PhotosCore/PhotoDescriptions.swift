@@ -45,6 +45,7 @@ public enum PhotoDescriptions {
         guard !enabled, let services else { return }
         try? PhotoDescriptionStore(database: services.database).deleteAll()
         services.descriptions.invalidate()
+        services.images.cache.work.reset([.descriptions])
     }
 
     /// Describes the cached previews of `services` in small batches while the Library is on screen and the device
@@ -106,9 +107,13 @@ public enum PhotoDescriptions {
     #if os(iOS)
         /// Registers the background task; call once while the app finishes launching.
         @MainActor public static func register(model: @escaping @MainActor () -> AppModel?) {
-            BGTaskScheduler.shared.register(forTaskWithIdentifier: taskIdentifier, using: nil) { task in
+            BGTaskScheduler.shared.register(forTaskWithIdentifier: taskIdentifier, using: .main) { task in
                 let stop = Atomic<Bool>(false)
-                let work = Task { @MainActor in await run(model: model(), shouldContinue: { !stop.load(ordering: .relaxed) }) }
+                let work = Task { @MainActor in
+                    await DatabaseSuspension.shared.whileAwake {
+                        await run(model: model(), shouldContinue: { !stop.load(ordering: .relaxed) })
+                    }
+                }
                 task.expirationHandler = {
                     stop.store(true, ordering: .relaxed)
                     work.cancel()

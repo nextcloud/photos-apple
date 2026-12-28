@@ -34,7 +34,19 @@
             self.app = app
             WCSession.default.delegate = self
             WCSession.default.activate()
+            AppModel.accountRemoved = { [weak self] _ in self?.removeEverything() }
             observeSync()
+        }
+
+        /// An account was removed from this iPhone (logout, remote wipe): the copies kept for the watch go, transfers that
+        /// wait for it are cancelled, and it gets a new digest: of the account shown now, or an empty one, with which it
+        /// removes its photos.
+        private func removeEverything() {
+            for transfer in WCSession.default.outstandingFileTransfers { transfer.cancel() }
+            try? FileManager.default.removeItem(at: Self.outbox)
+            sent = []
+            UserDefaults.standard.removeObject(forKey: "watchDigest")
+            scheduleUpdate(after: .zero)
         }
 
         /// Sends the digest again a little later (several triggers in a row send once).

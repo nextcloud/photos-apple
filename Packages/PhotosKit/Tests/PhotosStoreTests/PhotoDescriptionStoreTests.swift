@@ -44,14 +44,14 @@ import Testing
 
     @Test func photosWithAPreviewAreDescribedOncePerVersion() throws {
         // Images with a preview, newest file ids first; not videos, not photos without a preview.
-        #expect(try store.candidates(limit: 10).map(\.fileId) == [2, 1])
-        #expect(try store.candidates(limit: 10, before: 2).map(\.fileId) == [1])
+        #expect(try store.candidates(among: Array(1...10)).map(\.fileId) == [2, 1])
+        #expect(try store.candidates(among: [1]).map(\.fileId) == [1])
         try store.save([
             (try candidate(1), PhotoDescriptionStore.Result(text: "A dog on a beach at sunset", language: "en", source: .vision)),
             (try candidate(2), .failed),
         ])
         // A photo that could not be described is not tried again either.
-        #expect(try store.candidates(limit: 10).isEmpty)
+        #expect(try store.candidates(among: Array(1...10)).isEmpty)
         #expect(try store.progress() == (described: 2, total: 2))
         #expect(try store.description(of: 1)?.text == "A dog on a beach at sunset")
         #expect(try store.description(of: 2) == nil)
@@ -59,7 +59,7 @@ import Testing
         var changed = try #require(try library.item(1))
         changed.etag = "e1b"
         try library.upsert([changed])
-        #expect(try store.candidates(limit: 10).map(\.fileId) == [1])
+        #expect(try store.candidates(among: Array(1...10)).map(\.fileId) == [1])
         #expect(try store.description(of: 1) == nil)
     }
 
@@ -88,7 +88,7 @@ import Testing
         #expect(try await search(LibrarySearch(texts: ["snow"])) == [2])
         try store.deleteAll()
         #expect(try await search(LibrarySearch(texts: ["snow"])).isEmpty)
-        #expect(try store.candidates(limit: 10).map(\.fileId) == [2, 1])
+        #expect(try store.candidates(among: Array(1...10)).map(\.fileId) == [2, 1])
     }
 
     @Test func descriptionsGoWithTheirPhotos() throws {

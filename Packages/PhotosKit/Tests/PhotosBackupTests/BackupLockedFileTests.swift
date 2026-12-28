@@ -64,7 +64,10 @@ extension BackgroundBackupTests {
         #expect(BackupPolicy.endsPass(.timedOut))
         #expect(BackupPolicy.endsPass(.maintenance))
         #expect(BackupPolicy.endsPass(.rateLimited))
-        #expect(BackupPolicy.endsPass(.http(status: 502, message: nil)))
+        #expect(BackupPolicy.endsPass(.transport(code: -1005, message: "")))
+        // An error of the server may be about this one file.
+        #expect(!BackupPolicy.endsPass(.http(status: 500, message: nil)))
+        #expect(!BackupPolicy.endsPass(.http(status: 502, message: nil)))
         #expect(!BackupPolicy.endsPass(.http(status: 415, message: nil)))
         // The outbox still retries a locked file: the shared rule is unchanged.
         #expect(NetworkError.locked.isTransient)

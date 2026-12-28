@@ -9,7 +9,7 @@ import PhotosStore
 import SwiftUI
 
 enum FamilyWording {
-    static var title: String { String(localized: "Family Library", bundle: .module, comment: "Name of the family library feature.") }
+    static var title: String { String(localized: "Family library", bundle: .module, comment: "Name of the family library feature.") }
 
     static func headline(_ suggestion: FamilySuggestion) -> String {
         let count = suggestion.fileIds.count
@@ -290,7 +290,7 @@ struct FamilySuggestionsScreen: View {
 
 // MARK: - Setup
 
-/// Settings › Family Library: the shared folder, the family members, move or copy.
+/// Settings › Family library: the shared folder, the family members, move or copy.
 struct FamilyLibrarySetupScreen: View {
     @Environment(SessionModel.self) private var session
     @State private var people: [Person] = []
@@ -321,13 +321,13 @@ struct FamilyLibrarySetupScreen: View {
                 if family.settings.isSetUp {
                     Section {
                         if family.dismissedCount > 0 {
-                            Button(String(localized: "Suggest Dismissed Photos Again", bundle: .module, comment: "Family library option."))
+                            Button(String(localized: "Suggest dismissed photos again", bundle: .module, comment: "Family library option."))
                             {
                                 family.showDismissedAgain()
                             }
                         }
                         Button(
-                            String(localized: "Turn Off Family Library", bundle: .module, comment: "Family library option."),
+                            String(localized: "Turn off family library", bundle: .module, comment: "Family library option."),
                             role: .destructive
                         ) {
                             confirmOff = true
@@ -403,7 +403,7 @@ struct FamilyLibrarySetupScreen: View {
                         comment: "Family library setup: the family folder is not shown in the timeline.")
                     Button(
                         String(
-                            localized: "Show Family Folder in Library", bundle: .module,
+                            localized: "Show family folder in the library", bundle: .module,
                             comment: "Adds the family folder to the timeline folders.")
                     ) {
                         Task { try? await session.setUserConfig(.photosSourceFolders) { $0.photosSourceFolders.append(folder.path) } }
@@ -462,7 +462,7 @@ struct FamilyLibrarySetupScreen: View {
     }
 }
 
-/// Settings › Family Library row.
+/// Settings › Family library row.
 struct FamilyLibrarySettingsSection: View {
     @Environment(SessionModel.self) private var session
 
@@ -480,7 +480,8 @@ struct FamilyLibrarySettingsSection: View {
                 }
             } footer: {
                 Text(
-                    "Suggests your photos of family members and of days you spent together for a shared family folder.", bundle: .module,
+                    "One shared folder the whole family adds photos to. The app suggests your photos of family members and of days you spent together.",
+                    bundle: .module,
                     comment: "Settings: footer of the family library row.")
             }
         }
@@ -488,7 +489,7 @@ struct FamilyLibrarySettingsSection: View {
 }
 
 /// A link to a page of its own from Settings: pushed where Settings has a navigation stack, a sheet in the Mac's Settings
-/// window (whose General tab has none).
+/// window.
 struct SettingsPageLink<Destination: View, Label: View>: View {
     @ViewBuilder let destination: () -> Destination
     @ViewBuilder let label: () -> Label

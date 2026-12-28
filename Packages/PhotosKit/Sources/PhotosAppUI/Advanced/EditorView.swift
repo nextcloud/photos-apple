@@ -97,6 +97,12 @@ struct EditorView: View {
     @State private var userPresets: [EditPreset] = []
     /// Small previews of the photo with each preset, by preset id (made off the main thread when the tool opens).
     @State private var presetThumbnails: [String: CGImage] = [:]
+    #if os(iOS)
+        /// The iPhone's narrow navigation bar has no room for the title.
+        @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
+    /// Small previews of the photo with each filter (made the same way when the Filters tool opens).
+    @State private var filterThumbnails: [PhotoEdits.Filter: CGImage] = [:]
     @State private var namingPreset = false
     @State private var presetName = ""
     /// Width of the adjustment names; grows with the text size.
@@ -184,6 +190,8 @@ struct EditorView: View {
             .navigationTitle(String(localized: "Edit", bundle: .module))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
+                // Cancel, undo, redo, More and Done leave no room for a title on the iPhone: the system cut it to "E…".
+                .toolbar(removing: sizeClass == .compact ? .title : nil)
             #endif
             .toolbar { toolbar }
             .overlay {
@@ -275,8 +283,8 @@ struct EditorView: View {
         #endif
         .task { await load() }
         .task(id: MaskRequest(tab: tab, mask: selectedMaskTarget, hasSource: baseImage != nil)) { await updateMaskOverlay() }
-        .task(id: PresetRequest(open: tab == .presets, hasSource: baseImage != nil, presets: userPresets.map(\.id))) {
-            await updatePresetThumbnails()
+        .task(id: LookThumbnailsRequest(tab: tab, hasSource: baseImage != nil, presets: userPresets.map(\.id))) {
+            await updateLookThumbnails()
         }
         .onChange(of: state) { old, new in
             if restoring {
@@ -531,17 +539,9 @@ struct EditorView: View {
         case .masks:
             MasksPanel(masks: $state.edits.masks, selected: $selectedMask, found: maskFound, slider: panelSlider)
         case .filters:
-            ScrollView(.horizontal) {
-                HStack {
-                    ForEach(PhotoEdits.Filter.allCases, id: \.self) { filter in
-                        Button(Self.title(of: filter)) { state.edits.filter = filter }
-                            .buttonStyle(.bordered)
-                            .tint(state.edits.filter == filter ? .accentColor : .secondary)
-                            .accessibilityAddTraits(state.edits.filter == filter ? .isSelected : [])
-                    }
-                }
-                .padding()
-            }
+            FiltersPanel(
+                filters: PhotoEdits.Filter.allCases, title: { Self.title(of: $0) }, thumbnail: { filterThumbnails[$0] },
+                selected: state.edits.filter, apply: { state.edits.filter = $0 })
         case .crop:
             cropControls
         case .raw:
@@ -975,18 +975,21 @@ struct EditorView: View {
         selectedMask = state.edits.masks.isEmpty ? nil : 0
     }
 
-    struct PresetRequest: Equatable {
-        var open: Bool
+    /// The tool whose small preview pictures are to be made, and what they depend on.
+    struct LookThumbnailsRequest: Equatable {
+        var tab: Tool
         var hasSource: Bool
         var presets: [String]
     }
 
-    /// Small pictures of the photo with each preset's look (the photo at 160 px, so masks run on a small picture), made
-    /// off the main thread while the Presets tool is open; each shows as soon as it is ready.
-    func updatePresetThumbnails() async {
-        guard tab == .presets, let base = baseImage?.image else { return }
-        let presets = PresetsPanel.all(user: userPresets).filter { presetThumbnails[$0.id] == nil }
-        guard !presets.isEmpty else { return }
+    /// Small pictures of the photo with each preset's look and with each filter (the photo at 160 px, so masks run on a
+    /// small picture), made off the main thread while the Presets or Filters tool is open; each shows as soon as it is
+    /// ready.
+    func updateLookThumbnails() async {
+        guard tab == .presets || tab == .filters, let base = baseImage?.image else { return }
+        let presets = tab == .presets ? PresetsPanel.all(user: userPresets).filter { presetThumbnails[$0.id] == nil } : []
+        let filters = tab == .filters ? PhotoEdits.Filter.allCases.filter { filterThumbnails[$0] == nil } : []
+        guard !presets.isEmpty || !filters.isEmpty else { return }
         let small: CIImage? = await Task.detached(priority: .userInitiated) {
             let scale = min(1, 160 / max(base.extent.width, base.extent.height, 1))
             let scaled = base.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
@@ -1001,6 +1004,16 @@ struct EditorView: View {
             }.value
             if Task.isCancelled { return }
             if let image { presetThumbnails[preset.id] = image }
+        }
+        for filter in filters {
+            let image: CGImage? = await Task.detached(priority: .userInitiated) {
+                var edits = PhotoEdits()
+                edits.filter = filter
+                let output = PhotoEditor.applyColor(edits, to: small)
+                return PhotoEditor.context.createCGImage(output, from: output.extent)
+            }.value
+            if Task.isCancelled { return }
+            if let image { filterThumbnails[filter] = image }
         }
     }
 

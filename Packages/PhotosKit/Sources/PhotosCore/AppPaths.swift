@@ -10,9 +10,17 @@ public enum AppPaths {
     public static let appGroup = Bundle.main.object(forInfoDictionaryKey: "PhotosAppGroup") as? String ?? "group.com.nextcloud.photos"
 
     public static let container: URL = {
-        // macOS returns a group path even without the entitlement (unsigned development builds); only use it when writable.
-        if let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup), isWritable(group) {
-            return group
+        if let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) {
+            #if os(macOS) || targetEnvironment(simulator)
+                // macOS returns a group path even without the entitlement (unsigned development builds); only use it when
+                // writable.
+                if isWritable(group) { return group }
+            #else
+                // On a device there is only a path with the entitlement. Not tested by writing: when the system starts the app
+                // before the device was unlocked for the first time, nothing can be written, and the app would run without its
+                // accounts.
+                return group
+            #endif
         }
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return support.appending(path: "NextcloudPhotos")

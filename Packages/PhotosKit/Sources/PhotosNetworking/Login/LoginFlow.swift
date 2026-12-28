@@ -172,7 +172,7 @@ public struct LoginService: Sendable {
             try Task.checkCancellation()
             do {
                 if let credentials = try await poll(flow) { return credentials }
-            } catch let error as NetworkError where error.isTransient {
+            } catch let error as NetworkError where error.isTransient && !error.isRedirect {
                 // keep polling through short network hiccups
             }
             try await Task.sleep(for: .seconds(1))

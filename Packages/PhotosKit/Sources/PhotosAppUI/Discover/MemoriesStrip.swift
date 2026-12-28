@@ -7,7 +7,7 @@ import PhotosModel
 import PhotosStore
 import SwiftUI
 
-/// The memories at the top of the library (SPEC TL-3): On this day first, then the year in review and recent trips,
+/// The memories (SPEC TL-3), at the top of the Mac's library and first on the Collections tab elsewhere: On this day first, then the year in review and recent trips,
 /// as a row of small cards. A card opens the memory; its context menu plays it as a slideshow. "All memories" at the
 /// end leads to the Memories screen (also in Collections and the sidebar).
 struct MemoriesStrip: View {
@@ -22,19 +22,28 @@ struct MemoriesStrip: View {
     /// At most this many cards: the strip is a way in, the Memories screen has them all.
     nonisolated static let limit = 12
 
-    /// Loaded again when a sync has finished and when the day changes.
+    /// Loaded again when a sync has changed the library and when the day changes. Not for every sync: most find nothing
+    /// new, and the memories are worked out from the whole library.
     struct LoadKey: Hashable {
-        var lastSync: Date?
+        /// `SessionModel.libraryRevision`.
+        var revision: Int
         var day: Date
         /// The strip is switched on (Settings); nothing is loaded while it is off.
         var isShown: Bool
     }
 
-    static func loadKey(_ status: SyncStatus, isShown: Bool) -> LoadKey {
-        var lastSync: Date?
-        if case .idle(let date) = status { lastSync = date }
-        return LoadKey(lastSync: lastSync, day: Calendar.current.startOfDay(for: Date()), isShown: isShown)
+    static func loadKey(revision: Int, isShown: Bool) -> LoadKey {
+        LoadKey(revision: revision, day: Calendar.current.startOfDay(for: Date()), isShown: isShown)
     }
+
+    /// Before the first card: the Mac's grid begins there, elsewhere the title of the Collections shelf does.
+    static let inset: CGFloat = {
+        #if os(macOS)
+            12
+        #else
+            16
+        #endif
+    }()
 
     /// Room above and below the cards.
     static let verticalPadding: CGFloat = 8
@@ -77,7 +86,7 @@ struct MemoriesStrip: View {
     }
 
     /// The Mac keeps the memories above its grid (they do not scroll away): a compact band under a title line that
-    /// folds it away, remembered (SPEC §20.1). Elsewhere the cards alone; they scroll with the photos.
+    /// folds it away, remembered (SPEC §20.1). Elsewhere the cards alone: the shelf has the title.
     @ViewBuilder var content: some View {
         #if os(macOS)
             if !memories.isEmpty {
@@ -166,7 +175,7 @@ struct MemoriesStrip: View {
                         ForEach(shown) { memory in card(memory) }
                         allMemoriesLink
                     }
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, Self.inset)
                     .padding(.vertical, Self.verticalPadding)
                 }
                 .scrollIndicators(.hidden)

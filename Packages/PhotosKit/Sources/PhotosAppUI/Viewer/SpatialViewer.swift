@@ -112,8 +112,9 @@
 
         /// The preview as a file in the temporary folder, for the immersive space.
         static func write(_ image: CGImage, fileId: FileID) -> URL? {
-            let url = FileManager.default.temporaryDirectory.appending(path: "panorama-\(fileId).heic")
-            guard let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.heic" as CFString, 1, nil) else { return nil }
+            guard let url = (try? TemporaryFiles.newFolder(.export))?.appending(path: "panorama-\(fileId).heic"),
+                let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.heic" as CFString, 1, nil)
+            else { return nil }
             CGImageDestinationAddImage(destination, image, nil)
             return CGImageDestinationFinalize(destination) ? url : nil
         }
@@ -200,12 +201,14 @@
         }
 
         public var body: some View {
-            RealityView { content in
-                guard let entity = await Self.panorama(request) else { return }
-                content.add(entity)
+            ImmersivePrivacyGate {
+                RealityView { content in
+                    guard let entity = await Self.panorama(request) else { return }
+                    content.add(entity)
+                }
+                // A tap anywhere ends it, as in Photos.
+                .gesture(SpatialTapGesture().targetedToAnyEntity().onEnded { _ in Task { await dismissImmersiveSpace() } })
             }
-            // A tap anywhere ends it, as in Photos.
-            .gesture(SpatialTapGesture().targetedToAnyEntity().onEnded { _ in Task { await dismissImmersiveSpace() } })
         }
 
         static let radius: Float = 5

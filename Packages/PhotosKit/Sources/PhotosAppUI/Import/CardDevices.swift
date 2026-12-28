@@ -391,7 +391,7 @@ enum CardThumbnails {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
                 _ = file.requestDownload(
                     options: [.downloadsDirectoryURL: folder, .saveAsFilename: name, .overwrite: true]
-                ) { _, error in
+                ) { @Sendable _, error in  // ImageCaptureCore calls back on a queue of its own
                     if let error { continuation.resume(throwing: error) } else { continuation.resume() }
                 }
             }
@@ -406,7 +406,7 @@ enum CardThumbnails {
             let files = items.compactMap { device.files[$0.id] }
             guard !files.isEmpty else { return }
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
-                _ = device.camera.requestDeleteFiles(files, deleteFailed: { _ in }) { result, error in
+                _ = device.camera.requestDeleteFiles(files, deleteFailed: { @Sendable _ in }) { @Sendable result, error in
                     let failed = result[.failed]?.count ?? 0
                     if let error {
                         continuation.resume(throwing: error)

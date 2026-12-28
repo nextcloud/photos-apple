@@ -63,7 +63,7 @@ final class LevelsTourTests: XCTestCase {
         shot("levels-02-years")
 
         // A year opens its months: its key photo travels into its month.
-        let yearCard = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{4}, .*")).firstMatch
+        let yearCard = app.onScreen(app.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{4}, .*")))
         XCTAssertTrue(yearCard.waitForExistence(timeout: 10), "No year cards")
         yearCard.tap()
         sleep(2)
@@ -71,24 +71,27 @@ final class LevelsTourTests: XCTestCase {
         XCTAssertTrue(level("Months").isSelected)
 
         // A month opens its days.
-        let monthCard = summary.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[A-Z][a-z]+ [0-9]{4}, .*")).firstMatch
+        let monthCard = app.onScreen(summary.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[A-Z][a-z]+ [0-9]{4}, .*")))
         XCTAssertTrue(monthCard.waitForExistence(timeout: 10), "No month cards")
         monthCard.tap()
         sleep(2)
         shot("levels-04-days")
-        // The bar has no Days segment: the days show as All Photos, which they look like.
-        XCTAssertTrue(level("All Photos").isSelected)
+        // The bar has a Days segment while the days are shown: it always names the level on screen.
+        XCTAssertTrue(level("Days").isSelected)
+        XCTAssertFalse(level("All Photos").isSelected)
 
         // The grid under the days is out of reach, but not the toolbar above it.
         XCTAssertTrue(app.buttons["Select"].firstMatch.isHittable, "The toolbar went with the hidden grid")
         XCTAssertFalse(app.collectionViews.cells.firstMatch.exists, "The grid's tiles are reachable under the days")
         // A day's photo is tappable (the grid under the days used to take the tap) and opens All Photos at it.
-        let dayPhoto = summary.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+        let dayPhoto = app.onScreen(summary.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")))
         XCTAssertTrue(dayPhoto.waitForExistence(timeout: 10), "No photos in the days")
         XCTAssertTrue(dayPhoto.isHittable, "The day's photo cannot be tapped")
         dayPhoto.tap()
         sleep(2)
         shot("levels-05-all-photos-at-the-photo")
+        // The iPad's picker has room for all four.
+        if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertFalse(level("Days").exists, "Days stayed in the bar") }
         XCTAssertTrue(level("All Photos").isSelected)
 
         // Back up with the picker: the grid's photos travel into the months, the months' into the years.

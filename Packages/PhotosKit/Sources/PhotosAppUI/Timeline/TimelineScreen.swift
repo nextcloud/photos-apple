@@ -42,7 +42,7 @@ struct TimelineScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     /// The photo at the top of the Library, for Handoff (SPEC §22.2).
     @State private var handoffTop: FileID?
-    /// The tip that is due, above the memories (SPEC §22.2).
+    /// The tip that is due, under the newest photos (above the memories on the Mac; SPEC §22.2).
     @State private var tips = LibraryTips.makeGroup()
 
     /// A tip is due and the Library is shown as a whole (not filtered, not while selecting).
@@ -50,9 +50,20 @@ struct TimelineScreen: View {
         filter == .all && !gridSelection.isSelecting && tips.currentTip != nil
     }
 
-    /// The memories strip is at the top of the whole library, not of a filtered one (SPEC TL-3), and not while selecting.
+    /// Mac: the memories strip is above the whole library, not above a filtered one (SPEC TL-3), and not while selecting.
+    /// Elsewhere the memories lead the Collections tab (or are a row of the sidebar): the Library opens at its newest
+    /// photos, and what stands above the oldest ones is not seen.
     var showsMemoriesStrip: Bool {
-        filter == .all && mediaKind == .all && cullingFilter == .all && showsMemories && !gridSelection.isSelecting
+        Self.hasMemoriesStrip && filter == .all && mediaKind == .all && cullingFilter == .all && showsMemories
+            && !gridSelection.isSelecting
+    }
+
+    static var hasMemoriesStrip: Bool {
+        #if os(macOS)
+            true
+        #else
+            false
+        #endif
     }
 
     /// Moment titles are on the day headers of the whole library, not of a filtered one.
@@ -62,7 +73,7 @@ struct TimelineScreen: View {
 
     var momentsKey: LibraryMomentsModel.LoadKey {
         LibraryMomentsModel.LoadKey(
-            memories: MemoriesStrip.loadKey(session.syncStatus, isShown: true),
+            memories: MemoriesStrip.loadKey(revision: session.libraryRevision, isShown: true),
             excluded: session.excludedFolders + (session.partners?.hiddenFolders ?? []), isOn: filter == .all && showsMoments)
     }
 
@@ -132,7 +143,7 @@ struct TimelineScreen: View {
         VStack(spacing: 0) {
             #if os(macOS)
                 filterChips
-                if showsTip { LibraryTips(group: tips) }
+                if filter == .all && !gridSelection.isSelecting { LibraryNotices(tips: showsTip ? tips : nil) }
                 if showsMemoriesStrip && !memories.isEmpty {
                     MemoriesStrip(memories: memories)
                 }
@@ -151,9 +162,16 @@ struct TimelineScreen: View {
             if filter == .all { mediaKind = kind }
         }
         .readsUndoManager(into: undoBox)
-        .task(id: MemoriesStrip.loadKey(session.syncStatus, isShown: filter == .all && showsMemories)) {
-            guard filter == .all, showsMemories, let services = session.services else { return }
+        .task(
+            id: MemoriesStrip.loadKey(
+                revision: session.libraryRevision, isShown: Self.hasMemoriesStrip && filter == .all && showsMemories)
+        ) {
+            guard Self.hasMemoriesStrip, filter == .all, showsMemories, let services = session.services else { return }
             if let loaded = await MemoriesStrip.load(services) { memories = loaded }
+        }
+        // What the tips' rules read: also while none is due yet.
+        .task(id: session.account.id) {
+            if filter == .all { await LibraryTips.updateFacts(session) }
         }
         .task(id: momentsKey) {
             guard momentsKey.isOn, let services = session.services else {
@@ -188,14 +206,17 @@ struct TimelineScreen: View {
             zoomChrome?.model = zoom
             zoomChrome?.gridStep = columns
             zoomChrome?.showsPicker = showsZoomPicker
+            zoomChrome?.isSelecting = gridSelection.isSelecting
         }
         .onDisappear {
             if zoomChrome?.model === zoom {
                 zoomChrome?.model = nil
                 zoomChrome?.showsPicker = false
+                zoomChrome?.isSelecting = false
             }
         }
         .onChange(of: showsZoomPicker, initial: true) { _, shown in zoomChrome?.showsPicker = shown }
+        .onChange(of: gridSelection.isSelecting) { _, selecting in zoomChrome?.isSelecting = selecting }
         .onChange(of: columns, initial: true) { _, step in zoomChrome?.gridStep = step }
         .onChange(of: skeleton, initial: true) { _, skeleton in feed.setSkeleton(skeleton) }
         // The photo is looked for among all media (the iPhone's picker may show only videos or favourites).
@@ -223,7 +244,7 @@ struct TimelineScreen: View {
         } message: {
             Text(
                 session.features.has(.trashbin)
-                    ? String(localized: "The items are moved to the trash bin of your Nextcloud.", bundle: .module)
+                    ? String(localized: "The items are moved to Recently deleted, where they can be restored.", bundle: .module)
                     : String(localized: "The trash bin is disabled on your server: deleted items cannot be restored.", bundle: .module))
         }
         .alert(DeleteRejectedConfirmation.nothingTitle, isPresented: $nothingRejected) {
@@ -256,7 +277,7 @@ struct TimelineScreen: View {
             deleteRejected: session.features.has(.systemtags) ? { requestDeleteRejected() } : nil,
             moments: showsMomentHeaders ? moments.headers : .none,
             openMoment: { id in openedMoment = moments.memory(id) },
-            gridHeader: memoriesHeader,
+            newestNotice: newestNotice,
             trailingItem: accountButton
         ) {
             // While something runs: uploads, a card import, photos open in other apps (SPEC §19.2).
@@ -305,18 +326,14 @@ struct TimelineScreen: View {
         #endif
     }
 
-    /// The memories scroll with the photos (edge to edge, SPEC §17.2); the Mac keeps them above its grid.
-    var memoriesHeader: AnyView? {
+    /// Under the newest photos, where the Library opens: what stood above its oldest photo was never seen. The Mac has
+    /// them above its grid.
+    var newestNotice: AnyView? {
         #if os(macOS)
             return nil
         #else
-            let strip = showsMemoriesStrip && !memories.isEmpty
-            guard strip || showsTip else { return nil }
-            return AnyView(
-                VStack(spacing: 0) {
-                    if showsTip { LibraryTips(group: tips) }
-                    if strip { MemoriesStrip(memories: memories) }
-                })
+            guard filter == .all, mediaKind == .all, cullingFilter == .all else { return nil }
+            return AnyView(LibraryNotices(tips: showsTip ? tips : nil))
         #endif
     }
 
@@ -346,7 +363,7 @@ struct TimelineScreen: View {
                 account: session.account.id.rawValue, excludedFolders: Self.excludedFolders(session), stacksCopies: stackCopies)
             if let model = prefetch.take(key) { feed.seed(model) }
         }
-        if showsMemories, memories.isEmpty, let cards = prefetch.takeMemories(account: session.account.id.rawValue) {
+        if Self.hasMemoriesStrip, showsMemories, memories.isEmpty, let cards = prefetch.takeMemories(account: session.account.id.rawValue) {
             memories = cards
         }
     }
