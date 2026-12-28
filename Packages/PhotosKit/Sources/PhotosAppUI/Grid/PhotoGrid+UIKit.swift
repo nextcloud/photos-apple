@@ -47,6 +47,7 @@
                     update: update, zoomStep: zoomStep, selection: selection, isSelecting: isSelecting, showsHeaders: showsHeaders,
                     squareTiles: squareTiles, opensAtNewest: opensAtNewest))
             controller.setMoments(moments)
+            controller.setBottomClearance(context.environment.gridBottomClearance)
             #if os(iOS)
                 controller.setHero(hero)
             #endif
@@ -128,6 +129,12 @@
                 heroHost.update(hero, in: self, collectionView: collectionView)
             }
         #endif
+
+        /// Keeps the newest photos clear of what stands in front of the bottom of the grid; held at the bottom, it moves along.
+        func setBottomClearance(_ clearance: CGFloat) {
+            loadViewIfNeeded()
+            if collectionView.contentInset.bottom != clearance { collectionView.contentInset.bottom = clearance }
+        }
 
         var model: GridModel { core.model }
         var squareTiles: Bool { core.squareTiles }
