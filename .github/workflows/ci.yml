@@ -175,7 +175,7 @@ jobs:
     # the Settings sheet, the filter menu and Clean up (UITests/SmokeTests.swift). Screenshots and the result bundle are
     # kept as an artifact. The tours only look and navigate; the server is gone with the runner.
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 80
     env:
       SERVER_URL: http://127.0.0.1:8089
     steps:
@@ -213,18 +213,33 @@ jobs:
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
       - name: Generate project
         run: brew install xcodegen && xcodegen generate
+      - name: Build the UI smoke tests
+        # Apart from running them, so that a job that takes too long says which of the two it was.
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          # A bundle id of its own (the tests refuse the official one); entitlements on, or the keychain cannot keep the
+          # login in the simulator.
+          xcodebuild build-for-testing -project NextcloudPhotos.xcodeproj -scheme NextcloudPhotosUITests \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
+            -derivedDataPath "$RUNNER_TEMP/ui-smoke-build" \
+            PHOTOS_BUNDLE_ID=com.nextcloud.photos.ci PHOTOS_DEBUG_ENTITLEMENTS=YES PHOTOS_WARNINGS_AS_ERRORS=YES \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= | tee "$RUNNER_TEMP/ui-smoke-build.log"
       - name: UI smoke tests
+        # Well inside the job's limit: a job that is cut off keeps neither its log nor the results.
+        timeout-minutes: 25
         env:
           # xcodebuild hands variables with this prefix to the test runner (without the prefix).
           TEST_RUNNER_PHOTOS_UITEST_LOGIN: nc://login/server:${{ env.SERVER_URL }}&user:admin&password:admin
           TEST_RUNNER_PHOTOS_UITEST_SHOTS: ${{ runner.temp }}/ui-smoke-shots
         run: |
           set -o pipefail
-          # A bundle id of its own (the tests refuse the official one); entitlements on, or the keychain cannot keep the
-          # login in the simulator.
-          xcodebuild test -project NextcloudPhotos.xcodeproj -scheme NextcloudPhotosUITests \
+          # A test that hangs fails after its time allowance, with a sample of the app in the results.
+          xcodebuild test-without-building -project NextcloudPhotos.xcodeproj -scheme NextcloudPhotosUITests \
             -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
+            -derivedDataPath "$RUNNER_TEMP/ui-smoke-build" \
             -only-testing:NextcloudPhotosUITests/SmokeTests -resultBundlePath "$RUNNER_TEMP/ui-smoke.xcresult" \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 360 -maximum-test-execution-time-allowance 360 \
             PHOTOS_BUNDLE_ID=com.nextcloud.photos.ci PHOTOS_DEBUG_ENTITLEMENTS=YES PHOTOS_WARNINGS_AS_ERRORS=YES \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= | tee "$RUNNER_TEMP/ui-smoke.log"
       - name: Test summary
@@ -245,6 +260,7 @@ jobs:
           path: |
             ${{ runner.temp }}/ui-smoke-shots
             ${{ runner.temp }}/ui-smoke.xcresult
+            ${{ runner.temp }}/ui-smoke.log
           if-no-files-found: ignore
           retention-days: 14
       - name: Server log
