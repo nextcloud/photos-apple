@@ -5260,6 +5260,9 @@
     "Looking for people: %@ of %@ photos" : {
       "comment" : "People on this device: how many photos were looked at for faces so far."
     },
+    "Looking for photos…" : {
+      "comment" : "Title of the empty view My Photos while its folders are read from the server for the first time."
+    },
     "Looking for shared folders…" : {
       "comment" : "Family library setup while folders load."
     },

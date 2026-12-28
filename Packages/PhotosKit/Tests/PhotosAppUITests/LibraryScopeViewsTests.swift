@@ -59,6 +59,9 @@ import Testing
         #expect(gone.title != empty.title)
         #expect(gone.message.contains("/Me"))
         #expect(partly.title == empty.title)
+        let reading = EmptyMyPhotos(folders: ["/Me"], missing: [], reading: true)
+        #expect(reading.title != empty.title)
+        #expect(reading.message == empty.message)
     }
 
     @Test func theMenusOfferTheViewsOnlyWhereTheyDiffer() {

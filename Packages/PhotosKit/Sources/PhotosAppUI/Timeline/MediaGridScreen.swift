@@ -211,6 +211,7 @@ struct MediaGridScreen<Accessory: View>: View {
             .onChange(of: columns, initial: true) { _, step in
                 feed.setZoom(step: step)
             }
+            .onChange(of: session.libraryFilter) { _, _ in motion.fadeNextChange() }
             .libraryZoomPlacement(libraryZoom, locator: tileLocator)
             #if DEBUG
                 // Screenshots and UI checks: `PHOTOS_DEBUG_VIEWER=<index>` opens the viewer once the feed has items.

@@ -19,6 +19,10 @@
         ) {
             self.opensAtNewest = opensAtNewest
             let plan = core.begin(update, zoomStep: zoomStep, showsHeaders: showsHeaders, squareTiles: squareTiles)
+            // Another view of the library: a short cross-fade.
+            if plan.relayouts || plan.sectionChanges != nil, callbacks?.motion?.takeFade() == true, window != nil {
+                pinchScaler.crossfadeIntoNewLayout()
+            }
             if plan.relayouts {
                 let pinched = plan.layoutChanged ? pinchAnchor : nil
                 let wasAtBottom = isAtBottom
