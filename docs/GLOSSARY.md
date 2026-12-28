@@ -22,7 +22,9 @@ term to translate. New strings use the term in the first column. Rules for strin
 
 | Term | Means | Not |
 |---|---|---|
-| **Library** | All photos and videos of the timeline folders | Timeline (except "Timeline folders", the setting) |
+| **Library** | The photos and videos of the timeline folders and of the folders added in Settings, as one of two views | Timeline (except "Timeline folders", the setting) |
+| **My Photos** | The view of the Library with the user's own photos: everything on their own storage, or the folders they chose | Personal photos, own photos |
+| **All Photos** | The view of the Library with the user's own photos and the shared folders they want in it | the zoom level, which is **All** |
 | **Recently deleted** | The place deleted photos go to and are restored from. Messages about deleting name it: "Moved 3 items to Recently deleted". | trash, trash bin |
 | **trash bin** | Only the feature of the server, where the text is about the server: "The trash bin is disabled on your server". | |
 | **Recently Deleted** (both words capitalized) | The album of the system's Photos app, in the texts of Free up space | |
@@ -37,7 +39,7 @@ Four things look alike and are not the same:
 |---|---|---|
 | **Shared albums** | Albums with several people: ones others shared with the user | the place **Shared** |
 | **Shared with you** | Files and folders others shared with the user, outside albums | in **Shared** |
-| **Partner sharing**, **partner photos** | A folder someone shares with the user whose photos appear in the user's own Library, with a badge | Settings › Sharing & family (Mac: Sharing) |
+| **Partner sharing**, **partner photos** | A folder someone shares with the user whose photos appear in All Photos, with a badge. The section **Partner sharing** in Settings shares the user's own folder | Settings › Sharing & family (Mac: Sharing) |
 | **Family library**, **family folder** | One shared folder the whole family adds photos to; the app suggests which. The library is the feature, the folder the place on the server. | Settings › Sharing & family (Mac: Sharing) |
 
 **Shared** alone is the name of the place in the sidebar and in Collections.

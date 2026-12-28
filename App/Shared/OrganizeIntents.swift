@@ -192,7 +192,9 @@ enum PhotoKindEnum: String, AppEnum {
 struct FindPhotosIntent: AppIntent {
     static let title: LocalizedStringResource = "Find Photos"
     static let description = IntentDescription(
-        "Finds photos and videos in Nextcloud Photos by words (people, places, tags, names, years), person, album, date and favorites.")
+        // Not only the view shown ("My Photos"): a shortcut has to find the same every time (SPEC §23).
+        "Finds photos and videos in the whole library of Nextcloud Photos by words (people, places, tags, names, years), person, album, date and favorites."
+    )
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Search for") var text: String?

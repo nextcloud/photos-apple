@@ -10,7 +10,8 @@
 > - **round 13**: missing from #49, brought back from the author's local commits in round 13 and reviewed there, partly
 >   changed (STATUS.md, "Round 13").
 >
-> Issue #47 ("My Photos" / "All Photos") is **not** done by the work described here; it is being built in round 13.
+> Issue #47 ("My Photos" / "All Photos") is **not** done by the work described here; it was built in round 13
+> (SPEC §23, STATUS.md "Round 13 — scope").
 
 ## 1. Executive summary
 
@@ -49,7 +50,7 @@ existing synthetic 100 000-item performance tests in an unoptimised Debug build 
 Of the two open frontend issues of the repository, the compact Library view picker (#46) is in #49, in a later form than
 first described here: at the newest photos the iPhone shows the system's tab bar, while scrolling a bar with the zoom
 levels under short labels (STATUS.md, "Native tab bar at the bottom"). The "My Photos" / "All Photos" switch (#47) was
-tried on the local branch and is not in the code.
+tried on the local branch and never reached the repository; round 13 built it anew (SPEC §23).
 
 A second frontend pass on 2026-12-21 (round 13) brought the iPhone app closer to Apple Photos: a rich Search tab start
 screen (recent searches, quick filters, people portraits, album covers, wrapping chips for places, categories, tags,
@@ -82,7 +83,7 @@ includes upstream PR #48 (GRDB 7.12.1). See §29.
 | The login stays on the same server across redirects, also in background uploads; unfollowed redirects are errors | round 13 |
 | macOS metadata files in Takeout ZIP archives are skipped | #49 |
 | Compact Library view picker (#46) | #49, reworked there |
-| "My Photos" / "All Photos" switch (#47) | not yet: being built in round 13 |
+| "My Photos" / "All Photos" switch (#47) | not in #49: built in round 13 (SPEC §23) |
 | Search start screen, editor filter thumbnails, captions below album covers, system numerals, grouped utilities | round 13 |
 | Newest photos at the bottom, system surfaces, faster lookups, bounded video writer, crash and login fixes (§29) | #49 |
 | GRDB 7.12.1 (Dependabot, #48) | `9d75c9c` |
@@ -350,12 +351,11 @@ rejection) ran with stubs. Transfer volume, request counts and latency require t
 ## 16. Native Apple design improvements
 
 - **Issue #46 — compact Library view picker** (#49). The levels have short labels ("Years · Months · Days · All");
-  VoiceOver and the UI tours still get "All Photos", and the glass has a solid fallback under Reduce Transparency or
+  "All Photos" is a view of the Library since round 13; the glass has a solid fallback under Reduce Transparency or
   Increase Contrast. On the iPhone the levels are part of the bar shown while scrolling; the Mac keeps its native
   segmented toolbar picker. The current state of the bars is in STATUS.md.
-- **Issue #47 — "My Photos" / "All Photos" switch.** Not in the code; it is being built in round 13. Until then partner
-  photos are left out with "Hide partner photos" in the Library's filter menu (Settings › Sharing & family › Partner
-  sharing chooses the folders).
+- **Issue #47 — "My Photos" / "All Photos" switch.** Not part of this work; built in round 13 as two views of the Library
+  (SPEC §23), which replace "Hide partner photos" in the filter menu.
 
 **iPhone Photos pass (2026-12-21, in the code since round 13).**
 
@@ -488,7 +488,7 @@ lint, full repository lint.
   are not exercised by a test.
 - No end-to-end checks against a live Nextcloud / Recognize server; API compatibility relies on existing tests and
   documented reference research.
-- Upstream issues and pull requests were inspected (§28). #46 is implemented (#49), #47 is being built in round 13,
+- Upstream issues and pull requests were inspected (§28). #46 is implemented (#49), #47 was built in round 13,
   Dependabot PR #48 (GRDB 7.12.1) was merged as `9d75c9c`. Recognize Backend PRs #24/#25/#19 are open/draft upstream.
 - The iPhone frontend pass was not viewed in a running app when this was written; round 13 did, on iPhone and iPad.
 - The 2026-12-21 native pass (bottom-anchored grid, system login/welcome/empty states, removed animated backgrounds)
@@ -522,7 +522,7 @@ lint, full repository lint.
 | SEC-1 | P2 | Review 3xx handling in `NetworkError.from` per call site | ✅ done (BUG-5); redirect integration test still proposed |
 | TEST-1 | P1 | Run integration suite against test server + iOS simulator build | 🟡 iOS simulator build and UI tours run on 2026-12-24; integration suite against the test server still open |
 | GH-1 | P2 | Inspect GitHub issues, PRs and Recognize Backend PRs | ✅ done (§28): PR #48, issues #46/#47, recognize_backend #24/#25/#19 |
-| UP-1 | P2 | Issue #47: "My Photos" / "All Photos" library switch | ⬜ being built in round 13; the switch first described here never reached the repository |
+| UP-1 | P2 | Issue #47: "My Photos" / "All Photos" library switch | ✅ built in round 13 (SPEC §23); the switch first described here never reached the repository |
 | UP-2 | P2 | Issue #46: compact view picker like Apple Photos | ✅ implemented (#49): short labels on iPhone, iPad and Vision Pro; the Mac keeps its segmented picker |
 | DEP-1 | P3 | Dependabot PR #48: GRDB 7.12.0 → 7.12.1 | ✅ merged as `9d75c9c` |
 | REC-1 | P2 | Recognize Backend PR #24/#25: smart-face-recognition grouping | ✅ reviewed — DAV output format unchanged, no client change needed; monitor cluster provider |
@@ -625,7 +625,7 @@ Source: GitHub REST API reads on 2026-12-20 (no comments beyond the PR/issue bod
 - **Issue #47** (SchBenedikt, 2026-12-02, labels "0. Needs triage", "enhancement", assigned karlitschek): switch
   between "My Photos" (a dedicated Nextcloud folder with its subfolders) and "All Photos" (all accessible photos,
   including shared folders) directly from the main library.
-  **Being built in round 13** (UP-1). A first version on the local branch never reached the repository.
+  **Built in round 13** (UP-1, SPEC §23). A first version on the local branch never reached the repository.
 - **Issue #46** (SchBenedikt, 2026-12-02, "Needs triage", "enhancement", assigned karlitschek): a more compact view
   picker like Apple Photos' navbar.
   **Implemented in #49** (UP-2), see §16.

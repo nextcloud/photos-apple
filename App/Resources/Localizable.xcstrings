@@ -142,7 +142,7 @@
     "Find photos matching ${text}" : {
       "comment" : "Shortcuts action summary. Keep ${text}."
     },
-    "Finds photos and videos in Nextcloud Photos by words (people, places, tags, names, years), person, album, date and favorites." : {
+    "Finds photos and videos in the whole library of Nextcloud Photos by words (people, places, tags, names, years), person, album, date and favorites." : {
       "comment" : "Shortcuts action description."
     },
     "Flag" : {

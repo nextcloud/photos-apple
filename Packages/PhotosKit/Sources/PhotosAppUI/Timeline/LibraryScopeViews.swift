@@ -151,7 +151,8 @@ struct EmptyMyPhotos {
     /// - Parameters:
     ///   - folders: the folders of "My Photos"; empty: everything on the user's own storage.
     ///   - missing: those of them the server did not have at the last sync.
-    init(folders: [String], missing: [String]) {
+    ///   - reading: the folders were just chosen, and one outside of the timeline folders is read for the first time.
+    init(folders: [String], missing: [String], reading: Bool = false) {
         if !missing.isEmpty, missing.count == folders.count {
             title =
                 missing.count == 1
@@ -159,7 +160,12 @@ struct EmptyMyPhotos {
                 : String(localized: "Folders not found", bundle: .module, comment: "Empty My Photos: its folders are gone from the server.")
             message = Self.missingMessage(missing)
         } else {
-            title = String(localized: "No photos in My Photos", bundle: .module, comment: "Title of the empty view My Photos.")
+            title =
+                reading
+                ? String(
+                    localized: "Looking for photos…", bundle: .module,
+                    comment: "Title of the empty view My Photos while its folders are read from the server for the first time.")
+                : String(localized: "No photos in My Photos", bundle: .module, comment: "Title of the empty view My Photos.")
             message =
                 folders.isEmpty
                 ? String(

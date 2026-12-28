@@ -444,7 +444,7 @@ struct TimelineScreen: View {
     var emptyMine: EmptyMyPhotos? {
         guard mediaKind == .all, cullingFilter == .all, let model = session.libraryScope, model.offersSwitch, model.scope == .mine
         else { return nil }
-        return EmptyMyPhotos(folders: model.personalFolders, missing: model.missingFolders)
+        return EmptyMyPhotos(folders: model.personalFolders, missing: model.missingFolders, reading: model.working)
     }
 
     /// Nothing in "My Photos": the other view, and the folders it is made of.

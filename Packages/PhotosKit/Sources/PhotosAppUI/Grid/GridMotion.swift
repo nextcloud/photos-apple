@@ -270,6 +270,7 @@ struct GridItemChanges: Equatable {
 @MainActor
 final class GridActionMotion {
     private var expectations = GridActionExpectations()
+    private var fadesUntil: TimeInterval?
     /// The grid's heart burst over the tiles on screen; set by the platform grid.
     var favorited: ([FileID]) -> Void = { _ in }
 
@@ -283,6 +284,16 @@ final class GridActionMotion {
     /// The style for a change of the grid (see `GridActionExpectations.style`).
     func style(gone: [FileID], back: [FileID]) -> GridLeaveStyle? {
         expectations.style(gone: gone, back: back, now: Self.now)
+    }
+
+    /// The next photos of the grid are another view of the library ("My Photos", "All Photos", SPEC §23): they fade in
+    /// over the ones shown. Forgotten when none come in time: both views may have the same photos.
+    func fadeNextChange() { fadesUntil = Self.now + 2 }
+
+    /// Whether this change of the grid fades; asked once per change.
+    func takeFade() -> Bool {
+        defer { fadesUntil = nil }
+        return fadesUntil.map { Self.now < $0 } ?? false
     }
 
     /// These tiles were just made favourites.

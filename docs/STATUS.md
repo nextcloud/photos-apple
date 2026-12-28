@@ -417,7 +417,7 @@ comments 🟡 (needs extended server), upload (PUT and chunked) ✅, share exten
   (Nextcloud shares one file per share), four requests at a time, with progress and the failures listed with the server's
   reason; recipients as for one photo except email addresses (one email per photo); a public link to all of them is an
   album with a link (SH-4 quick share, own photos). ✅ batch unit-tested (`ShareBatchTests`), 🟡 sheet not looked at.
-- Partner sharing (SH-8): received folder shares in the timeline with badge and show/hide ✅ sync unit-tested and ✅ against
+- Partner sharing (SH-8): received folder shares in the timeline with badge (shown in All Photos since round 13, SPEC §23) ✅ sync unit-tested and ✅ against
   8089 and 8093 (a real received share indexed and removed again); Settings section, badge and toolbar button 🟡 compiled,
   not looked at.
 
@@ -1406,8 +1406,7 @@ For the other surfaces (file:line on `feat/r7-base`; the owner fixes them in par
 - ✅ No ⌘K button in the window toolbar; Go ▸ Quick Actions… ⌘K stays (seen in the Mac's menu bar; the same
   `PhotosCommands` give iPad, iPhone with a keyboard and Vision Pro the key). The Search tab keeps its ⌘ button.
 - ✅ One filter menu (`LibraryFilterMenu`): Show (All Items/Photos/Videos/Favorites), Ratings and Flags (with
-  Auto-Advance and Delete Rejected…), Hide partner photos (with partner folders; not on the test server, so not seen),
-  Clear all filters; filled symbol + count badge while on; a chip per filter clears it (`LibraryFilterChips`) — seen on
+  Auto-Advance and Delete Rejected…), Clear all filters; filled symbol + count badge while on; a chip per filter clears it (`LibraryFilterChips`) — seen on
   the Mac, iPhone 17 and iPad (UI test `ToolbarsTourTests` taps Favorites and the chip). `TimelineScreen(initialKind:)`
   for §19.1; debug builds: `PHOTOS_DEBUG_LIBRARY_KIND=favorites`. Unit tests: `LibraryToolbarTests`.
 - ✅ One zoom control: the Mac's slider and step buttons removed (⌘+/⌘−, View menu, pinch remain).
@@ -2192,13 +2191,12 @@ Pro, iPad Pro 13-inch) against 8089; shots and accessibility trees in `~/aloha-w
 ## Frontend pass 2026-12-20 — Library picker and library scope (issues #46, #47)
 - ✅ **Compact view picker** (issue #46, #49): iPhone, iPad and Vision Pro show the Library's zoom levels as a
   compact capsule with short labels (Years · Months · Days · All) instead of the wide segmented control; the chosen
-  level has a soft pill, VoiceOver and the UI tours keep "All Photos", and the capsule falls back to a solid surface
+  level has a soft pill, and the capsule falls back to a solid surface
   with Reduce Transparency or Increase Contrast (`chromeGlass`). The Mac keeps its segmented toolbar picker. Unit-tested
   short labels (`LibraryToolbarTests`); macOS, generic iOS and generic visionOS builds succeed. On the iPhone the
   picker has since become part of the scrolled bar ("Native tab bar at the bottom" above).
-- ⬜ **"My Photos" / "All Photos" switch** (issue #47): not in the code. A first version was made on a local branch and
-  never reached the repository; it is being built in round 13. Until then "Hide partner photos" in the Library's filter
-  menu leaves the partner folders out.
+- ✅ **"My Photos" / "All Photos"** (issue #47): built in round 13, see "Round 13 — scope" below. A first version made on a
+  local branch here never reached the repository.
 
 ## Frontend pass 2026-12-21 — iPhone Photos look (search, editor, album cards)
 This work was missing from #49 and came back with round 13, which reviewed it and looked at it in the iPhone and iPad
@@ -2245,7 +2243,7 @@ simulators (see "Round 13 — looks"). The checks named here are those of the fi
   the image pipeline and caches (Swift runtime crash with many image reads; regression test with 300,000 reads); the
   keychain falls back to and migrates from the debug file store and removes stale copies, so the debug login survives
   (`MissingLoginTests`, `KeychainFallbackTests`).
-- ✅ **Upstream**: PR #48 (GRDB 7.12.1) merged as `9d75c9c`. Issue #46 is implemented in #49, #47 is being built in round 13.
+- ✅ **Upstream**: PR #48 (GRDB 7.12.1) merged as `9d75c9c`. Issue #46 is implemented in #49, #47 was built in round 13 ("Round 13 — scope").
 - Checks: full `swift test` with `PHOTOS_SKIP_PERFORMANCE=1`: 1,905 tests in 365 suites passed; focused film suites
   3 × 23 tests in 5 suites passed; `swift-format lint --strict` clean on all changed files;
   `xcstrings-comments.py --check` clean; generic iOS Simulator build and simulator launch in the report.
@@ -2328,8 +2326,8 @@ SPEC §8 has the rules these follow. Every point has a test unless it says other
   50 000 photos 107.8 → 22.6 ms; a look for photos to compare with nothing cached 62 s → under 1 ms; `LibrarySummary`
   176.6 → 168.2 ms (no real change), but only built when a zoom level opens; memories, moments and the map card only
   after the library changed.
-- 🟡 Left: `GridFeed`/`GridModel` still build their sections from all rows after a patch; a 5xx answer to one operation
-  pauses the whole queue; extensions that open the database do not post GRDB's suspend notification.
+- ✅ **One photo the server fails on** (5xx) holds back only its own changes; three different ones in a row pause the queue.
+- 🟡 Left: `GridFeed`/`GridModel` still build their sections from all rows after a patch; extensions that open the database do not post GRDB's suspend notification.
 - 🟡 Not checked on a device: that the 0xdead10cc terminations are gone.
 
 ## Round 13 — grid (2026-12-28)
@@ -2349,7 +2347,8 @@ SPEC §8 has the rules these follow. Every point has a test unless it says other
 - ✅ **Viewer:** the pages are computed once per change of the library (`ViewerPagesCache`), the drag pose lives in its
   own views, so a drag frame no longer maps the whole library.
 - ✅ **Context menu:** the everyday actions, the rare ones under More.
-- ⬜ `LibraryBackupNotice` is an empty adapter until `BackupReminderNotice` (fix/r13-backup) is on the same branch.
+- ✅ **One thing at a time:** "Backup is off" (`BackupReminderNotice`) took the place of the backup tip; while it shows, no
+  other tip does.
 
 ## Round 13 — My Photos on TV, Watch and in widgets (2026-12-28)
 - ✅ **Apple TV** (issue #47, SPEC §23): a menu "My Photos / All Photos" above the shelves and in the header of the

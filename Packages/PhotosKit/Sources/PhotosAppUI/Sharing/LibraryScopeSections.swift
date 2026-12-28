@@ -35,22 +35,24 @@ struct MyPhotosSection: View {
                         mac: LocalizedStringResource("Add Folder…", bundle: .module),
                         other: LocalizedStringResource("Add folder…", bundle: .module))
                 ) { pickingFolder = true }
+                // On the button: a sheet of the section would be one of every row, which closes the sheet around it.
+                .sheet(isPresented: $pickingFolder) {
+                    ServerFolderPicker(excluded: model.personalFolders) { folder in
+                        if showsChosen { model.scope = .mine }
+                        Task { await model.setPersonalFolders(model.personalFolders + [folder]) }
+                    }
+                }
                 if model.working { ProgressView().controlSize(.small) }
                 if let error = model.error { Text(error).foregroundStyle(.red).font(.footnote) }
             } header: {
-                Text(LibraryScopeWording.title(.mine))
+                // The sheet has it as its title.
+                if !showsChosen { Text(LibraryScopeWording.title(.mine)) }
             } footer: {
                 Text(
                     "Without a folder, My Photos has all photos on your own storage. Add folders to see only those, with their subfolders. Folders shared with you are only part of it when you add them here.",
                     bundle: .module, comment: "Settings › Sharing & family: footer of the section My Photos.")
             }
             .disabled(model.working)
-            .sheet(isPresented: $pickingFolder) {
-                ServerFolderPicker(excluded: model.personalFolders) { folder in
-                    if showsChosen { model.scope = .mine }
-                    Task { await model.setPersonalFolders(model.personalFolders + [folder]) }
-                }
-            }
         }
     }
 
@@ -111,7 +113,6 @@ struct MyPhotosFoldersSheet: View {
                 }
         }
         .sheetMinimumSize(width: 460, height: 380)
-        .presentationDetents([.medium, .large])
     }
 }
 
