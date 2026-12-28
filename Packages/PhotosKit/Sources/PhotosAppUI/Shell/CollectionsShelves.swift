@@ -179,11 +179,13 @@ enum CollectionsOverview {
         @Environment(SessionModel.self) private var session
         @Environment(\.routeTransitionNamespace) private var transitions
         @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-        /// A memory zooms out of its card (SPEC §17.4).
-        @Namespace private var zoom
+        /// "Show memories" (Settings, a memory card's menu).
+        @AppStorage(TimelineDisplay.showsMemoriesKey) private var showsMemories = true
+        /// The stories play only while they are seen: not scrolled away, not on another tab.
+        @State private var memoriesOnScreen = true
+        @State private var tabIsShown = true
 
         static let albumSide: CGFloat = 150
-        static let memorySize = CGSize(width: 210, height: 150)
         static let personSide: CGFloat = 84
 
         var title: String {
@@ -282,27 +284,22 @@ enum CollectionsOverview {
         @ViewBuilder var memoriesRow: some View {
             if let memories = model.memories, memories.isEmpty {
                 emptyNote(Text("Memories appear here as your library grows.", bundle: .module, comment: "Collections: no memories yet."))
+            } else if !showsMemories {
+                // Hidden by the user (a card's menu, Settings): the title still opens them all.
+                EmptyView()
+            } else if let memories = model.memories {
+                MemoriesStrip(memories: memories)
+                    .environment(\.memoryStoriesOnScreen, memoriesOnScreen && tabIsShown)
+                    .onScrollVisibilityChange(threshold: 0.3) { visible in memoriesOnScreen = visible }
+                    .onAppear { tabIsShown = true }
+                    .onDisappear { tabIsShown = false }
             } else {
-                row {
-                    if let memories = model.memories {
-                        ForEach(Array(memories.prefix(CollectionsOverview.shelfLimit))) { (memory: Memory) in
-                            NavigationLink {
-                                MemoryScreen(memory: memory).cardTransitionDestination(id: memory.id, in: zoom)
-                            } label: {
-                                // At accessibility text sizes the titles go below the picture (`MemoryCard`).
-                                MemoryCard(memory: memory, compact: true, pictureHeight: Self.memorySize.height)
-                                    .frame(
-                                        width: Self.memorySize.width,
-                                        height: dynamicTypeSize.isAccessibilitySize ? nil : Self.memorySize.height
-                                    )
-                                    .cardTransitionSource(id: memory.id, in: zoom, cornerRadius: 12)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    } else {
-                        placeholders(count: 2, size: Self.memorySize)
-                    }
-                }
+                // The stories' shape, so that the shelves below do not move when they come.
+                RoundedRectangle(cornerRadius: 16).fill(.quaternary)
+                    .frame(height: MemoryStory.height(compact: true))
+                    .padding(.horizontal)
+                    .padding(.vertical, MemoriesStrip.verticalPadding)
+                    .accessibilityHidden(true)
             }
         }
 

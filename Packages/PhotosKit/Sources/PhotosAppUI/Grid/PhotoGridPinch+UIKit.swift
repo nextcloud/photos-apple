@@ -107,16 +107,18 @@
         func place(_ id: FileID, viewY: CGFloat) {
             core.restore(id) { [weak self] id in
                 guard let self, let indexPath = self.indexPath(for: id) else { return }
+                self.adjustingOffset += 1
                 self.collectionView.layoutIfNeeded()
+                self.adjustingOffset -= 1
                 guard let frame = self.collectionView.layoutAttributesForItem(at: indexPath)?.frame else { return }
-                let contentHeight = max(
-                    self.collectionView.contentSize.height, self.collectionView.collectionViewLayout.collectionViewContentSize.height)
+                let contentHeight = self.collectionView.collectionViewLayout.collectionViewContentSize.height
                 let inCollection = viewY - self.collectionView.frame.minY
                 let offset = GridAnchor.offset(
                     documentY: Double(frame.midY - inCollection + self.topInset), topInset: Double(self.topInset),
                     contentHeight: Double(contentHeight), bottomInset: Double(self.collectionView.adjustedContentInset.bottom),
                     viewportHeight: Double(self.collectionView.bounds.height))
-                self.collectionView.setContentOffset(CGPoint(x: self.collectionView.contentOffset.x, y: CGFloat(offset)), animated: false)
+                self.setOffset(y: CGFloat(offset))
+                self.notePlacement()
             }
         }
     }

@@ -33,13 +33,6 @@
         func collectionView(_ collectionView: UICollectionView, viewForSupplementaryElementOfKind kind: String, at indexPath: IndexPath)
             -> UICollectionReusableView
         {
-            if kind == Self.gridHeaderKind {
-                let slot =
-                    collectionView.dequeueReusableSupplementaryView(
-                        ofKind: kind, withReuseIdentifier: GridHeaderSlot.reuseIdentifier, for: indexPath) as! GridHeaderSlot
-                slot.hold(headerHost?.view)
-                return slot
-            }
             let header =
                 collectionView.dequeueReusableSupplementaryView(
                     ofKind: kind, withReuseIdentifier: SectionHeader.reuseIdentifier, for: indexPath)

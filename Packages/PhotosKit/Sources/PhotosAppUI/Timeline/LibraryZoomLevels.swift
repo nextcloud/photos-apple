@@ -51,9 +51,8 @@ final class LibraryZoomModel {
     /// The grid is at its bottom now (the newest photos): the native tab bar shows there and the zoom levels while
     /// scrolling (SPEC §17.5).
     var gridIsAtBottom = true
-    /// The native tab bar is the bottom bar right now (All Photos at its bottom); otherwise the floating bar shows
-    /// the zoom levels.
-    var showsNativeTabs: Bool { level == .all && gridIsAtBottom }
+    /// Scrolls the grid to its newest photos, animated or at once (set by the grid's screen).
+    @ObservationIgnored var scrollGridToNewest: @MainActor (Bool) -> Void = { _ in }
     /// Changes the grid's zoom step (set by the timeline screen).
     @ObservationIgnored var setGridStep: @MainActor (Int) -> Void = { _ in }
     /// Moment titles of the days (SPEC §16.1) and what a tap on one opens (set by the timeline screen).
@@ -205,8 +204,15 @@ final class LibraryZoomModel {
     }
 
     /// The picker, a menu command or a key: straight to `level`, at what is on screen now.
+    ///
+    /// All Photos while it is shown already goes to the newest photos, as a tap on a tab that is shown goes to its start.
     func select(_ target: LibraryZoomLevel, currentStep: Int) {
-        guard target != level else { return }
+        guard target != level else {
+            // A level that still waits for its summary is no longer wanted.
+            opening?.cancel()
+            if target == .all { showNewest() }
+            return
+        }
         // Between the summary levels, and back to the grid, the summary on screen is the right one.
         guard level == .all else { return open(target, currentStep: currentStep) }
         whenBuilt { [weak self] in self?.open(target, currentStep: currentStep) }
@@ -250,6 +256,18 @@ final class LibraryZoomModel {
             let visibleBucket = visible[level].flatMap { id in summary.buckets(level).first { $0.id == id } }
             move(from: level, by: zoomIn ? 1 : -1, bucket: visibleBucket ?? summary.buckets(level).last, at: .top)
         }
+    }
+
+    /// The newest photos, from wherever the Library is: a tap on Library or All, Go ▸ Newest Photos.
+    func showNewest() {
+        guard level != .all else {
+            scrollGridToNewest(true)
+            return
+        }
+        zoomedIn = true
+        anchor = .bottom
+        scrollGridToNewest(false)
+        enterGrid(at: nil, fraction: 0)
     }
 
     private func enterGrid(at fileId: FileID?, fraction: Double) {
@@ -370,12 +388,26 @@ extension EnvironmentValues {
 @MainActor
 @Observable
 final class LibraryZoomChrome {
-    var model: LibraryZoomModel?
+    var model: LibraryZoomModel? {
+        didSet {
+            guard wantsNewest, let model else { return }
+            wantsNewest = false
+            // The grid's screen has just appeared: its grid hears it once it is laid out.
+            Task { model.showNewest() }
+        }
+    }
+    /// The newest photos were asked for while no timeline was on screen.
+    @ObservationIgnored private var wantsNewest = false
     var gridStep = GridColumns.default
     /// The picker is on screen: the Library's grid has tiles and nothing is being selected.
     var showsPicker = false
     /// The bottom bar hosts the picker, so the grid does not draw the floating capsule of its own.
     var hostsInTabBar = false
+
+    /// The newest photos of the timeline on screen, or of the next one that appears.
+    func showNewest() {
+        if let model { model.showNewest() } else { wantsNewest = true }
+    }
 }
 
 /// The haptics of the zoom levels and the timeline (SPEC §15.5).
@@ -525,34 +557,42 @@ struct LibraryZoomSegments: View {
     var gridStep: Int
     /// Tighter type and padding for the iPhone Library's bar (`UnifiedLibraryBar`).
     var tight = false
-    /// The iPhone bar's form (SPEC §17.5): equal segments, white labels and a darker glass capsule on the chosen level,
-    /// with the capsule sliding between the segments, as in Apple Photos.
+    /// The iPhone bar's form (SPEC §17.5): equal segments and a darker glass capsule on the chosen level, with the capsule
+    /// sliding between the segments, as in Apple Photos.
     var bar = false
-    /// Which levels the row offers; all four, unless the iPhone's bar leaves out the days (they look like All Photos).
+    /// The bar's segments grow with it (`UnifiedLibraryBar`).
+    var barHeight: CGFloat = 42
+    /// Which levels the row offers; all four, unless the iPhone's bar leaves out the days (`barLevels`).
     var levels: [LibraryZoomLevel] = LibraryZoomLevel.allCases
     @Namespace private var selectionSpace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// The segments of the iPhone's bar. The days have none, there is little room; while they are shown (a pinch leads
+    /// there) theirs is there too, so that the pill always says which level is on screen.
+    static func barLevels(showing level: LibraryZoomLevel) -> [LibraryZoomLevel] {
+        level == .days ? LibraryZoomLevel.allCases : [.years, .months, .all]
+    }
 
     var body: some View {
         HStack(spacing: bar ? 0 : 2) {
             ForEach(levels, id: \.self) { (level: LibraryZoomLevel) in
-                // The bar has no Days segment: the days show as All Photos, which they look like (SPEC §17.5).
-                let selected: Bool = model.level == level || (bar && level == .all && model.level == .days)
+                let selected: Bool = model.level == level
                 Button {
                     model.select(level, currentStep: gridStep)
                 } label: {
                     Text(LibraryZoomPicker.shortTitle(level))
                         .font(.subheadline.weight(selected ? .semibold : .regular))
-                        .foregroundStyle(
-                            bar ? (selected ? Color.primary : Color.white) : Color.primary
-                        )
+                        // Not a fixed white: on glass the system keeps `.primary` readable over dark and bright photos, and
+                        // it stays readable on the solid bar of Reduce Transparency and Increase Contrast.
+                        .foregroundStyle(.primary)
                         .lineLimit(1)
                         .minimumScaleFactor(bar ? 0.6 : 0.75)
-                        .shadow(color: bar ? .black.opacity(0.22) : .clear, radius: 1.5, y: 0.5)
                         .frame(maxWidth: bar ? .infinity : nil)
                         .padding(.horizontal, bar ? 4 : (tight ? 7 : 13))
                         .padding(.vertical, bar ? 0 : 8)
-                        .frame(height: bar ? 42 : nil)
+                        .frame(height: bar ? barHeight : nil)
                         .background {
                             if selected {
                                 if bar {
@@ -568,6 +608,8 @@ struct LibraryZoomSegments: View {
                 // The full name for VoiceOver and the UI tours ("All Photos"), also where the pill says "All".
                 .accessibilityLabel(Text(LibraryZoomPicker.title(level)))
                 .accessibilityAddTraits(selected ? .isSelected : [])
+                // The labels stop growing at some size, as a tab bar's do: a long press shows them large.
+                .accessibilityShowsLargeContentViewer { Text(LibraryZoomPicker.title(level)) }
             }
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: model.level)
@@ -575,7 +617,16 @@ struct LibraryZoomSegments: View {
 
     /// The darker, translucent glass capsule of the chosen level: a rim of light along its rounded edge and a soft
     /// shadow, so it sits in the glass of the pill instead of on it.
-    var selectedCapsule: some View {
+    @ViewBuilder var selectedCapsule: some View {
+        if reduceTransparency || contrast == .increased {
+            // The bar is a solid surface then: glass on it would hardly be seen.
+            Capsule().fill(.primary.opacity(0.18))
+        } else {
+            glassCapsule
+        }
+    }
+
+    var glassCapsule: some View {
         capsuleGlass
             .overlay {
                 Capsule().strokeBorder(
@@ -659,118 +710,6 @@ struct LibraryZoomPicker: View {
         }
     }
 }
-
-#if os(iOS)
-    /// The iPhone Library's floating bottom bar while scrolling (SPEC §17.5), as in Apple Photos' Liquid Glass
-    /// design: three separate glass elements over the photos. At the leading edge a circle with the blue Library icon,
-    /// in the middle a wide pill with the zoom levels (Years · Months · All; the days look like All Photos and have no
-    /// segment), at the trailing edge a circle with Search. At the bottom (the newest photos) the native tab bar shows
-    /// Library, Collections and Search instead, with the system's Liquid Glass; an upload, the backup or an import
-    /// brings the native tab bar and its accessory back while it runs.
-    struct UnifiedLibraryBar: View {
-        @Bindable var model: LibraryZoomModel
-        var gridStep: Int
-        var selected: AppDestination
-        var onTab: (AppDestination) -> Void
-
-        static let height: CGFloat = 50
-
-        var body: some View {
-            GlassEffectContainer(spacing: 14) {
-                HStack(spacing: 14) {
-                    libraryButton
-                    zoomPill
-                    searchButton
-                }
-            }
-            .glassEffectTransition(.matchedGeometry)
-            .padding(.horizontal, 20)
-            .padding(.top, 4)
-            .padding(.bottom, 2)
-            .sensoryFeedback(.selection, trigger: selected)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("unified-library-bar")
-            .accessibilityAddTraits(.isTabBar)
-        }
-
-        /// The Library tab: a circle with its blue photo icon.
-        var libraryButton: some View {
-            let isSelected = selected == .library
-            return Button {
-                onTab(.library)
-            } label: {
-                Image(systemName: "photo.on.rectangle.angled")
-                    .symbolRenderingMode(.palette)
-                    .font(.system(size: 24, weight: .regular))
-                    .foregroundStyle(Color.blue, Color.blue.opacity(0.6))
-                    .frame(width: Self.height, height: Self.height)
-                    .contentShape(.circle)
-            }
-            .buttonStyle(.plain)
-            .barGlass(in: .circle)
-            .accessibilityIdentifier("app-tab-\(AppDestination.library.rawValue)")
-            .accessibilityLabel(Text(String(localized: AppDestination.library.title)))
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
-        }
-
-        /// Years · Months · All in a pill as wide as the space between the circles.
-        var zoomPill: some View {
-            LibraryZoomSegments(model: model, gridStep: gridStep, tight: true, bar: true, levels: [.years, .months, .all])
-                .padding(4)
-                .frame(height: Self.height)
-                .frame(maxWidth: .infinity)
-                .barGlass(in: .capsule)
-        }
-
-        /// Search: a circle with a white magnifying glass.
-        var searchButton: some View {
-            let isSelected = selected == .search
-            return Button {
-                onTab(.search)
-            } label: {
-                Image(systemName: AppDestination.search.systemImage)
-                    .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.25), radius: 1.5, y: 0.5)
-                    .frame(width: Self.height, height: Self.height)
-                    .contentShape(.circle)
-            }
-            .buttonStyle(.plain)
-            .barGlass(in: .circle)
-            .accessibilityIdentifier("app-tab-\(AppDestination.search.rawValue)")
-            .accessibilityLabel(Text(String(localized: AppDestination.search.title)))
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
-        }
-    }
-
-    /// Liquid Glass for the floating bar's three elements (`glassEffect` with the interactive effect and the highlights
-    /// and shadows of the system's glass); a solid surface with a hairline edge with Reduce Transparency or Increase
-    /// Contrast, as the system does it.
-    private struct BarGlass<S: InsettableShape>: ViewModifier {
-        let shape: S
-        @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-        @Environment(\.colorSchemeContrast) private var contrast
-
-        func body(content: Content) -> some View {
-            if reduceTransparency || contrast == .increased {
-                content
-                    .background(.background, in: shape)
-                    .overlay { shape.strokeBorder(.separator, lineWidth: contrast == .increased ? 1 : 0.5) }
-                    .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
-            } else {
-                // The system's glass on its own: clear, adaptive, with its own refraction, edge highlight and shadow,
-                // so the bar matches the native tab bar instead of reading as a grey frost.
-                content.glassEffect(.regular.interactive(), in: shape)
-            }
-        }
-    }
-
-    private extension View {
-        func barGlass<S: InsettableShape>(in shape: S) -> some View {
-            modifier(BarGlass(shape: shape))
-        }
-    }
-#endif
 
 // MARK: - Years, months and days
 
@@ -998,20 +937,14 @@ struct SummaryCard: View {
                 .font(large ? Typography.yearTitle : Typography.overlayTitle)
             Text(AccessibilityText.photos(bucket.count))
                 .font(large ? Typography.count : Typography.smallCount)
-                .opacity(0.85)
         }
         .foregroundStyle(.white)
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .padding(large ? 16 : 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(alignment: .bottom) {
-            LinearGradient(
-                colors: [.black.opacity(OverlayLegibility.scrimOpacity(base: 0.55, increased: increased)), .clear],
-                startPoint: .bottom, endPoint: .top
-            )
-            .padding(.top, -30)
-        }
+        // The shade of the memory cards: white keeps 4.5:1 on any photo, also a bright one (SPEC §20.3).
+        .background { CaptionScrim(increased: increased, fade: large ? 56 : 30) }
     }
 
     var increased: Bool { contrast == .increased || reduceTransparency }
@@ -1174,9 +1107,9 @@ extension View {
             guard let model else { return }
             model.gridTopItem = { locator.topItem() }
             model.gridAtBottom = { locator.isAtBottom() }
-            // The grid starts at the newest photos: the bar keeps its tabs (its default) until the grid reports a
-            // scroll away from the bottom.
-            locator.resetAtBottomReport()
+            model.scrollGridToNewest = { locator.scrollToNewest($0) }
+            // The grid opens at the newest photos: the bar keeps its tabs until the grid reports a scroll away from them.
+            model.gridIsAtBottom = locator.isNearBottom()
             locator.atBottomChanged = { [weak model] atBottom in model?.gridIsAtBottom = atBottom }
         }
     }

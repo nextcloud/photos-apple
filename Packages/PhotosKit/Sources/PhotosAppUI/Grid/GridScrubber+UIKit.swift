@@ -34,6 +34,8 @@
         var onScrub: ((Double) -> Void)?
         /// VoiceOver: jump to the next (+1, older) or previous (−1) year.
         var onStep: ((Int) -> Void)?
+        /// The finger left the scrubber.
+        var onEnd: (() -> Void)?
 
         private(set) var isScrubbing = false
         private var position = 0.0
@@ -107,6 +109,7 @@
                 isScrubbing = false
                 setNeedsDisplay()
                 scheduleHide()
+                onEnd?()
             }
         }
 
