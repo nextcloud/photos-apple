@@ -16,5 +16,8 @@ import PhotosCore
         return shared
     }
 
+    /// Only looks at the backup when the app leaves the screen: that is no reason to keep the databases open.
+    static var backupWhenLeaving: BackupModel { shared.backup }
+
     private static let shared = AppModel()
 }

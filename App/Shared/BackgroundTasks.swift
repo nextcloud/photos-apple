@@ -54,7 +54,7 @@
         /// app has just left the screen) for a backup pass: it records what arrived and hands the next files to the
         /// system. When the time is over the pass is interrupted; what it handed over goes on.
         @MainActor static func continueBackup(_ application: UIApplication) {
-            guard application.applicationState != .active, AppHost.model.backup.settings.isEnabled else { return }
+            guard application.applicationState != .active, AppHost.backupWhenLeaving.settings.isEnabled else { return }
             let work = Task { @MainActor in await run(sync: false) }
             let identifier = application.beginBackgroundTask(withName: "Backup") { work.cancel() }
             Task { @MainActor in
@@ -115,7 +115,7 @@
             // A backup pass that is running when the app leaves the screen gets the time to hand its next files to the system.
             NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
                 Task { @MainActor in
-                    if AppHost.model.backup.status.isRunning { BackgroundTasks.continueBackup(UIApplication.shared) }
+                    if AppHost.backupWhenLeaving.status.isRunning { BackgroundTasks.continueBackup(UIApplication.shared) }
                 }
             }
             PushNotifications.install(delegate: NotificationRouter.shared) { UIApplication.shared.registerForRemoteNotifications() }
