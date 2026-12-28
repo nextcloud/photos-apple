@@ -11,25 +11,47 @@ import PhotosModel
 // favourite, archive, export, share as a link, show a photo or a memory. With `PhotoEntity` the actions chain in
 // Shortcuts and personal automations ("every Sunday: find photos rated ★★★★★ from this week → add to album Best of").
 // The work is done by `SessionModel+Intents` (PhotosCore); these types only describe the actions.
+//
+// All of them need an unlocked device (`authenticationPolicy`), and an unlocked app when app lock is on (`IntentSession`).
 
 enum OrganizeIntentError: Error, CustomLocalizedStringResourceConvertible {
     case signedOut
     case albumNotFound
     case nothingFound
+    case locked
+    case guestMode
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .signedOut: "Sign in to Nextcloud Photos first."
         case .albumNotFound: "The album was not found in the account shown in Nextcloud Photos."
         case .nothingFound: "No photos were found."
+        case .locked: "Nextcloud Photos is locked. Open the app and unlock it, then try again."
+        case .guestMode: "Nextcloud Photos is in Guest Mode. End it first."
         }
     }
 }
 
+extension OrganizeIntentError {
+    init(_ refusal: IntentAccess.Refusal) {
+        self =
+            switch refusal {
+            case .signedOut: .signedOut
+            case .locked: .locked
+            case .guestMode: .guestMode
+            }
+    }
+}
+
 @MainActor enum IntentSession {
+    /// The session of the account shown. Refused while the app is locked or in Guest Mode (`IntentAccess`): an intent runs
+    /// without a window, so the app's own lock screen would not stop it.
     static func current() throws -> SessionModel {
-        guard let session = AppHost.model.session, !session.isSignedOut else { throw OrganizeIntentError.signedOut }
-        return session
+        do {
+            return try IntentAccess.session(of: AppHost.model)
+        } catch {
+            throw OrganizeIntentError(error)
+        }
     }
 
     /// The link that identifies a photo of the account shown (`nextcloudphotos://user@host/photo/<id>`).
@@ -171,6 +193,7 @@ struct FindPhotosIntent: AppIntent {
     static let title: LocalizedStringResource = "Find Photos"
     static let description = IntentDescription(
         "Finds photos and videos in Nextcloud Photos by words (people, places, tags, names, years), person, album, date and favorites.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Search for") var text: String?
     @Parameter(title: "Person") var person: PersonEntity?
@@ -206,6 +229,7 @@ struct FindPhotosIntent: AppIntent {
 struct CreateAlbumFromSearchIntent: AppIntent {
     static let title: LocalizedStringResource = "Create Album from Search"
     static let description = IntentDescription("Makes a new album in Nextcloud Photos with the photos a search finds.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Album name") var name: String
     @Parameter(title: "Search for") var search: String
@@ -228,6 +252,7 @@ struct CreateAlbumFromSearchIntent: AppIntent {
 struct AddPhotosToAlbumIntent: AppIntent {
     static let title: LocalizedStringResource = "Add Photos to Album"
     static let description = IntentDescription("Adds photos to an album in Nextcloud Photos. Only your own photos can be added.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Photos") var photos: [PhotoEntity]
     @Parameter(title: "Album") var album: AlbumEntity
@@ -245,6 +270,7 @@ struct AddPhotosToAlbumIntent: AppIntent {
 struct RatePhotosIntent: AppIntent {
     static let title: LocalizedStringResource = "Rate Photos"
     static let description = IntentDescription("Gives photos a star rating (0 removes it), shared with your other devices.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Photos") var photos: [PhotoEntity]
     @Parameter(title: "Stars", default: 5, inclusiveRange: (0, 5)) var stars: Int
@@ -261,6 +287,7 @@ struct RatePhotosIntent: AppIntent {
 struct FlagPhotosIntent: AppIntent {
     static let title: LocalizedStringResource = "Flag Photos"
     static let description = IntentDescription("Marks photos as picked or rejected, or removes the flag.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Photos") var photos: [PhotoEntity]
     @Parameter(title: "Flag", default: .pick) var flag: PhotoFlagEnum
@@ -277,6 +304,7 @@ struct FlagPhotosIntent: AppIntent {
 struct FavoritePhotosIntent: AppIntent {
     static let title: LocalizedStringResource = "Favorite Photos"
     static let description = IntentDescription("Adds photos to your favorites, or removes them.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Photos") var photos: [PhotoEntity]
     @Parameter(title: "Favorite", default: true) var favorite: Bool
@@ -299,6 +327,7 @@ struct FavoritePhotosIntent: AppIntent {
 struct ArchivePhotosIntent: AppIntent {
     static let title: LocalizedStringResource = "Archive Photos"
     static let description = IntentDescription("Moves your own photos to the archive, out of the library.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Photos") var photos: [PhotoEntity]
 
@@ -314,6 +343,7 @@ struct ArchivePhotosIntent: AppIntent {
 struct ExportPhotosIntent: AppIntent {
     static let title: LocalizedStringResource = "Export Photos"
     static let description = IntentDescription("Downloads the originals, to pass them on to other actions (Save to Files, Share…).")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Photos") var photos: [PhotoEntity]
 
@@ -331,6 +361,7 @@ struct ExportPhotosIntent: AppIntent {
 struct SharePhotosLinkIntent: AppIntent {
     static let title: LocalizedStringResource = "Share Photos as Link"
     static let description = IntentDescription("Puts your own photos into a new album with a public link and returns the link.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Photos") var photos: [PhotoEntity]
     @Parameter(title: "Album name") var name: String?
@@ -349,6 +380,7 @@ struct SharePhotosLinkIntent: AppIntent {
 struct ShowPhotoIntent: AppIntent {
     static let title: LocalizedStringResource = "Show Photo"
     static let description = IntentDescription("Opens a photo in Nextcloud Photos.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let supportedModes: IntentModes = .foreground(.immediate)
 
     @Parameter(title: "Photo") var photo: PhotoEntity
@@ -362,6 +394,7 @@ struct ShowPhotoIntent: AppIntent {
 struct ShowMemoryIntent: AppIntent {
     static let title: LocalizedStringResource = "Show Memories"
     static let description = IntentDescription("Opens your memories in Nextcloud Photos (On this day for a memory of this day).")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     static let supportedModes: IntentModes = .foreground(.immediate)
 
     @Parameter(title: "Memory") var memory: MemoryEntity?
@@ -375,6 +408,7 @@ struct ShowMemoryIntent: AppIntent {
 struct GetMemoryPhotosIntent: AppIntent {
     static let title: LocalizedStringResource = "Get Photos of Memory"
     static let description = IntentDescription("Returns the photos of a memory, for example to make a slideshow or wallpaper.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Memory") var memory: MemoryEntity
 

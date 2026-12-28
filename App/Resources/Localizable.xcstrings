@@ -190,6 +190,12 @@
     "Moves your own photos to the archive, out of the library." : {
       "comment" : "Shortcuts action description."
     },
+    "Nextcloud Photos is in Guest Mode. End it first." : {
+      "comment" : "Shortcuts and Siri: an action was refused because Guest Mode is on."
+    },
+    "Nextcloud Photos is locked. Open the app and unlock it, then try again." : {
+      "comment" : "Shortcuts and Siri: an action was refused because app lock is on and the app is locked."
+    },
     "Nextcloud Photos view" : {
       "comment" : "Name of the kind of thing the \"Open in Nextcloud Photos\" shortcut takes as its parameter (a view such as Library or Map). \"Nextcloud Photos\" is the app's name, do not translate it."
     },
@@ -333,6 +339,9 @@
     },
     "Type" : {
       "comment" : "Shortcuts action parameter of Find Photos: media type."
+    },
+    "Unlock Nextcloud Photos to turn off backup." : {
+      "comment" : "Control Center and Shortcuts: turning backup off while the app is locked opens the app."
     },
     "Uploads new photos of this device to your Nextcloud." : {
       "comment" : "Description of the \"Back up now\" action in Shortcuts."

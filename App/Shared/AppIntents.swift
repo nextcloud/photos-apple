@@ -86,7 +86,7 @@ struct PersonEntity: AppEntity {
 /// The albums and people Shortcuts and Siri may offer: what Spotlight has (nothing hidden, nothing while app lock is on).
 enum IntentCollections {
     @MainActor static func entries(_ kind: SpotlightEntry.Kind) async -> [(id: String, title: String)] {
-        guard let session = AppHost.model.session else { return [] }
+        guard let session = try? IntentSession.current() else { return [] }
         let account = session.account
         return await session.intentEntries().filter { $0.kind == kind }.compactMap { entry in
             entry.link.url(for: account).map { (id: $0.absoluteString, title: entry.title) }
