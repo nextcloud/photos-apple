@@ -73,10 +73,10 @@
     "All Photos" : {
       "comment" : "TV: the view of the library with own photos and those shared with the user."
     },
-    "All Photos also has the photos of the folders shared with you that are in your library. Choose the folders in Nextcloud Photos on your iPhone, iPad or Mac." : {
+    "All Photos is everything in your library, also what others share with you. Choose the folders in Nextcloud Photos on your iPhone, iPad or Mac." : {
       "comment" : "TV settings: explanation under the choice between My Photos and All Photos."
     },
-    "All Photos also shows the photos others share with you." : {
+    "All Photos shows everything in your library." : {
       "comment" : "TV: explanation on the home screen when the view My Photos is empty."
     },
     "Allow access on your server's page." : {

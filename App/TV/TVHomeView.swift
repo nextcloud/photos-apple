@@ -156,7 +156,10 @@ struct TVShelvesView: View {
     var body: some View {
         ScrollView(.vertical) {
             LazyVStack(alignment: .leading, spacing: 56) {
-                TVScopeMenu().focusSection()
+                if session.libraryScope?.offersSwitch == true {
+                    // As wide as the shelves: up and down reach it from every card, not only from the ones below it.
+                    TVScopeMenu().frame(maxWidth: .infinity, alignment: .leading).focusSection()
+                }
                 if isViewEmpty {
                     emptyView
                 } else if !library.hasLoaded || isEmpty {
@@ -240,7 +243,7 @@ struct TVShelvesView: View {
             }
         } description: {
             Text(
-                "All Photos also shows the photos others share with you.",
+                "All Photos shows everything in your library.",
                 comment: "TV: explanation on the home screen when the view My Photos is empty.")
         } actions: {
             Button {

@@ -64,7 +64,7 @@ struct TVScopeSection: View {
             Text("Library", comment: "TV settings: section header of the choice between My Photos and All Photos.")
         } footer: {
             Text(
-                "All Photos also has the photos of the folders shared with you that are in your library. Choose the folders in Nextcloud Photos on your iPhone, iPad or Mac.",
+                "All Photos is everything in your library, also what others share with you. Choose the folders in Nextcloud Photos on your iPhone, iPad or Mac.",
                 comment: "TV settings: explanation under the choice between My Photos and All Photos.")
         }
     }

@@ -53,7 +53,7 @@ struct WatchScopeView: View {
                 "Switched on your iPhone. The photos are on their way.",
                 comment: "Watch: the iPhone shows the other view, its photos have not arrived.")
         case .unreachable:
-            Text("Your iPhone can't be reached, so nothing was changed.", comment: "Watch: the view was not switched.")
+            Text("Your iPhone didn't answer. The photos here stay as they are.", comment: "Watch: the view was not switched.")
         case .refused:
             Text(
                 "Your iPhone didn't switch. Open Nextcloud Photos there first.",

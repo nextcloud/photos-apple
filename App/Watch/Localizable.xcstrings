@@ -74,7 +74,7 @@
     "This also changes the view on your iPhone." : {
       "comment" : "Watch: explanation under My Photos / All Photos."
     },
-    "Your iPhone can't be reached, so nothing was changed." : {
+    "Your iPhone didn't answer. The photos here stay as they are." : {
       "comment" : "Watch: the view was not switched."
     },
     "Your iPhone can't be reached. You can switch when it is nearby." : {

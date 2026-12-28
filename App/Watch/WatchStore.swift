@@ -87,7 +87,10 @@ final class WatchStore: NSObject {
         }
         self.digest = digest
         // Whatever the phone shows now is the truth, also when someone chose something else there meanwhile.
-        if case .waiting = scopeSwitch { scopeSwitch = .none }
+        switch scopeSwitch {
+        case .asking: break
+        case .none, .waiting, .unreachable, .refused: scopeSwitch = .none
+        }
         let missing = digest.files.filter { !manager.fileExists(atPath: Self.directory.appending(path: $0).path(percentEncoded: false)) }
         if !missing.isEmpty, WCSession.default.activationState == .activated {
             // Files sent before the watch app was installed again, or lost: the phone sends them once more.
@@ -117,6 +120,11 @@ final class WatchStore: NSObject {
             return
         }
         scopeSwitch = .asking(scope)
+        // WatchConnectivity itself gives up only after minutes.
+        Task {
+            try? await Task.sleep(for: Self.answerTime)
+            phoneDidNotAnswer("no answer in time", to: scope)
+        }
         WCSession.default.sendMessage(WatchScopeRequest.message(scope)) { [weak self] reply in
             let answer = WatchScopeRequest.Answer(message: reply)
             Task { @MainActor in self?.phoneAnswered(answer, to: scope) }
@@ -125,6 +133,9 @@ final class WatchStore: NSObject {
             Task { @MainActor in self?.phoneDidNotAnswer(description, to: scope) }
         }
     }
+
+    /// How long the phone may take to answer; the system may have to start the app there first.
+    static let answerTime = Duration.seconds(20)
 
     private func phoneAnswered(_ answer: WatchScopeRequest.Answer, to scope: WatchDigest.Scope) {
         guard scopeSwitch == .asking(scope) else { return }
