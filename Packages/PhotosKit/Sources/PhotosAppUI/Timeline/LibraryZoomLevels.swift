@@ -642,7 +642,10 @@ struct LibraryZoomPicker: View {
         case .years: String(localized: "Years", bundle: .module, comment: "Library zoom level: one card per year.")
         case .months: String(localized: "Months", bundle: .module, comment: "Library zoom level: one card per month.")
         case .days: String(localized: "Days", bundle: .module, comment: "Library zoom level: a few photos of every day.")
-        case .all: String(localized: "All Photos", bundle: .module, comment: "Library zoom level: the grid of all photos.")
+        case .all:
+            String(
+                localized: "All", bundle: .module,
+                comment: "Library zoom level: the grid of every photo, beside Years, Months and Days.")
         }
     }
 

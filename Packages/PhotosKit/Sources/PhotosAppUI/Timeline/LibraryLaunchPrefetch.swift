@@ -25,6 +25,8 @@ final class LibraryLaunchPrefetch: Sendable {
         var account: String
         var excludedFolders: [String]
         var stacksCopies: Bool
+        /// "My Photos" or "All Photos" (SPEC §23): the first frame shows the view the user left.
+        var scope: LibraryScopeFilter = .all
     }
 
     private struct State {
@@ -53,22 +55,23 @@ final class LibraryLaunchPrefetch: Sendable {
     func start(_ session: SessionModel?) {
         guard let session, let services = session.services, !state.withLock({ $0.started }) else { return }
         let key = Key(
-            account: session.account.id.rawValue, excludedFolders: TimelineScreen.excludedFolders(session),
-            stacksCopies: UserDefaults.standard.object(forKey: TimelineDisplay.stackCopiesKey) as? Bool ?? true)
-        let library = services.library
+            account: session.account.id.rawValue, excludedFolders: session.excludedFolders,
+            stacksCopies: UserDefaults.standard.object(forKey: TimelineDisplay.stackCopiesKey) as? Bool ?? true,
+            scope: session.libraryFilter)
+        let library = services.library.scoped(key.scope)
         let showsMemories = UserDefaults.standard.object(forKey: TimelineDisplay.showsMemoriesKey) as? Bool ?? true
         let items: @Sendable () async throws -> [GridMedia] = {
             try await library.fetchGridItems(.all, excludedFolders: key.excludedFolders)
         }
-        let memories: @Sendable () async -> [Memory] = { await Self.memoryCards(services) }
+        let memories: @Sendable () async -> [Memory] = { await Self.memoryCards(services, library: library) }
         // The same burst evidence as the Library's own observation, so the seeded grid stacks alike (SPEC §21.4).
         let evidence = SimilarIndexing.isEnabled() ? StoredBurstEvidence(database: services.database) : nil
         start(key, items: items, memories: showsMemories ? memories : nil, evidence: evidence)
     }
 
     /// The memories strip's cards, as `MemoriesStrip.load` makes them, without the main actor.
-    private static func memoryCards(_ services: AccountServices) async -> [Memory] {
-        let snapshot: MemoriesSnapshot = (try? await services.library.memories()) ?? MemoriesSnapshot()
+    private static func memoryCards(_ services: AccountServices, library: LibraryStore) async -> [Memory] {
+        let snapshot: MemoriesSnapshot = (try? await library.memories()) ?? MemoriesSnapshot()
         let cards: [Memory] = MemoriesStrip.cards(snapshot)
         // As the strip's own load does: memory covers rank higher for the caches (SPEC §18.2).
         await services.noteCacheRole(.memoryCover, fileIds: Set(cards.map(\.cover)))
@@ -141,14 +144,14 @@ final class LibraryLaunchPrefetch: Sendable {
     func peekModel() -> GridModel? { state.withLock { $0.model } }
     func peekMemories() -> [Memory]? { state.withLock { $0.memories } }
 
-    /// The prefetched memories strip if it is ready and for `account`; handed out once, like `take(_:)`.
-    func takeMemories(account: String) -> [Memory]? {
+    /// The prefetched memories strip if it is ready and for `account` and its view; handed out once, like `take(_:)`.
+    func takeMemories(account: String, scope: LibraryScopeFilter = .all) -> [Memory]? {
         state.withLock { state in
             defer {
                 state.memories = nil
                 state.tookMemories = true
             }
-            guard state.key?.account == account else { return nil }
+            guard state.key?.account == account, state.key?.scope == scope else { return nil }
             return state.memories
         }
     }

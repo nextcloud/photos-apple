@@ -14,7 +14,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable, Identifiable
     case accounts
     /// Timeline folders, upload folder, display, appearance, Lock Screen album (iPhone, iPad, Vision Pro).
     case library
-    /// Partner sharing and the family library.
+    /// My Photos and All Photos, partner sharing and the family library.
     case sharing
     /// Notifications, photo of the day, weekly prompts (iPhone, iPad, Vision Pro).
     case notifications
@@ -146,6 +146,8 @@ struct SettingsIndex {
             entry(String(localized: "Stack copies of a photo", bundle: .module), .library, ["duplicates", "raw", "heic", "jpeg"]),
             entry(
                 String(localized: "Appearance", bundle: .module), .library, ["viewer background", "colors", "tint", "live photo covers"]),
+            entry(LibraryScopeWording.title(.mine), .sharing, ["my photos", "personal folder", "own photos", "library"]),
+            entry(LibraryScopeWording.title(.all), .sharing, ["shared folders", "shared with me", "include", "partner", "library"]),
             entry(String(localized: "Partner sharing", bundle: .module), .sharing, ["partner", "share my photos", "shared with you"]),
             entry(FamilyWording.title, .sharing, ["family", "shared library", "shared folder"]),
             entry(String(localized: "Notifications", bundle: .module), .notifications, ["push", "alerts"]),

@@ -63,14 +63,14 @@ struct MemoriesScreen: View {
         }
         .navigationTitle(onlyOnThisDay ? String(localized: "On this day", bundle: .module) : String(localized: "Memories", bundle: .module))
         .memorySlideshow($slideshow)
-        .task {
-            guard let services = session.services else { return }
+        .task(id: session.libraryFilter) {
+            guard let library = session.scopedLibrary else { return }
             // Purpose-built queries on a database queue; the library itself never comes into memory.
-            let memories = (try? await services.library.memories(onlyOnThisDay: onlyOnThisDay)) ?? MemoriesSnapshot()
+            let memories = (try? await library.memories(onlyOnThisDay: onlyOnThisDay)) ?? MemoriesSnapshot()
             onThisDay = memories.onThisDay
             trips = memories.trips
             recap = memories.recap
-            if !onlyOnThisDay { years = (try? await services.library.reviewYears()) ?? [] }
+            if !onlyOnThisDay { years = (try? await library.reviewYears()) ?? [] }
             loaded = true
         }
     }

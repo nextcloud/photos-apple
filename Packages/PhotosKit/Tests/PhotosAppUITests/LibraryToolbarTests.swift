@@ -18,17 +18,16 @@ import Testing
     }
 
     @Test func everyActiveFilterHasAChipInTheMenusOrder() {
-        let filters = LibraryFilters(kind: .favorites, culling: .picks, hidesPartnerPhotos: true)
-        #expect(filters.chips == [.kind(.favorites), .culling(.picks), .partners])
-        #expect(filters.activeCount == 3)
+        let filters = LibraryFilters(kind: .favorites, culling: .picks)
+        #expect(filters.chips == [.kind(.favorites), .culling(.picks)])
+        #expect(filters.activeCount == 2)
         #expect(filters.isActive)
     }
 
     @Test func aChipClearsOnlyItsOwnFilter() {
-        let filters = LibraryFilters(kind: .videos, culling: .rating(atLeast: 3), hidesPartnerPhotos: true)
-        #expect(filters.clearing(.kind(.videos)) == LibraryFilters(kind: .all, culling: .rating(atLeast: 3), hidesPartnerPhotos: true))
-        #expect(filters.clearing(.culling(.rating(atLeast: 3))) == LibraryFilters(kind: .videos, culling: .all, hidesPartnerPhotos: true))
-        #expect(filters.clearing(.partners) == LibraryFilters(kind: .videos, culling: .rating(atLeast: 3), hidesPartnerPhotos: false))
+        let filters = LibraryFilters(kind: .videos, culling: .rating(atLeast: 3))
+        #expect(filters.clearing(.kind(.videos)) == LibraryFilters(kind: .all, culling: .rating(atLeast: 3)))
+        #expect(filters.clearing(.culling(.rating(atLeast: 3))) == LibraryFilters(kind: .videos, culling: .all))
         #expect(filters.clearingAll() == LibraryFilters())
     }
 

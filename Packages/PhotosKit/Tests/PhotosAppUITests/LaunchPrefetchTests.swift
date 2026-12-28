@@ -54,6 +54,24 @@ import Testing
         #expect(prefetch.take(key) == nil, "handed out once")
     }
 
+    /// The first frame shows the view the user left (SPEC §23), never the other one.
+    @Test func thePhotosOfOneViewAreNotShownInTheOther() async {
+        let items = items
+        let mine = LibraryScopeFilter(scope: .mine, personalFolders: ["/Me"])
+        var mineKey = key
+        mineKey.scope = mine
+        let prefetch = LibraryLaunchPrefetch(lifetime: .seconds(3600))
+        prefetch.start(mineKey, items: { items }, memories: { [] })
+        await prefetch.readsFinished()
+        #expect(prefetch.takeMemories(account: key.account) == nil)
+        #expect(prefetch.take(key) == nil)
+        let again = LibraryLaunchPrefetch(lifetime: .seconds(3600))
+        again.start(mineKey, items: { items }, memories: { [] })
+        await again.readsFinished()
+        #expect(again.takeMemories(account: key.account, scope: mine) == [])
+        #expect(again.take(mineKey)?.items.count == 3)
+    }
+
     @Test func aResultThatComesAfterTheLibraryAppearedIsNotKept() async {
         let prefetch = LibraryLaunchPrefetch(lifetime: .seconds(3600))
         let gate = AsyncStream<Void>.makeStream()

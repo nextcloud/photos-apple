@@ -13,11 +13,17 @@ import SwiftUI
 /// The photos of a place, as the Places screen opens them.
 struct PlaceRouteScreen: View {
     let name: String
+    @Environment(SessionModel.self) private var session
 
     var body: some View {
+        let scope: LibraryScopeFilter = session.libraryFilter
+        // The server has every photo of the place; "My Photos" shows the ones that are in it (SPEC §23).
         ItemsScreen(title: name) { services in
-            try await services.api.placeContent(name).map(\.item)
+            let items = try await services.api.placeContent(name).map(\.item)
+            let shown = try await services.library.scoped(scope).inView(items.map(\.fileId))
+            return items.filter { shown.contains($0.fileId) }
         }
+        .id(scope)
     }
 }
 
@@ -56,9 +62,11 @@ struct MemoryRouteScreen: View {
             }
         }
         .task(id: id) {
-            guard memory == nil, let services = session.services else { return }
-            let snapshot: MemoriesSnapshot = (try? await services.library.memories()) ?? MemoriesSnapshot()
+            guard memory == nil, let library = session.scopedLibrary, let whole = session.services?.library else { return }
+            // A link from a device that shows the other view names a memory of that one.
+            let snapshot: MemoriesSnapshot = (try? await library.memories()) ?? MemoriesSnapshot()
             memory = Self.memory(id, in: snapshot)
+            if memory == nil, library.scope != .all, let all = try? await whole.memories() { memory = Self.memory(id, in: all) }
             missing = memory == nil
         }
     }

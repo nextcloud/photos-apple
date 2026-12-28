@@ -32,13 +32,15 @@ final class LibraryMomentsModel {
     struct LoadKey: Hashable {
         var memories: MemoriesStrip.LoadKey
         var excluded: [String]
+        /// "My Photos" or "All Photos" (SPEC §23).
+        var scope: LibraryScopeFilter
         var isOn: Bool
     }
 
     /// Builds the moments of the library and then words the newest titles. Cancelled with the task that runs it.
-    func load(_ services: AccountServices, excludedFolders: [String], hiddenPeople: Set<String>) async {
+    func load(_ services: AccountServices, library: LibraryStore, excludedFolders: [String], hiddenPeople: Set<String>) async {
         let started = ContinuousClock.now
-        guard let items = try? await services.library.momentItems(excludedFolders: excludedFolders, hiddenPeople: hiddenPeople),
+        guard let items = try? await library.momentItems(excludedFolders: excludedFolders, hiddenPeople: hiddenPeople),
             !Task.isCancelled
         else { return }
         let built = await Task.detached(priority: .utility) { LibraryMoments.build(items) }.value

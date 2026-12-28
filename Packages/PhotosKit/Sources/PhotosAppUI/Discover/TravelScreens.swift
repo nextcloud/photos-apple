@@ -85,21 +85,24 @@ enum TravelWording {
 final class TravelModel {
     private(set) var history: TravelHistory?
     private(set) var lookingUp = false
+    /// The account and the view `history` is of.
+    @ObservationIgnored private var key: LibraryViewKey?
 
-    private static var cache: [AccountID: (date: Date, history: TravelHistory)] = [:]
+    private static var cache: [LibraryViewKey: (date: Date, history: TravelHistory)] = [:]
 
-    func load(_ services: AccountServices) async {
-        let account = services.account.id
-        if let cached = Self.cache[account], Date().timeIntervalSince(cached.date) < ThenAndNowModel.cacheLifetime {
+    /// The history of `library`: "My Photos" or "All Photos" (SPEC §23).
+    func load(_ services: AccountServices, library: LibraryStore) async {
+        let key = LibraryViewKey(account: services.account.id, scope: library.scope)
+        self.key = key
+        if let cached = Self.cache[key], Date().timeIntervalSince(cached.date) < ThenAndNowModel.cacheLifetime {
             history = cached.history
             return
         }
-        let library = services.library
         var built = await Task.detached(priority: .userInitiated) { () -> TravelHistory in
             TravelHistory((try? await library.locatedItems()) ?? [])
         }.value
         built = built.assigningCountries(CountryLookup.cachedCodes(for: built.placesWithoutCountry))
-        Self.cache[account] = (Date(), built)
+        Self.cache[key] = (Date(), built)
         history = built
     }
 
@@ -114,7 +117,7 @@ final class TravelModel {
             history = history.assigningCountries([place.id: code])
             self.history = history
         }
-        Self.cache[services.account.id] = (Date(), history)
+        if let key { Self.cache[key] = (Date(), history) }
     }
 }
 
@@ -263,9 +266,9 @@ struct TravelGlobeScreen: View {
                 .sheetMinimumSize(width: 600, height: 500)
             }
             .task {
-                guard let services = session.services else { return }
+                guard let services = session.services, let library = session.scopedLibrary else { return }
                 guard model.history == nil else { return }
-                await model.load(services)
+                await model.load(services, library: library)
                 position = .camera(Self.overview(of: history))
             }
             .onChange(of: year) { _, _ in
@@ -577,8 +580,8 @@ struct CountriesScreen: View {
         }
         .navigationTitle(year.map { "\(TravelWording.countriesTitle) \($0)" } ?? TravelWording.countriesTitle)
         .task {
-            guard let services = session.services else { return }
-            if model.history == nil { await model.load(services) }
+            guard let services = session.services, let library = session.scopedLibrary else { return }
+            if model.history == nil { await model.load(services, library: library) }
             if lookUpAllowed { await model.lookUpCountries(services) }
         }
     }
