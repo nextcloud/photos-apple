@@ -3,7 +3,6 @@
 
 import Foundation
 import GRDB
-import PhotosNetworking
 import Synchronization
 
 /// A folder someone shared with the user whose photos appear in the user's timeline ("partner sharing", SPEC SH-8).
@@ -59,12 +58,22 @@ public struct PartnerSettings: Codable, Hashable, Sendable {
     static let key = "partner.settings"
 
     public static func load(_ database: AccountDatabase) -> PartnerSettings {
-        guard let json = try? database.syncValue(key), let data = json.data(using: .utf8) else { return PartnerSettings() }
-        return (try? JSONDecoder().decode(PartnerSettings.self, from: data)) ?? PartnerSettings()
+        (try? database.writer.read { db in load(db) }) ?? PartnerSettings()
+    }
+
+    static func load(_ db: Database) -> PartnerSettings {
+        AccountDatabase.setting(key, as: PartnerSettings.self, db: db) ?? PartnerSettings()
+    }
+
+    /// Changes some of the settings and keeps the others as they are stored.
+    static func update(_ db: Database, _ change: (inout PartnerSettings) -> Void) throws {
+        var settings = load(db)
+        change(&settings)
+        try AccountDatabase.setSetting(settings, for: key, db: db)
     }
 
     public func save(_ database: AccountDatabase) throws {
-        try database.setSyncValue(Self.key, String(decoding: try JSONEncoder().encode(self), as: UTF8.self))
+        try database.writer.write { db in try AccountDatabase.setSetting(self, for: Self.key, db: db) }
     }
 
     /// The partner folder that holds a file or folder path.
@@ -93,55 +102,5 @@ public final class PartnerPaths: Sendable {
         if folder == "/" { return true }
         let trimmed = folder.hasSuffix("/") ? String(folder.dropLast()) : folder
         return path == trimmed || path.hasPrefix(trimmed + "/")
-    }
-}
-
-extension SyncEngine {
-    /// Partner folders that the timeline folders do not cover already; they are indexed in addition.
-    func partnerScopes(base: [String]) -> [String] {
-        PartnerSettings.load(database).included.map(\.path).filter { folder in !base.contains { PartnerPaths.isBelow(folder, $0) } }
-    }
-
-    /// Changes the partner folders of the timeline and brings the index in line: the photos of a new folder are read
-    /// at once (that folder only, not the whole library), those of a removed one leave the index.
-    ///
-    /// Folders the timeline folders cover already only change their badge, nothing is fetched or removed.
-    public func setPartnerFolders(_ folders: [PartnerFolder]) async throws {
-        var settings = PartnerSettings.load(database)
-        let old = Set(settings.folders.map(\.path))
-        let new = Set(folders.map(\.path))
-        settings.folders = folders
-        try settings.save(database)
-        let base = baseScopes
-        for removed in old.subtracting(new) where !base.contains(where: { PartnerPaths.isBelow(removed, $0) }) {
-            try removeIndexRows(below: removed)
-            try database.setSyncValue(Key.rootETag(removed), nil)
-        }
-        for added in new.subtracting(old).sorted() where !base.contains(where: { PartnerPaths.isBelow(added, $0) }) {
-            try await indexFolder(added)
-        }
-    }
-
-    /// Reads every media file below one folder into the index, by modification time (every file has one), and stores the
-    /// folder's ETag so the next sync only looks at what changed there.
-    func indexFolder(_ folder: String) async throws {
-        let etag = try await api.folderETag(folder)
-        var cursor: Double?
-        while true {
-            try Task.checkCancellation()
-            let asked = try changeMark()
-            let page = try await api.indexPage(
-                sourceFolders: [folder], mimeTypes: mimeTypes, properties: indexProperties, order: .modified, before: cursor, limit: 2000)
-            try upsertFromServer(page.items, askedAt: asked)
-            guard let next = page.next else { break }
-            cursor = next
-        }
-        try storeRootETags([Root(folder: folder, etag: etag)])
-    }
-
-    func removeIndexRows(below folder: String) throws {
-        try database.writer.write { db in
-            try db.execute(sql: "DELETE FROM media WHERE path LIKE ? ESCAPE '\\'", arguments: [LibraryStore.likePrefix(folder)])
-        }
     }
 }

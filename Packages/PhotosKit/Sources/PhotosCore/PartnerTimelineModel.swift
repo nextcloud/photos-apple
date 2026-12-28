@@ -21,6 +21,8 @@ public final class PartnerTimelineModel {
     public private(set) var loaded = false
     public private(set) var working = false
     public private(set) var error: String?
+    /// The folders changed and the index has caught up with them.
+    @ObservationIgnored var onChange: () -> Void = {}
     @ObservationIgnored private let services: AccountServices
     @ObservationIgnored private let logger = Logger(subsystem: "com.nextcloud.photos", category: "partner")
 
@@ -31,14 +33,11 @@ public final class PartnerTimelineModel {
 
     public var hasPartners: Bool { !settings.included.isEmpty }
 
-    /// Folders to leave out of the timeline while partner photos are hidden.
-    public var hiddenFolders: [String] { settings.showInTimeline ? [] : settings.included.map(\.path) }
-
     /// The partner whose folder holds a photo, for the viewer and the badge's description.
     public func partner(containing path: String) -> PartnerFolder? { settings.partner(containing: path) }
 
     public func isIncluded(_ share: FileShare) -> Bool {
-        settings.folders.contains { $0.path == Self.path(of: share) }
+        settings.included.contains { $0.path == Self.path(of: share) }
     }
 
     /// Where a received share is in the user's files.
@@ -72,34 +71,62 @@ public final class PartnerTimelineModel {
         let path = Self.path(of: share)
         var folders = settings.folders.filter { $0.path != path }
         if included {
-            folders.append(PartnerFolder(path: path, ownerId: share.ownerId, ownerDisplayName: share.ownerDisplayName))
+            folders.append(Self.folder(share))
         }
-        await apply(folders)
+        await setPicked(folders)
     }
 
     /// Removes a partner folder that is no longer shared (or was moved).
     public func remove(_ folder: PartnerFolder) async {
-        await apply(settings.folders.filter { $0.path != folder.path })
+        await setPicked(settings.folders.filter { $0.path != folder.path })
     }
 
-    private func apply(_ folders: [PartnerFolder]) async {
+    private func setPicked(_ folders: [PartnerFolder]) async {
+        await apply {
+            $0.folders = folders
+        } store: { sync in
+            try await sync.setPartnerFolders(folders)
+        }
+    }
+
+    /// Shows a change at once and has the sync engine store it and bring the index in line.
+    private func apply(
+        _ change: (inout PartnerSettings) -> Void, store: @Sendable (SyncEngine) async throws -> Void
+    ) async {
         working = true
         defer { working = false }
-        settings.folders = folders
-        services.partnerPaths.set(folders.map(\.path))
+        change(&settings)
+        services.partnerPaths.set(settings.included.map(\.path))
         do {
-            try await services.sync.setPartnerFolders(folders)
+            try await store(services.sync)
             error = nil
         } catch {
             logger.error("partner folders: \(error.localizedDescription, privacy: .public)")
             self.error = error.localizedDescription
         }
         settings = PartnerSettings.load(services.database)
+        services.partnerPaths.set(settings.included.map(\.path))
+        onChange()
     }
 
-    /// Shows or hides partner photos in the timeline (they stay indexed).
-    public func setShownInTimeline(_ shown: Bool) {
-        settings.showInTimeline = shown
-        try? settings.save(services.database)
+    /// Brings the folders of "Include all folders shared with me" up to date: every folder shared with the user while it
+    /// is on, none while it is off. New ones are read at once, ended ones leave the Library. A list that could not be read
+    /// changes nothing.
+    func updateReceived(includesAll: Bool) async {
+        if includesAll {
+            await loadCandidates()
+            guard error == nil else { return }
+        }
+        let received: [PartnerFolder] = includesAll ? candidates.map(Self.folder) : []
+        guard received != settings.received else { return }
+        await apply {
+            $0.received = received
+        } store: { sync in
+            try await sync.setReceivedFolders(received)
+        }
+    }
+
+    private static func folder(_ share: FileShare) -> PartnerFolder {
+        PartnerFolder(path: path(of: share), ownerId: share.ownerId, ownerDisplayName: share.ownerDisplayName)
     }
 }

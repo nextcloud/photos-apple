@@ -13,7 +13,7 @@ extension LibraryStore {
     public func dailyPhotoCandidates(for day: Date, excludedFolders: [String] = [], calendar: Calendar = .current) async throws
         -> (onThisDay: [DailyPhotoCandidate], favorites: [DailyPhotoCandidate])
     {
-        var conditions = ["\(Self.visible)", "media.kind = 'image'"]
+        var conditions = [visible, "media.kind = 'image'"]
         var arguments: StatementArguments = []
         for prefix in excludedFolders {
             conditions.append("media.path NOT LIKE ? ESCAPE '\\'")

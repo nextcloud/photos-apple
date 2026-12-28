@@ -111,6 +111,98 @@ import Testing
         #expect(one.personalFolders == ["/A", "/B"])
     }
 
+    // MARK: What follows the view
+
+    /// Memories, the map, search, places, favourites: each has only its own photos in "My Photos".
+    @Test func everythingBuiltFromTheLibraryFollowsTheView() async throws {
+        let calendar = Calendar.current
+        let now = Date()
+        let lastYear = calendar.date(byAdding: .year, value: -1, to: now)!
+        func item(_ id: FileID, _ folder: String, mount: String, place: String, latitude: Double) -> MediaItem {
+            MediaItem(
+                fileId: id, path: "\(folder)/beach\(id).jpg", mimeType: "image/jpeg", modifiedAt: lastYear, capturedAt: lastYear,
+                latitude: latitude, longitude: 11, place: place, isFavorite: true, mountType: mount)
+        }
+        let store = try Self.store([
+            item(1, "/Photos", mount: "", place: "Munich", latitude: 48), item(2, "/Photos", mount: "", place: "Munich", latitude: 48),
+            item(3, "/O'Brien", mount: "shared", place: "Oslo", latitude: 59.9),
+            item(4, "/O'Brien", mount: "shared", place: "Munich", latitude: 48),
+        ])
+        // The folder's name has a quote: some queries have the condition written into them.
+        let mine = store.scoped(LibraryScopeFilter(scope: .mine, partnerFolders: ["/O'Brien"]))
+        let all = store.scoped(.all)
+
+        #expect(try await mine.search(LibrarySearch(texts: ["beach"])).map(\.fileId).sorted() == [1, 2])
+        #expect(try await all.search(LibrarySearch(texts: ["beach"])).count == 4)
+        #expect(try await mine.placeNames() == ["Munich"])
+        #expect(try await mine.mostPhotographedPlaces(limit: 5) == ["Munich"])
+        #expect(try await all.placeNames() == ["Munich", "Oslo"])
+        #expect(try await mine.years().map(\.count) == [2])
+
+        let world = MapRegion(minLatitude: -90, maxLatitude: 90, minLongitude: -180, maxLongitude: 180)
+        #expect(try await mine.mapCells(in: world, cellLatitude: 1, cellLongitude: 1).map(\.count) == [2])
+        #expect(try await mine.mapItemCount(in: world) == 2)
+        #expect(try await all.mapItemCount(in: world) == 4)
+        #expect(try await mine.mapGridItems(in: world, limit: 10).map(\.fileId).sorted() == [1, 2])
+        #expect(try #require(await mine.mapOverview()).region.maxLatitude < 50)
+        #expect(try await mine.locatedItems().count == 2)
+
+        #expect(try mine.onThisDayItems(now: now).map(\.fileId).sorted() == [1, 2])
+        #expect(try mine.favoriteImages().map(\.fileId).sorted() == [1, 2])
+        #expect(try mine.gridItems(.favorites).count == 2)
+        let memories = try await mine.memories(now: now)
+        #expect(Set(memories.onThisDay.flatMap(\.items)).isSubset(of: [1, 2]))
+        let year = calendar.component(.year, from: lastYear)
+        #expect(try await mine.yearReviewItems(year: year).count == 2)
+        #expect(try await all.yearReviewItems(year: year).count == 4)
+
+        // One photo is looked up whatever the view: an album or a link may ask for it.
+        #expect(try mine.item(3) != nil)
+        #expect(try await mine.fetchItems([3]).count == 1)
+    }
+
+    @Test func theServersPlacesAreCountedAnewInMyPhotos() async throws {
+        func item(_ id: FileID, _ place: String?, mount: String, time: Double) -> MediaItem {
+            MediaItem(
+                fileId: id, path: "/P/\(id).jpg", mimeType: "image/jpeg", modifiedAt: Date(timeIntervalSince1970: time), place: place,
+                mountType: mount)
+        }
+        let store = try Self.store([
+            item(1, "Munich", mount: "", time: 10), item(2, "Munich", mount: "", time: 20), item(3, "Munich", mount: "shared", time: 30),
+            item(4, "Oslo", mount: "shared", time: 40), item(5, "Rome", mount: "", time: 50), item(6, nil, mount: "", time: 60),
+        ])
+        let server = [
+            Place(name: "Munich", countryCode: "DE", itemCount: 3, coverFileId: 3), Place(name: "Oslo", itemCount: 1, coverFileId: 4),
+            Place(name: "Rome", itemCount: 1, coverFileId: 5),
+        ]
+        #expect(try await store.places(server) == server)
+        let mine = store.scoped(LibraryScopeFilter(scope: .mine))
+        #expect(
+            try await mine.places(server) == [
+                Place(name: "Munich", countryCode: "DE", itemCount: 2, coverFileId: 2), Place(name: "Rome", itemCount: 1, coverFileId: 5),
+            ])
+        #expect(try await mine.inView([1, 3, 4, 99]) == [1])
+        #expect(try await store.inView([1, 99]) == [1, 99])
+    }
+
+    /// Within an album everything is found; without one, photos only known from albums are not "My Photos".
+    @Test func aSearchWithinAnAlbumFindsAllOfIt() async throws {
+        let store = try Self.store([Self.photo(1, "/Photos/a.jpg"), Self.photo(2, "/Anna/b.jpg", mount: "shared")])
+        let collections = CollectionStore(database: store.database)
+        try collections.replaceAlbums([Album(kind: .own, name: "x")], kind: .own)
+        try await store.database.writer.write { db in
+            for id in [1, 2] {
+                try db.execute(
+                    sql: "INSERT INTO albumItem (albumId, fileId, childName, position) VALUES ('own:x', ?, '', ?)", arguments: [id, id])
+            }
+        }
+        let mine = store.scoped(LibraryScopeFilter(scope: .mine))
+        #expect(try await mine.search(LibrarySearch(albumIds: ["own:x"])).map(\.fileId).sorted() == [1, 2])
+        var photos = LibrarySearch()
+        photos.photosOnly = true
+        #expect(try await mine.search(photos).map(\.fileId) == [1])
+    }
+
     // MARK: Settings
 
     @Test func hiddenPartnerPhotosBecomeMyPhotos() throws {
@@ -131,7 +223,7 @@ import Testing
     @Test func settingsSurviveANewIndex() async throws {
         let database = try AccountDatabase.temporary()
         let settings = LibraryScopeSettings(selected: .mine, personalFolders: ["/Family", "/Me/"], includesAllShared: true)
-        await withCheckedContinuation { continuation in settings.save(database) { _ in continuation.resume() } }
+        try settings.save(database)
         try LibraryStore(database: database).deleteIndex()
         #expect(LibraryScopeSettings.load(database) == settings)
         #expect(settings.personalFolders == ["/Family", "/Me"])

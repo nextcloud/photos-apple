@@ -33,19 +33,33 @@ public struct LibraryScopeFilter: Codable, Hashable, Sendable {
 
     /// The condition on the rows of `media` (or its alias `table`), nil when every row is in the view.
     public func condition(table: String = "media") -> (sql: String, arguments: StatementArguments)? {
-        guard scope == .mine else { return nil }
         var arguments: StatementArguments = []
+        let sql = condition(table: table) { folder in
+            arguments += [folder]
+            return "?"
+        }
+        return sql.map { ($0, arguments) }
+    }
+
+    /// The same condition with the folders written into it, for queries that put it between conditions of their own.
+    func literalCondition(table: String = "media") -> String? {
+        condition(table: table) { folder in "'" + folder.replacingOccurrences(of: "'", with: "''") + "'" }
+    }
+
+    /// - Parameter bind: gives the SQL that stands for a text; called in the order the texts are in the condition.
+    private func condition(table: String, bind: (String) -> String) -> String? {
+        guard scope == .mine else { return nil }
         let parts = rules.map { rule -> String in
             var terms: [String] = []
             if let folder = rule.folder {
-                terms.append(Self.below(folder, table: table, arguments: &arguments))
+                terms.append(Self.below(folder, table: table, bind: bind))
             } else {
                 terms.append("\(table).mountType = ''")
             }
-            for folder in rule.except { terms.append("NOT " + Self.below(folder, table: table, arguments: &arguments)) }
+            for folder in rule.except { terms.append("NOT " + Self.below(folder, table: table, bind: bind)) }
             return terms.count == 1 ? terms[0] : "(" + terms.joined(separator: " AND ") + ")"
         }
-        return (parts.count == 1 ? parts[0] : "(" + parts.joined(separator: " OR ") + ")", arguments)
+        return parts.count == 1 ? parts[0] : "(" + parts.joined(separator: " OR ") + ")"
     }
 
     /// Whether a photo is in the view. A photo that is only on this device (`mountType` "device") is the user's own.
@@ -98,8 +112,8 @@ public struct LibraryScopeFilter: Codable, Hashable, Sendable {
 
     /// The same as SQL: a range of the path, which unlike `LIKE` tells upper from lower case, needs no escaping of
     /// `%` and `_`, and can use an index. "0" is the character after "/".
-    static func below(_ folder: String, table: String, arguments: inout StatementArguments) -> String {
-        arguments += [folder + "/", folder + "0"]
-        return "(\(table).path >= ? AND \(table).path < ?)"
+    static func below(_ folder: String, table: String, bind: (String) -> String) -> String {
+        let first = bind(folder + "/")
+        return "(\(table).path >= \(first) AND \(table).path < \(bind(folder + "0")))"
     }
 }

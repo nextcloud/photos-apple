@@ -155,7 +155,7 @@ struct LargeLibraryPerformanceTests {
         searches.append(("place Paris + a tag with 14 000 members", LibrarySearch(places: ["Paris"], memberships: [members])))
         for (name, search) in searches {
             let result = try await Self.measure("search: \(name)") { try await library.search(search) }
-            let (sql, arguments) = LibraryStore.searchSQL(search, columns: LibraryStore.gridColumns)
+            let (sql, arguments) = library.searchSQL(search, columns: LibraryStore.gridColumns)
             print("PERF   \(result.value.count) results; plan: \(try Self.plan(database, sql, arguments))")
             // Five times the budget (see the suite's comment).
             #expect(result.milliseconds < 500, "\(name)")

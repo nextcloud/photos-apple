@@ -12,7 +12,7 @@ public struct LibraryScopeSettings: Codable, Hashable, Sendable {
     /// The view the Library shows on this device.
     public var selected: LibraryScope
     /// The folders of "My Photos" with their subfolders; empty: everything on the user's own storage.
-    public var personalFolders: [String]
+    public private(set) var personalFolders: [String]
     /// "All Photos" has every folder shared with the user, also the ones shared later; off: the picked ones only
     /// (`PartnerSettings.folders`).
     public var includesAllShared: Bool
@@ -28,30 +28,45 @@ public struct LibraryScopeSettings: Codable, Hashable, Sendable {
     /// Nothing stored yet: "All Photos", unless the user had hidden the folders shared with them from the timeline (the
     /// setting this replaces).
     public static func load(_ database: AccountDatabase) -> LibraryScopeSettings {
-        if let json = try? database.syncValue(key),
-            let settings = try? JSONDecoder().decode(LibraryScopeSettings.self, from: Data(json.utf8))
-        {
-            return settings
-        }
-        return LibraryScopeSettings(selected: PartnerSettings.load(database).showInTimeline ? .all : .mine)
+        (try? database.writer.read { db in load(db) }) ?? LibraryScopeSettings()
+    }
+
+    static func load(_ db: Database) -> LibraryScopeSettings {
+        AccountDatabase.setting(key, as: LibraryScopeSettings.self, db: db)
+            ?? LibraryScopeSettings(selected: PartnerSettings.load(db).showInTimeline ? .all : .mine)
     }
 
     public func save(_ database: AccountDatabase) throws {
-        try database.setSyncValue(Self.key, try encoded())
+        try database.writer.write { db in try AccountDatabase.setSetting(self, for: Self.key, db: db) }
     }
 
-    /// Stores the settings after everything that is being written already, without making the caller wait for it.
-    public func save(_ database: AccountDatabase, completion: @escaping @Sendable ((any Error)?) -> Void) {
-        let settings = self
+    /// Changes some of the settings and keeps the others as they are stored: the view, the folders and the switch are
+    /// written by different parts of the app.
+    static func update(_ db: Database, _ change: (inout LibraryScopeSettings) -> Void) throws {
+        var settings = load(db)
+        change(&settings)
+        try AccountDatabase.setSetting(settings, for: key, db: db)
+    }
+
+    public static func update(
+        _ database: AccountDatabase, _ change: @escaping @Sendable (inout LibraryScopeSettings) -> Void
+    ) async throws {
+        try await database.writer.write { db in try update(db, change) }
+    }
+
+    /// `update(_:_:)` after everything that is being written already, without making the caller wait for it.
+    public static func update(
+        _ database: AccountDatabase, _ change: @escaping @Sendable (inout LibraryScopeSettings) -> Void,
+        completion: @escaping @Sendable ((any Error)?) -> Void
+    ) {
         database.writer.asyncWrite { db in
-            try db.execute(
-                sql: "INSERT OR REPLACE INTO syncState(key, value) VALUES (?, ?)", arguments: [Self.key, try settings.encoded()])
+            try update(db, change)
         } completion: { _, result in
             if case .failure(let error) = result { completion(error) } else { completion(nil) }
         }
     }
 
-    func encoded() throws -> String { String(decoding: try JSONEncoder().encode(self), as: UTF8.self) }
+    public mutating func setPersonalFolders(_ folders: [String]) { personalFolders = LibraryScopeFilter.normalized(folders) }
 
     /// The filter of a view (default: the one the Library shows). "All Photos" is always `LibraryScopeFilter.all`, so
     /// that nothing is read again when only the folders of "My Photos" change.
