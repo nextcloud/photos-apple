@@ -2268,7 +2268,8 @@ SPEC §8 has the rules these follow. Every point has a test unless it says other
 - ✅ **Shortcuts and Siri** respect app lock and Guest Mode and need an unlocked device (`IntentAccess`,
   `IntentAccessTests`, which also reads the intents' source for a forgotten check).
 - ✅ **Windows without the lock**: Mac menu bar panel, loupe and shared film window, Vision Pro's memory room, spatial
-  viewer and panorama space (`PrivacyGateTests` for the panel's decision). 🟡 The immersive spaces were only built.
+  viewer and panorama space (`PrivacyGateTests` for the panel's decision). 🟡 The immersive spaces were only built, and the
+  menu bar panel was not opened for real (its visibility check was tried in a panel of a test program).
 - ✅ **File names from the server** are one path component (`SafeFileNameTests`). Rows indexed earlier keep their name
   until the photo is listed again. Exported photos with the same name no longer overwrite each other.
 - ✅ **Leftovers**: temporary photos go with their account and at launch, the Mac's desktop pictures and what waits for
@@ -2277,6 +2278,7 @@ SPEC §8 has the rules these follow. Every point has a test unless it says other
 - ✅ **Recently deleted** locks again when the app is no longer in front, as the Archive does (`PrivacyGateTests`).
 - ✅ **Accounts file** that cannot be read is waited for, never overwritten, and the backup options and trusted
   certificates stay (`AccountsFileTests`). 🟡 The first start after a restart of a locked iPhone was not tried on a device.
+- Checks: full macOS unit suite without the performance tests (1,924 tests) passed.
 
 ## Prerequisites from SPEC §14 still open
 App Group / keychain group provisioning and the Push Notifications capability (table in the README), Apple's notification
