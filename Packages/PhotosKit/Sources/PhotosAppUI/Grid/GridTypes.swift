@@ -447,8 +447,7 @@ enum GridDrag {
                     let original = try await services.images.originals.original(
                         fileId: media.fileId, etag: media.etag, url: services.originalURL(for: media))
                     // Under its real name for the receiving app; the system copies the file before the handler returns.
-                    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    let folder = try TemporaryFiles.newFolder(.export)
                     defer { try? FileManager.default.removeItem(at: folder) }
                     let named = folder.appending(path: name)
                     try FileManager.default.copyItem(at: original, to: named)

@@ -166,7 +166,7 @@ enum ExternalEditSaving {
 
         func open(_ item: MediaItem, with app: URL, session: SessionModel) {
             guard let services = session.services else { return }
-            let folder = Self.root.appending(path: UUID().uuidString)
+            let folder = TemporaryFiles.editWithFolder(session.account.id).appending(path: UUID().uuidString)
             let file = folder.appending(path: item.name)
             let bundle = Bundle(url: app)
             var entry = Session(

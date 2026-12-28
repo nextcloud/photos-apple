@@ -183,6 +183,8 @@ public struct AccountPurge: Sendable {
         for url in [layout.accountDirectory(id), layout.previews(id), layout.originals(id)] {
             try? manager.removeItem(at: url)
         }
+        // Apple TV: the memories on the Home Screen, written from the account shown.
+        try? manager.removeItem(at: layout.container.appending(path: TopShelfManifest.directoryName))
         for key in Keychain.accountKeys(id.rawValue) { keychain.delete(key) }
 
         if BackupSettings.load(from: layout.backupSettingsFile).accountId == id {

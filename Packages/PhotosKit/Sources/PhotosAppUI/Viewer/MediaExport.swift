@@ -175,8 +175,7 @@ struct ShareableMedia: Transferable {
             let file = try await media.services.images.originals.original(
                 fileId: media.item.fileId, etag: media.item.etag, url: media.services.originalURL(for: media.item))
             // Give the file its real name for the receiving app.
-            let named = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).appending(path: media.item.name)
-            try FileManager.default.createDirectory(at: named.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let named = try TemporaryFiles.newFolder(.export).appending(path: media.item.name)
             try FileManager.default.copyItem(at: file, to: named)
             return SentTransferredFile(named)
         }

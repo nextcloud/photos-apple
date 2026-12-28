@@ -73,6 +73,7 @@ public final class AppModel {
         if Bundle.main.bundleURL.pathExtension == "app" {
             BackupPresence.shared.start(backup)
             #if os(macOS)
+        if TemporaryFiles.isPrivate { TemporaryFiles.sweep() }
                 DesktopPictures.shared.attach(self)
             #endif
         }
@@ -251,6 +252,10 @@ public final class AppModel {
             } else if askForNotifications {
                 Task { await PushNotifications.requestAuthorization() }
             } else if let deviceToken {
+    /// Called when an account's data was removed from this device; the app's own target clears what it keeps (the photos
+    /// that wait for the Apple Watch, `WatchBridge`).
+    public static var accountRemoved: @MainActor (AccountID) -> Void = { _ in }
+
                 registerForPush(account, deviceToken: deviceToken)
             }
         }
@@ -397,6 +402,7 @@ public final class AppModel {
             session.isLoginMissing = !account.isSignedOut
             self.session = session
             return
+        await system.removeCopies(id, registry.accounts.isEmpty)
         }
         session = SessionModel(app: self, account: account, password: password)
         session?.start()
@@ -543,3 +549,13 @@ struct SystemTraces: Sendable {
         removeSearchIndex: { id in await SpotlightIndexer.shared.remove(id) },
         removeLog: { await DiagnosticsLogWriter.shared.removeAll() })
 }
+    /// Removes photos of the account outside its own directories: temporary files, the Mac's desktop pictures, what waits for
+    /// the Apple Watch. The second value: no account is left.
+    var removeCopies: @MainActor @Sendable (AccountID, Bool) async -> Void = { _, _ in }
+        removeCopies: { id, isLast in
+            TemporaryFiles.removeFiles(of: id)
+            #if os(macOS)
+                DesktopPictures.shared.accountRemoved(id, isLast: isLast)
+            #endif
+            AppModel.accountRemoved(id)
+        },

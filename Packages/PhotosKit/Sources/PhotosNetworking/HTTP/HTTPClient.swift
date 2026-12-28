@@ -57,7 +57,10 @@ public final class HTTPClient: Sendable {
             let (location, response) = try await session.download(for: request.urlRequest)
             delegate.didReceiveResponse(from: request.url)
             let answer = try Self.answer(response, data: Data())
-            let target = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+            // A folder the app empties at launch: a caller that was ended before it moved the file leaves it behind.
+            let folder = FileManager.default.temporaryDirectory.appending(path: "Downloads", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let target = folder.appending(path: UUID().uuidString)
             try FileManager.default.moveItem(at: location, to: target)
             return (target, answer)
         } catch let error as NetworkError {
