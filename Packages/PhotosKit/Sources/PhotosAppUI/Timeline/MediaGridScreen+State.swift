@@ -147,7 +147,7 @@ extension MediaGridScreen {
     var deleteMessage: String {
         let trash: String =
             session.features.has(.trashbin)
-            ? String(localized: "The items are moved to the trash bin of your Nextcloud.", bundle: .module)
+            ? String(localized: "The items are moved to Recently deleted, where they can be restored.", bundle: .module)
             : String(localized: "The trash bin is disabled on your server: deleted items cannot be restored.", bundle: .module)
         guard let stacked = confirmDelete?.stacked, stacked > 0 else { return trash }
         let copies: String = String(localized: "This also deletes \(stacked) photos stacked behind the selected ones.", bundle: .module)

@@ -233,7 +233,7 @@ struct MediaViewer: View {
             }
             .photosHaptic(.impact(weight: .light), trigger: favoriteToggles)
             .photosHaptic(.impact(weight: .medium), trigger: deletions)
-            // "Moved 1 item to the trash bin · Undo", as in the grid.
+            // "Moved 1 item to Recently deleted · Undo", as in the grid.
             .overlay(alignment: .bottom) { ChangeNoticeToast() }
             .animation(.default, value: session.lastChange?.id)
             .onChange(of: session.lastChange) { _, notice in

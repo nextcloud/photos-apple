@@ -234,9 +234,6 @@
     "Shared Albums" : {
       "comment" : "TV: title of the shelf of albums shared with the user."
     },
-    "Shared with You" : {
-      "comment" : "TV: heading of the albums others shared with the user."
-    },
     "Show All" : {
       "comment" : "TV: button at the end of a shelf title that opens all of its items."
     },
@@ -275,8 +272,8 @@
     "The set-up was cancelled on your iPhone." : {
       "comment" : "TV login: the phone cancelled Set Up with iPhone."
     },
-    "This film is on %@. Sign in to that Nextcloud on this Apple TV with an account the photos are shared with, then join again." : {
-      "comment" : "TV SharePlay: the film is on a Nextcloud this TV is not signed in to. The argument is the server."
+    "This film is on %@. Log in to that Nextcloud on this Apple TV with an account the photos are shared with, then join again." : {
+      "comment" : "TV SharePlay: the film is on a Nextcloud this TV is not logged in to. The argument is the server."
     },
     "This server asks the app to connect without encryption (http://). Log in with its http:// address if you want to allow that." : {
       "comment" : "TV login: the server redirected an https login to http."

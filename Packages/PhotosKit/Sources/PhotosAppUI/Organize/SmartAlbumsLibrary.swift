@@ -93,7 +93,7 @@ struct SmartAlbumsLibraryScreen: View {
                         "Describe the photos you want — people, places, ratings, cameras, dates — and the album fills itself.",
                         bundle: .module)
                 } actions: {
-                    Button(String(localized: "New Smart Album", bundle: .module)) { editing = EditRequest() }
+                    Button(String(localized: "New smart album", bundle: .module)) { editing = EditRequest() }
                         .buttonStyle(.borderedProminent)
                 }
             }
@@ -104,9 +104,9 @@ struct SmartAlbumsLibraryScreen: View {
                 Button {
                     editing = EditRequest()
                 } label: {
-                    Label(String(localized: "New Smart Album", bundle: .module), systemImage: "plus")
+                    Label(String(localized: "New smart album", bundle: .module), systemImage: "plus")
                 }
-                .help(String(localized: "New Smart Album", bundle: .module))
+                .help(String(localized: "New smart album", bundle: .module))
             }
         }
         .sheet(item: $editing) { request in SmartAlbumBuilder(album: request.album) }
@@ -224,7 +224,7 @@ struct SmartAlbumsStrip: View {
         if !albums.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Smart Albums", bundle: .module).font(.title3.weight(.semibold))
+                    Text("Smart albums", bundle: .module).font(.title3.weight(.semibold))
                     Spacer()
                     NavigationLink {
                         SmartAlbumsLibraryScreen()

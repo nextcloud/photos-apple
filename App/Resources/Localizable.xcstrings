@@ -169,6 +169,9 @@
     "Live Photos" : {
       "comment" : "Shortcuts action media type choice."
     },
+    "Log in to Nextcloud Photos first." : {
+      "comment" : "Shortcuts action error when no account is logged in."
+    },
     "Makes a new album in Nextcloud Photos with the photos a search finds." : {
       "comment" : "Shortcuts action description."
     },
@@ -306,9 +309,6 @@
     },
     "Shows the photos of a person in Nextcloud Photos." : {
       "comment" : "Description of the App Intent that shows the photos of a person, shown in Shortcuts."
-    },
-    "Sign in to Nextcloud Photos first." : {
-      "comment" : "Shortcuts action error when no account is signed in."
     },
     "Stars" : {
       "comment" : "Shortcuts action parameter: 0 to 5 stars."

@@ -223,7 +223,7 @@ struct TimelineScreen: View {
         } message: {
             Text(
                 session.features.has(.trashbin)
-                    ? String(localized: "The items are moved to the trash bin of your Nextcloud.", bundle: .module)
+                    ? String(localized: "The items are moved to Recently deleted, where they can be restored.", bundle: .module)
                     : String(localized: "The trash bin is disabled on your server: deleted items cannot be restored.", bundle: .module))
         }
         .alert(DeleteRejectedConfirmation.nothingTitle, isPresented: $nothingRejected) {

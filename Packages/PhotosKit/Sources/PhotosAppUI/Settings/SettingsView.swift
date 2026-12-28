@@ -102,13 +102,14 @@ public struct SettingsView: View {
             Task { await session.trust(problem) }
         }
         .confirmationDialog(
-            String(localized: "Remove this account?", bundle: .module),
-            isPresented: Binding(get: { removeAccount != nil }, set: { if !$0 { removeAccount = nil } }), titleVisibility: .visible
-        ) {
-            Button(String(localized: "Remove account", bundle: .module), role: .destructive) {
-                if let account = removeAccount { Task { await app.removeAccount(account.id) } }
+            String(localized: "Log out of \(removeAccount?.displayName ?? "")?", bundle: .module),
+            isPresented: Binding(get: { removeAccount != nil }, set: { if !$0 { removeAccount = nil } }), titleVisibility: .visible,
+            presenting: removeAccount
+        ) { (account: Account) in
+            Button(String(localized: "Log out", bundle: .module), role: .destructive) {
+                Task { await app.removeAccount(account.id) }
             }
-        } message: {
+        } message: { _ in
             Text(
                 "The app's access to the account is revoked and all its data is removed from this device. Nothing is deleted on the server.",
                 bundle: .module)
@@ -147,10 +148,10 @@ public struct SettingsView: View {
                         .accessibilityLabel(Text("Log out \(account.displayName)", bundle: .module))
                 }
                 .contextMenu {
-                    Button(String(localized: "Remove account", bundle: .module), role: .destructive) { removeAccount = account }
+                    Button(String(localized: "Log out…", bundle: .module), role: .destructive) { removeAccount = account }
                 }
                 .swipeActions {
-                    Button(String(localized: "Remove", bundle: .module), role: .destructive) { removeAccount = account }
+                    Button(String(localized: "Log out", bundle: .module), role: .destructive) { removeAccount = account }
                 }
             }
             if app.canAddAccount {
@@ -407,7 +408,7 @@ public struct SettingsView: View {
             LabeledContent {
                 Button(String(localized: "Log in again", bundle: .module)) { addingAccount = true }
             } label: {
-                Label(String(localized: "Signed out", bundle: .module), systemImage: "person.crop.circle.badge.exclamationmark")
+                Label(String(localized: "Logged out", bundle: .module), systemImage: "person.crop.circle.badge.exclamationmark")
                 SignedOutView.reason(session)
             }
         }
