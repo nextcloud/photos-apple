@@ -507,7 +507,7 @@ All computed locally over the whole index (constants in `photos-extended-api.md`
 
 ### 7.14 Recently deleted — M5
 
-Requires: `files.undelete`. Lists trashed media (`PROPFIND /remote.php/dav/trashbin/<uid>/trash` with trashbin props; only items with a media MIME type), newest deletion first, with days remaining if the server exposes retention; restore (MOVE to `…/restore/<name>`), delete permanently, empty (confirm). Authentication required to open (like Apple Photos).
+Requires: `files.undelete`. Lists trashed media (`PROPFIND /remote.php/dav/trashbin/<uid>/trash` with trashbin props; only items with a media MIME type), newest deletion first, with days remaining if the server exposes retention; restore (MOVE to `…/restore/<name>`), delete permanently, empty (confirm). Authentication required each time it is opened (like Apple Photos); it locks again when the section is left or the app is no longer in front, as the Archive does (`SectionLock`).
 
 ### 7.15 Duplicates and Free up space — M5
 
@@ -724,7 +724,12 @@ Widgets read the account store (read-only) and the preview cache from the App Gr
 
 - Credentials only in the keychain (own access group); per-account keys for push in the keychain; never in logs, never in the database, never in App Group UserDefaults.
 - TLS everywhere; ATS exceptions only for user-approved http/self-signed hosts. *Implementation:* the exception is app-wide (`NSAllowsArbitraryLoads`), because the hosts are typed in by the user and unknown at build time; the app asks before it uses http or trusts an unknown certificate (see [PRIVACY-AND-EXPORT.md](PRIVACY-AND-EXPORT.md)).
-- App lock with LocalAuthentication (`deviceOwnerAuthentication`, so passcode fallback works); privacy cover in the app switcher when locked or while viewing the Archive; widgets and notifications never show archived content; optional "Hide photo content in notifications". *Implementation:* while locked nothing of the account is shown in any window (also the Mac Settings window and the share extension), the cover on iPhone/iPad is a window above presentations, links from outside wait for the unlock, and widgets show a placeholder while app lock is on and redact their content on a locked device.
+- App lock with LocalAuthentication (`deviceOwnerAuthentication`, so passcode fallback works); privacy cover in the app switcher when locked or while viewing the Archive; widgets and notifications never show archived content; optional "Hide photo content in notifications". *Implementation:* while locked nothing of the account is shown in any window (also the Mac Settings window and the share extension), the cover on iPhone/iPad is a window above presentations, links from outside wait for the unlock, and widgets show a placeholder while app lock is on and redact their content on a locked device. What has no such window checks the lock itself: the Mac's menu bar panel (it counts as one of the app's windows and shows only "locked" with a button to the main window), the Mac's loupe and shared film windows, and the immersive spaces on Vision Pro (they close). Shortcuts and Siri run without a window: every intent that reads or changes the library gets its session from `IntentAccess`, which refuses while the app is locked or in Guest Mode, and needs an unlocked device (`authenticationPolicy`).
+- **Redirects.** `URLSession` never sends the login on after a redirect, turns a redirected POST into a GET and sends uploads on to whatever server it is told. So a request with account data (login, body, the remote-wipe token, a Recognize key) follows a redirect only on the same server (scheme, host and port; http → https of the same host is fine) and is sent again as it was, with the login; anything else ends with "the server sent the app on to …". Background transfers follow redirects without asking the app: before a file goes out, the address is asked (`HEAD`) in the foreground, for at most five minutes ahead, and an answer from another server never counts as "uploaded". Only a request without account data (the login screen's look at `status.php`) is followed to another server, and never from https to http.
+- **Names from the server** (`nc:file-name`, the trash bin's original names) are one path component (`SafeFileName`): no folders, no "..", no control characters.
+- **Temporary files** (`TemporaryFiles`): photos on their way to another app are in known folders of the temporary directory; they are removed with their account and at each launch. Removing an account also removes the Mac's desktop pictures made from it (the rotation ends and the system's picture is set), what waits for the Apple Watch, and the Apple TV's Home Screen pictures.
+- **The accounts file** is "missing", "unreadable" or "damaged", never just empty. Unreadable (before the first unlock after a restart, a permission or disk problem): the app waits and says so, tries again when the device is unlocked or a window comes to the front, and neither writes the file nor cleans up what belongs to accounts. Damaged: the file is kept as `accounts-damaged-<time>.json` until the last account is removed.
+- **ZIP parts of an import** are read with every number checked against the file; an entry that unpacks to more than it says is given up at once.
 - A changed server certificate is never accepted in two taps: the dialog compares old and new fingerprints; only a certificate that replaces one the user trusted before can be accepted in place (with an explicit confirmation); a server the system trusted needs a new login. Nothing is sent over the new certificate before.
 - Login links and QR codes show the server and user before logging in; the Login Flow stays on https when the user typed https, and a granted app password is revoked when the app refuses the server afterwards.
 - Keychain items are `…ThisDeviceOnly`; copied share links are local-only (no Universal Clipboard) and expire after 10 minutes on iOS.
@@ -949,7 +954,7 @@ covers apps that save in steps or swap in a temporary file). Each save is upload
 (412), or the photo is read-only, or the app saved another format, the save becomes `<name> (edited).<ext>` next to it
 and later saves update that copy. A toolbar button lists the photos open in other apps with their state ("Saved at
 14:02", "Saved as a copy") and **Done**, which stops watching and removes the local copy; quitting the other app ends the
-session after its last save. Leftover copies are removed at the next launch.
+session after its last save. Leftover copies are removed at the next launch and with their account.
 
 
 ### 15.3 New platforms: Apple TV and Apple Watch [tvwatch]
@@ -1803,7 +1808,8 @@ Shortcut with a Siri phrase), **Add Photos to Album**, **Rate Photos** (0–5), 
 **Archive Photos**, **Export Photos** (originals as files), **Share Photos as Link** (quick share → URL), **Show Photo**,
 **Show Memories** (On this day for a memory of this day), **Get Photos of Memory**; backup has "Back up photos to
 Nextcloud" (round 4) and the controls' intents (round 5). Entities belong to the account shown; a photo of another
-account does not resolve.
+account does not resolve. All of them need an unlocked device, and answer "unlock the app first" while the app lock is
+closed or Guest Mode is on (§8); turning the backup off then opens the app instead.
 
 ### 16.5 Photographer: stats, loupe and filmstrip culling, Continuity Camera, Mac menu bar extra [pro]
 
@@ -4094,7 +4100,8 @@ reconciliation a change owes walks only the folders whose ETag changed:
 #### 22.4.3 notify_push (`NotifyPush.swift`, `SessionModel+NotifyPush.swift`)
 
 - When the capabilities announce `notify_push` (`capabilities.notify_push.endpoints.websocket`), the session opens that
-  WebSocket on the account's `URLSession` (its certificate trust), sends the login name and the app password, waits for
+  WebSocket on the account's `URLSession` (its certificate trust; a `ws://` address the server announces for an https
+  account is opened as `wss://`, as the app password goes through it), sends the login name and the app password, waits for
   `authenticated` and sends `listen notify_file_id`. `notify_file` / `notify_file_id [ids]` start a sync 2 s later (more
   messages in that time make one sync), at most every 15 s, as `.opened` (a targeted walk at once) unless this device's
   own backup is uploading (then `.ifDue`, which waits for it as usual); only while a window can be seen (otherwise the
