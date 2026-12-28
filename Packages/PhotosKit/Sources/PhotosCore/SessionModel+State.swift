@@ -75,6 +75,7 @@ extension SessionModel {
     func noteLibraryRevision() {
         guard let current = services?.database.libraryRevision, current != libraryRevision else { return }
         libraryRevision = current
+        libraryScope?.libraryChanged()
     }
 
     /// Asks the transport whether it refuses the certificate of this account's server.

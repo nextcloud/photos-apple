@@ -25,16 +25,35 @@ public struct PartnerFolder: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
-/// The partner folders of an account and whether their photos are shown. Kept in the account's database, so it goes with
-/// the account (logout, removal, wipe).
+/// The folders shared with the user that are in their Library. Kept in the account's database, so it goes with the
+/// account (logout, removal, wipe).
 public struct PartnerSettings: Codable, Hashable, Sendable {
+    /// The folders the user picked.
     public var folders: [PartnerFolder] = []
-    /// Off hides partner photos in the timeline; they stay indexed, so turning it on again is instant.
+    /// The folders "Include all folders shared with me" found (`LibraryScopeSettings.includesAllShared`); empty while it is
+    /// off. Apart from the picked ones, which are what is left when it is turned off.
+    public var received: [PartnerFolder] = []
+    /// Before "My Photos" and "All Photos" (SPEC §23), off hid the folders in the timeline. Only read to choose the view
+    /// an account starts with (`LibraryScopeSettings.load`).
     public var showInTimeline = true
 
-    public init(folders: [PartnerFolder] = [], showInTimeline: Bool = true) {
+    public init(folders: [PartnerFolder] = [], received: [PartnerFolder] = [], showInTimeline: Bool = true) {
         self.folders = folders
+        self.received = received
         self.showInTimeline = showInTimeline
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        folders = try container.decodeIfPresent([PartnerFolder].self, forKey: .folders) ?? []
+        received = try container.decodeIfPresent([PartnerFolder].self, forKey: .received) ?? []
+        showInTimeline = try container.decodeIfPresent(Bool.self, forKey: .showInTimeline) ?? true
+    }
+
+    /// Every folder that is in the Library, each once.
+    public var included: [PartnerFolder] {
+        let found = Set(received.map(\.path))
+        return received + folders.filter { !found.contains($0.path) }
     }
 
     static let key = "partner.settings"
@@ -50,7 +69,7 @@ public struct PartnerSettings: Codable, Hashable, Sendable {
 
     /// The partner folder that holds a file or folder path.
     public func partner(containing path: String) -> PartnerFolder? {
-        folders.first { PartnerPaths.isBelow(path, $0.path) }
+        included.first { PartnerPaths.isBelow(path, $0.path) }
     }
 }
 
@@ -80,7 +99,7 @@ public final class PartnerPaths: Sendable {
 extension SyncEngine {
     /// Partner folders that the timeline folders do not cover already; they are indexed in addition.
     func partnerScopes(base: [String]) -> [String] {
-        PartnerSettings.load(database).folders.map(\.path).filter { folder in !base.contains { PartnerPaths.isBelow(folder, $0) } }
+        PartnerSettings.load(database).included.map(\.path).filter { folder in !base.contains { PartnerPaths.isBelow(folder, $0) } }
     }
 
     /// Changes the partner folders of the timeline and brings the index in line: the photos of a new folder are read

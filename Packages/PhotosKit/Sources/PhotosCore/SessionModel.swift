@@ -51,6 +51,8 @@ public final class SessionModel {
     public private(set) var stickerBook: StickerBook?
     /// A partner's shared photos in this account's timeline (SPEC SH-8).
     public private(set) var partners: PartnerTimelineModel?
+    /// "My Photos" and "All Photos": which view of the library is shown and what belongs to each (SPEC §23).
+    public private(set) var libraryScope: LibraryScopeModel?
     /// Smart albums from the rule builder, folder rules, camera details (SPEC §16.4).
     public private(set) var organize: OrganizeModel?
     /// The family library's suggestions (SPEC §16.7.2).
@@ -120,7 +122,9 @@ public final class SessionModel {
         }
         transfers.session = self
         if let services {
-            partners = PartnerTimelineModel(services: services)
+            let partners = PartnerTimelineModel(services: services)
+            self.partners = partners
+            libraryScope = LibraryScopeModel(services: services, partners: partners)
             organize = OrganizeModel(services: services, session: self)
             let offline = OfflineManager(services: services)
             self.offline = offline
@@ -150,6 +154,10 @@ public final class SessionModel {
 
     /// Directories excluded from all views (`.nomedia`).
     public var excludedFolders: [String] { features.nomediaPaths }
+
+    /// The library as the view the user chose shows it ("My Photos" or "All Photos", SPEC §23): for timelines, memories,
+    /// the map, search and places. `services.library` is all of it.
+    public var scopedLibrary: LibraryStore? { services?.library.scoped(libraryScope?.filter ?? .all) }
 
     func start() {
         guard let services, !isStopped else { return }

@@ -29,10 +29,10 @@ public final class PartnerTimelineModel {
         settings = PartnerSettings.load(services.database)
     }
 
-    public var hasPartners: Bool { !settings.folders.isEmpty }
+    public var hasPartners: Bool { !settings.included.isEmpty }
 
     /// Folders to leave out of the timeline while partner photos are hidden.
-    public var hiddenFolders: [String] { settings.showInTimeline ? [] : settings.folders.map(\.path) }
+    public var hiddenFolders: [String] { settings.showInTimeline ? [] : settings.included.map(\.path) }
 
     /// The partner whose folder holds a photo, for the viewer and the badge's description.
     public func partner(containing path: String) -> PartnerFolder? { settings.partner(containing: path) }

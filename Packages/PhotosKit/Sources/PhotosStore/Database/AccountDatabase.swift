@@ -373,6 +373,8 @@ public final class AccountDatabase: Sendable {
         migrator.registerMigration("v_r13_store_finished_operations") { db in try FinishedOperations.migrate(db) }
         // The aesthetics scores without the feature prints next to them (SPEC §15.5).
         migrator.registerMigration("v_r13_store_similarity_quality") { db in try SimilarityStore.migrateQualityIndex(db) }
+        // Whether there are photos that are not on the user's own storage ("My Photos", SPEC §23).
+        migrator.registerMigration("v_r13_scope_mounted") { db in try LibraryScopeFilter.migrate(db) }
         return migrator
     }
 }
@@ -428,7 +430,8 @@ extension AccountDatabase {
     /// What the sync state keeps that is not about the sync: choices the user made and uploads under way, stored there by
     /// the features that own them. Kept when the index is emptied and when a damaged database is replaced.
     static let settingKeys = [
-        PartnerSettings.key, "family.settings", "lockScreenAlbum.settings", "albumMirror.settings", "albumMirror.added",
+        PartnerSettings.key, LibraryScopeSettings.key, "family.settings", "lockScreenAlbum.settings", "albumMirror.settings",
+        "albumMirror.added",
         "backup.uploadFolders",
     ]
 
