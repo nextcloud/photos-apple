@@ -136,6 +136,20 @@ extension BackupEngineTests {
         #expect(failed.first?.name == "IMG_0002.HEIC")
         #expect(failed.first?.lastError == NetworkError.forbidden(message: nil).localizedDescription)
     }
+
+    /// "Try again" for one photo, also when its entry was written before the ledger kept the resource.
+    @Test func aFailedPhotoIsTriedAgainAtOnceWhenTheUserAsks() async throws {
+        addPhotos(["0001", "0002"])
+        remote.state.withLock { $0.uploadError = .http(status: 500, message: nil) }
+        await engine.run(settings)
+        #expect(status.failed == 2)
+        remote.state.withLock { $0.uploadError = nil }
+        try await engine.database.writer.write { db in try db.execute(sql: "UPDATE backupAsset SET resource = NULL") }
+        await engine.prioritize(["0002"])
+        await engine.run(settings)
+        #expect(remote.uploads == ["IMG_0002.heic"])
+        #expect(status.failed == 1)
+    }
 }
 
 @Suite struct BackupLedgerIndexTests {

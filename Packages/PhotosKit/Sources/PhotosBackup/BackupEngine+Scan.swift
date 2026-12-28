@@ -78,7 +78,10 @@ extension BackupEngine {
         var read = Set<String>()
         let resources = library.scan(settings, assets: restriction) { localIdentifier, modifiedAt in
             seen.insert(localIdentifier)
-            guard readEverything || BackupPolicy.needsScan(entries: byAsset[localIdentifier] ?? [], modifiedAt: modifiedAt, now: now)
+            // What the user asked for is read in any case: a failed entry of an earlier version has nothing to upload from.
+            guard
+                readEverything || priority.contains(localIdentifier)
+                    || BackupPolicy.needsScan(entries: byAsset[localIdentifier] ?? [], modifiedAt: modifiedAt, now: now)
             else { return false }
             read.insert(localIdentifier)
             return true
