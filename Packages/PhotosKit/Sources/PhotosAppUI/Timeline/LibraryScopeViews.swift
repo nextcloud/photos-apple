@@ -136,10 +136,15 @@ extension View {
     }
 
     /// Says "My Photos" under the title of a place that follows the view, where the user may miss a photo of someone else.
+    /// Vision Pro's windows have no subtitle.
     func libraryScopeSubtitle(_ session: SessionModel, isShown: Bool = true) -> some View {
-        let model: LibraryScopeModel? = session.libraryScope
-        let shows: Bool = isShown && model?.offersSwitch == true && model?.scope == .mine
-        return navigationSubtitle(shows ? LibraryScopeWording.title(.mine) : "")
+        #if os(visionOS)
+            return self
+        #else
+            let model: LibraryScopeModel? = session.libraryScope
+            let shows: Bool = isShown && model?.offersSwitch == true && model?.scope == .mine
+            return navigationSubtitle(shows ? LibraryScopeWording.title(.mine) : "")
+        #endif
     }
 }
 

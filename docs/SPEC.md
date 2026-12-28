@@ -4335,7 +4335,8 @@ else: one index, one set of thumbnails and prepared tiles, no request, no sync.
   Quick Actions go to the Library.
 - *Only where it means something:* while the views cannot differ (no personal folder, no shared folder, no photo of
   another storage in the index) the title is "Library" and there is no menu.
-- Favorites, Photos and Videos as pages of their own say "My Photos" under their title while that view is shown.
+- Favorites, Photos and Videos as pages of their own say "My Photos" under their title while that view is shown (not on
+  Vision Pro, whose windows have no subtitle).
 - *Settings › Sharing & family* (Mac: Sharing): the section **My Photos** ("Everything in my own storage", the folders,
   Add folder…) and the section **All Photos** (the switch, below it every shared folder with a switch of its own).
 - *Switching* keeps the photo at the top, or the one closest in time when it is not in the other view; at the newest
@@ -4343,7 +4344,21 @@ else: one index, one set of thumbnails and prepared tiles, no request, no sync.
 - *The first frame* after a launch already has the view the user left (`LibraryLaunchPrefetch.Key.scope`).
 - *Empty My Photos* says why (nothing on the own storage, nothing in the folders, folder gone) and offers "Show All
   Photos" and "Choose folder…".
-- `LibraryScopeModel.didChange` tells what is outside the app's windows (widgets, the watch).
+- `LibraryScopeModel.didChange` tells what is outside the app's windows (§23.4).
+
+### 23.4 Apple TV, Apple Watch, widgets
+
+- *Apple TV:* a menu with the name of the view above the shelves and in the header of the Library and Favorites, and
+  "Photos Shown" in Settings, which lists the personal folders. A menu because a segmented control on tvOS switches when
+  the focus only passes over it. Memories, Favorites and Recent change together, and the Top Shelf is written again;
+  albums are the same in both views. Folders are chosen on another device and arrive with the synced settings.
+- *Widgets:* On this day and Favorites have the setting "Photos", Photo Frame has "From" (not for an album): "As in the
+  app" (the default, also for widgets placed before), "My Photos" or "All Photos". `LibraryScopeFollower` reloads them a
+  second after a switch and plans the photo of the day anew; desktop pictures follow with their next change.
+- *Apple Watch:* phone and watch always show the same view. `WatchDigest.scope` names it, and is missing when there is
+  nothing to choose (the views do not differ, locked, logged out, an older app on the phone). The watch asks for the other
+  view (`WatchScopeRequest`) and the phone switches, or refuses while App lock or Guest Mode is on. The tick moves only
+  when the photos of the new view have arrived; after 20 s without an answer the watch says so.
 
 ## 14. Prerequisites and open items (need Nextcloud GmbH)
 

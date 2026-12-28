@@ -54,6 +54,38 @@ struct LargeLibraryPerformanceTests {
         }
     }
 
+    /// Switching between "My Photos" and "All Photos" (SPEC §23): the grid of each view, from the index as it is.
+    @Test func switchingTheView() async throws {
+        let (database, library, _) = try SyntheticLibrary.makeDatabase(count: Self.itemCount)
+        defer { SyntheticLibrary.remove(database) }
+        // A third of the photos is in a folder somebody shares.
+        try await database.writer.write { db in
+            try db.execute(
+                sql: "UPDATE media SET path = '/Anna' || path, mountType = 'shared' WHERE (fileId / 80) % 3 = 0 AND isArchived = 0")
+            try db.execute(sql: "ANALYZE")
+        }
+        let all = try await Self.measure("view All Photos: grid rows") { try library.gridItems(.all) }
+        let filters = [
+            ("own storage", LibraryScopeFilter(scope: .mine, partnerFolders: ["/Anna"])),
+            ("one large folder", LibraryScopeFilter(scope: .mine, personalFolders: ["/Photos"], partnerFolders: ["/Anna"])),
+            (
+                "three small folders",
+                LibraryScopeFilter(scope: .mine, personalFolders: ["/Photos/2020", "/Photos/2021/03", "/Anna/Photos/2019"])
+            ),
+        ]
+        for (name, filter) in filters {
+            let mine = library.scoped(filter)
+            let grid = try await Self.measure("view My Photos, \(name): grid rows") { try mine.gridItems(.all) }
+            #expect(!grid.value.isEmpty && grid.value.count < all.value.count)
+            #expect(grid.milliseconds < max(all.milliseconds * 3, 300), "the view costs no more than the whole library, about")
+            let memories = try await Self.measure("view My Photos, \(name): memories", runs: 3) { try await mine.memories() }
+            #expect(memories.milliseconds < 3000)
+            _ = try await Self.measure("view My Photos, \(name): newest favourite") { try mine.gridItems(.favorites).first }
+        }
+        let differ = await Self.measure("do the views differ") { LibraryScopeFilter.hasMountedPhotos(database) }
+        #expect(differ.value && differ.milliseconds < 20)
+    }
+
     @Test func budgets() async throws {
         let count = Self.itemCount
         #if DEBUG
