@@ -186,6 +186,31 @@ jobs:
           php-version: "8.3"
           extensions: ctype, curl, dom, exif, fileinfo, gd, intl, mbstring, openssl, pdo_sqlite, posix, session, simplexml, sqlite3, xmlreader, xmlwriter, zip, zlib
           coverage: none
+      - name: Find an iPhone simulator
+        id: simulator
+        run: |
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          UDID=$(xcrun simctl list devices available -j | python3 .github/scripts/pick-simulator.py "$SDK")
+          if [ -z "$UDID" ]; then
+            echo "::error::No iPhone simulator with an iOS 27 runtime on this runner (SDK $SDK)."
+            exit 1
+          fi
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - name: Generate project
+        run: brew install xcodegen && xcodegen generate
+      - name: Build the UI smoke tests
+        # Apart from running them, so that a job that takes too long says which of the two it was.
+        # Before the server and the simulator start: the runner is too small to build the app next to them.
+        timeout-minutes: 40
+        run: |
+          set -o pipefail
+          # A bundle id of its own (the tests refuse the official one); entitlements on, or the keychain cannot keep the
+          # login in the simulator.
+          xcodebuild build-for-testing -project NextcloudPhotos.xcodeproj -scheme NextcloudPhotosUITests \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
+            -derivedDataPath "$RUNNER_TEMP/ui-smoke-build" \
+            PHOTOS_BUNDLE_ID=com.nextcloud.photos.ci PHOTOS_DEBUG_ENTITLEMENTS=YES PHOTOS_WARNINGS_AS_ERRORS=YES \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= | tee "$RUNNER_TEMP/ui-smoke-build.log"
       - name: Start Nextcloud
         run: |
           scripts/test-server.sh "$RUNNER_TEMP/nextcloud" 8089 > "$RUNNER_TEMP/nextcloud.log" 2>&1 &
@@ -199,32 +224,10 @@ jobs:
             exit 1
           fi
           curl -fsS "$SERVER_URL/status.php"
-      - name: Boot an iPhone simulator
-        id: simulator
+      - name: Boot the simulator
         run: |
-          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
-          UDID=$(xcrun simctl list devices available -j | python3 .github/scripts/pick-simulator.py "$SDK")
-          if [ -z "$UDID" ]; then
-            echo "::error::No iPhone simulator with an iOS 27 runtime on this runner (SDK $SDK)."
-            exit 1
-          fi
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
-          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
-      - name: Generate project
-        run: brew install xcodegen && xcodegen generate
-      - name: Build the UI smoke tests
-        # Apart from running them, so that a job that takes too long says which of the two it was.
-        timeout-minutes: 30
-        run: |
-          set -o pipefail
-          # A bundle id of its own (the tests refuse the official one); entitlements on, or the keychain cannot keep the
-          # login in the simulator.
-          xcodebuild build-for-testing -project NextcloudPhotos.xcodeproj -scheme NextcloudPhotosUITests \
-            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
-            -derivedDataPath "$RUNNER_TEMP/ui-smoke-build" \
-            PHOTOS_BUNDLE_ID=com.nextcloud.photos.ci PHOTOS_DEBUG_ENTITLEMENTS=YES PHOTOS_WARNINGS_AS_ERRORS=YES \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= | tee "$RUNNER_TEMP/ui-smoke-build.log"
+          xcrun simctl boot "${{ steps.simulator.outputs.udid }}"
+          xcrun simctl bootstatus "${{ steps.simulator.outputs.udid }}" -b
       - name: UI smoke tests
         # Well inside the job's limit: a job that is cut off keeps neither its log nor the results.
         timeout-minutes: 25
@@ -261,6 +264,7 @@ jobs:
             ${{ runner.temp }}/ui-smoke-shots
             ${{ runner.temp }}/ui-smoke.xcresult
             ${{ runner.temp }}/ui-smoke.log
+            ${{ runner.temp }}/ui-smoke-build.log
           if-no-files-found: ignore
           retention-days: 14
       - name: Server log
