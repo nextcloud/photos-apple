@@ -167,6 +167,7 @@ final class OrganizeTourTests: XCTestCase {
             pause(1)
             tiles.element(boundBy: 0).press(forDuration: 1.2)
             pause(1)
+            app.openMoreActions()
             let adjust = app.buttons["Adjust"].firstMatch
             XCTAssertTrue(adjust.waitForExistence(timeout: 10), "No Adjust in the selection's menu")
             adjust.tap()
@@ -247,6 +248,7 @@ final class OrganizeTourTests: XCTestCase {
                 for index in 0..<min(3, tiles.count) { tiles.element(boundBy: index).tap() }
                 pause(1)
                 tiles.element(boundBy: 0).press(forDuration: 1.2)
+                app.openMoreActions()
                 let adjust = app.buttons["Adjust"].firstMatch
                 XCTAssertTrue(adjust.waitForExistence(timeout: 10))
                 adjust.tap()
