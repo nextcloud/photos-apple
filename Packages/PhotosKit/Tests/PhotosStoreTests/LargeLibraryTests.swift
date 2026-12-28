@@ -529,8 +529,8 @@ import Testing
         #expect(try await store.placeNames() == Set(try store.allVisibleItems().compactMap(\.place)).sorted())
         // The start screen's places: the ones with more photos first, by name where they are equal.
         let counts = Dictionary(grouping: try store.allVisibleItems().compactMap(\.place).filter { !$0.isEmpty }, by: { $0 }).mapValues(\.count)
-        let expected = counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.prefix(3).map(\.key)
-        #expect(try await store.mostPhotographedPlaces(limit: 3) == expected)
+        let topPlaces = counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.prefix(3).map(\.key)
+        #expect(try await store.mostPhotographedPlaces(limit: 3) == topPlaces)
     }
 
     @Test func itemsAndDeleteAcceptMoreIdsThanSQLiteBinds() async throws {

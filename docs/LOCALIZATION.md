@@ -16,6 +16,7 @@ All user-visible text is in Xcode string catalogs (`.xcstrings`), English only s
 
 ## Rules for strings
 
+- One word per thing: the terms are in [GLOSSARY.md](GLOSSARY.md).
 - In the package: `String(localized: "…", bundle: .module)` or `Text("…", bundle: .module)`.
 - Every key has a **comment for translators**: where the text appears, what the placeholders are, what must not be
   translated. Xcode writes one for many keys by itself; for the others write it in the code

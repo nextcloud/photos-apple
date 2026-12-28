@@ -444,7 +444,7 @@ Requires: `photosDAV`. Wire formats: `photos-server-api.md` §6, §7; extended p
 - **SH-5** Comments on own and shared albums when `albumComments` (comments DAV `/remote.php/dav/comments/photos_album/<albumId>`): list, post, delete own; not for public links.
 - **SH-6** **Public album viewer**: open a public link (pasted, from the share sheet, or deep link) anonymously via `/remote.php/dav/photospublic/<token>` with `Authorization: Basic base64("<token>:")`, previews via `publicPreview`; read-only grid, viewer, slideshow, download/export. Does not need an account.
 - **SH-7** **Share via Nextcloud** (photo or folder): Nextcloud's own sharing through the OCS Files Sharing API (`/ocs/v2.php/apps/files_sharing/api/v1/shares`, recipients from `…/sharees`), on every server without a Photos change. Recipients: users, groups, users and groups on other servers (federation), email addresses, Teams, Talk conversations (when the `spreed` capability is there); what is offered follows `capabilities.files_sharing`. Public links with password, expiry date (enforced limits respected), permissions (folders: view, view and upload, file drop), hide download, label and note. Existing shares are listed and can be changed or removed. Albums keep SH-1/SH-2: the Photos server shares albums only with users, groups and one public link; the album sharing sheet says that other servers, email and Talk work for photos and folders, not for albums (that would need a server change). All links are shown and copied through one view (`SharedLinkView`, warns for http). Several photos at once: one share per photo and recipient (Nextcloud shares one file per share), email recipients left out (one email per photo); a public link to several photos is an album with a link (SH-4).
-- **SH-8** **Partner sharing**: Settings › Partner sharing lists folders shared with the user (received user/group shares); turning one on indexes it with the timeline folders (only that folder is read, no rebuild) and its photos get a partner badge; "Hide partner photos" in the Library's filter menu (§19.2) and a switch hide or show them in the timeline. While partner folders are in the timeline, the Library's toolbar has a scope menu: "My Photos" shows only the user's own timeline folders, "All Photos" also shows the partner folders; it is the same account-scoped switch (`showInTimeline`), so switching needs no fetch (issue #47). "Share my photos with a partner…" opens SH-7 for the upload folder. Stored per account on the device; the server and the web app's timeline folders are not changed.
+- **SH-8** **Partner sharing**: Settings › Sharing & family (Mac: Sharing) › Partner sharing lists folders shared with the user (received user/group shares); turning one on indexes it with the timeline folders (only that folder is read, no rebuild) and its photos get a partner badge; "Hide partner photos" in the Library's filter menu (§19.2) and a switch hide or show them in the timeline. A quicker switch between "My Photos" and "All Photos" (issue #47) is being built in round 13; until it is there, the filter menu and Settings are the ways. "Share my photos with a partner…" opens SH-7 for the upload folder. Stored per account on the device; the server and the web app's timeline folders are not changed.
 - **SH-9** **Activity in shared albums**, without server changes: every listing of the albums (opening Albums, and after a sync at most every 15 minutes) is compared with the stored one; an album shared with the user, or an own album shared with people, that has more photos than before, and an album newly shared with the user, become an entry of a local activity list ("New in shared albums" row above the albums, list with "Mark all as seen"; opening the album marks it seen). Photos added in this app are not reported (the outbox raises the stored count first). Found by a background refresh while the app is not in front, it is also announced with a local notification (Settings › Shared albums, only if notifications are allowed; opens Shared albums). Instant push ("Anna added 12 photos") needs the server to send it (companion S5); the Photos server reports no adder either.
 
 ### 7.7 Search, filters and smart albums — M4 (basic filter bar in M1)
@@ -862,8 +862,9 @@ remembered. The frames are rendered with Core Image from the same plan (same cam
 the same SwiftUI views), at 4096-px previews; videos and Live Photo motion come from the originals cache. Sound: the chosen
 music *file* (or a non-protected Music-library song), looped and faded in/out; Apple Music songs cannot go into a video —
 the sheet says so before export and the video has no music; without music, the videos' own sound. Each frame goes to the
-encoder marked as real time and with bounded waits (20 s for a frame, 30 s to finish; `VideoWriting`): an encoder that
-stalls cancels the export with an error instead of hanging it. Progress with Cancel;
+encoder with bounded waits (20 s for a frame, 30 s to finish; `VideoWriting`): an encoder that stalls cancels the export
+with an error instead of hanging it. The limits count the time the app runs (`RunningTime`): an export suspended with the
+app is not failed for the time it was away. Progress with Cancel;
 then Share… (system share sheet: Messages, Save Video, Files…), Save to Nextcloud… (folder picker, uploaded through the
 transfer queue from a copy of its own) and on the Mac Save to Mac…. Temporary files: one folder per export, removed when
 the sheet closes, on failure and on cancel; leftovers older than an hour are removed at the next export.
@@ -1577,7 +1578,9 @@ Memories: Stories or Strip (the strip's context menu has Show as Stories).
   Search tab shows recent searches as rows of one grouped card (a tap runs the search; the × removes one, "Clear" all),
   the quick filters Favorites and Videos, a horizontal row of people with their face portraits (named people, more
   photos first), a horizontal row of album covers (own then shared, at most 15), and wrapping chips (`FlowLayout`) under
-  the headings Places, Categories, Tags, Cameras and Lenses. A tap on a card or chip starts the search with that filter
+  the headings Places (the ones with the most photos first), Categories, Tags, Cameras and Lenses. People hidden on this
+  device are not offered; typing their name still finds them. Everything comes from the local index, read off the main
+  thread; only tags in use and Recognize's people are asked from the server and join when they arrive. A tap on a card or chip starts the search with that filter
   (`.person`, `.album`, `.place`, …); Categories are the on-device labels (SR-7) with a capital first letter, without
   repeats that differ only in case or accents, at most 12 per group. Without portraits people are name chips. A library
   with nothing to suggest yet keeps the short hint on the system grouped background with the two quick filters. Search suggestions
@@ -1720,11 +1723,11 @@ unseen.
   sync in the background, and all of them while the builder shows such a condition (with progress; the count grows
   as they arrive).
 - **Builder** (`SmartAlbumBuilder`): name, live count with the first photos, the rules, order (newest/oldest first)
-  and an optional limit. Entry points: Smart Albums (sidebar/Collections) "+", the Albums screen, Settings ›
+  and an optional limit. Entry points: Smart albums (sidebar/Collections) "+", the Albums screen, Settings ›
   Organize; "Save as smart album" in the search saves into the same list (on extended servers with the server's
   `smartAlbums` setting the search keeps saving there, so the web app sees them; those are listed as "Saved on the
   web").
-- **Shown with the albums**: a "Smart Albums" strip above the own albums and the Smart Albums screen (cover = first
+- **Shown with the albums**: a "Smart albums" strip above the own albums and the Smart albums screen (cover = first
   photo, count, context menu Edit/Duplicate/Delete); an album opens as a photo grid with "Edit Rules".
 - **Sync between devices**: `.nextcloud-photos/smart-albums.json` (`{"version":1,"items":[…]}`), merged record by
   record (`SyncedList`): the newer `modifiedAt` wins, a change is always stamped later than the version it changes
@@ -1986,7 +1989,7 @@ API) and the device's own frameworks. Nothing is created on the server beyond or
 
 #### 16.7.2 Family library (all platforms)
 
-- **Setup** (Settings › Family Library; Mac: a sheet from the General tab): the user picks
+- **Setup** (Settings › Sharing & family › Family library; Mac: a sheet from the Sharing tab): the user picks
   - the **family folder**: a folder shared with or by the user that the user can add files to — found with a `PROPFIND`
     of the top level (`oc:permissions` with `C`/`K`, `nc:mount-type` `shared`/`group`, `oc:share-types`), the received
     shares (`shared_with_me`, wherever they were moved) and the user's own folder shares to people, groups or Teams
@@ -1994,7 +1997,7 @@ API) and the device's own frameworks. Nothing is created on the server beyond or
     "Shared with Ben and Family";
   - the **family members**: named people of Recognize (unnamed clusters are not offered);
   - **move or copy** (move by default). When the family folder is not one of the timeline folders, a note says that
-    moved photos leave the Library and "Show Family Folder in Library" adds it to the timeline folders.
+    moved photos leave the Library and "Show family folder in the library" adds it to the timeline folders.
 - **Suggestions** (`FamilySuggestions`, computed on the device from the local index): the user's own photos and videos
   (own storage, not archived, not in the family folder or excluded folders, no screenshots or screen recordings, no Live
   Photo motion parts) that
@@ -2768,7 +2771,7 @@ the search already has tag tokens). **Places needs no server feature any more**:
 (made on the device from GPS data); with them a segmented "Map | Grid" control switches between the map and the place
 tiles, the choice is remembered (`placesMode`), "Map" always opens the map. **Shared** shows the shared albums with a
 "Shared with you" link on top (also over the empty state); on a server without shared albums the row is "Shared with you"
-itself. **Albums** "+" is a menu: New album, New Smart Album (smart albums have no row of their own any more).
+itself. **Albums** "+" is a menu: New album, New smart album (smart albums have no row of their own any more).
 
 **Editable sidebar.** Mac: right-click a row → Pin / Unpin (moves a row between the first group and Utilities), Hide from
 Sidebar, Edit Sidebar…, Restore Default Sidebar; rows of the first group are reordered by dragging; album rows: Pin / Unpin
@@ -3177,8 +3180,9 @@ keeps one tab per page, as Mac apps do (no search; the command palette finds the
 
 | Page (iPhone, iPad, Vision Pro) | Mac tab | What is on it |
 |---|---|---|
-| Accounts (the account shown, as the first row) | Accounts | accounts, log out, add; server version, Photos features, Server features, Sync now, sync state, certificate and signed-out state |
-| Library | General | timeline folders, upload folder, import from other services, On this device (memories, moments, square tiles, stacks), Appearance, partner sharing, family library, Lock Screen album |
+| Accounts (the account shown, as the first row) | Accounts | accounts, log out, add; server version, Photos features, Server features, Sync now, sync state, certificate and logged-out state |
+| Library | General | timeline folders, upload folder, import from other services, Library display (memories, moments, square tiles, stacks), Appearance, Lock Screen album, Show Tips |
+| Sharing & family | Sharing | partner sharing, family library (whose photos come into the library, and the folder a family shares; terms in [GLOSSARY.md](GLOSSARY.md)) |
 | Notifications | General | notifications, On this day, new photos in shared albums, Photo of the Day, weekly prompts |
 | Backup | Backup | the backup screen |
 | Storage & cache | Storage | preview cache, Cache performance, thumbnails of the whole library, smart offline, available offline |
@@ -3224,7 +3228,7 @@ moving a case in or out of `AdvancedFeature.hiddenByDefault`.
 | Insights (§16.5.1) | Insights row | ★ | **A** |
 | Continuity Camera, menu bar extra (§16.5) | File menu, Settings › Advanced (Mac) | ★ | (opt-in already) |
 | Postcards (§16.7.1) | viewer ⋯ › Send as Postcard | ★ | **A** |
-| Family library, weekly prompts, Lock Screen album (§16.7) | Settings › Library / Notifications | ★★ | (opt-in already) |
+| Family library, weekly prompts, Lock Screen album (§16.7) | Settings › Sharing & family / Notifications / Library | ★★ | (opt-in already) |
 | Colour from photos, living covers, guest mode (§16.8) | Settings › Appearance, album ⋯ | ★★ | |
 | Motion, glass, transitions (§17) | everywhere | ★★★ | |
 | Caching (§18) | Settings › Storage & cache | ★★★ | |

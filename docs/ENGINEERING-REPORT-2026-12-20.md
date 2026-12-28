@@ -1,21 +1,32 @@
 # Engineering report — Nextcloud Photos for Apple (2026-12-20)
 
-A self-contained HTML version with diagrams is in [engineering-report-2026-12-20.html](engineering-report-2026-12-20.html).
+> **Corrected on 28 December 2026.** The report was written alongside the work, on a local branch whose commits were
+> later rewritten: the hashes it named do not exist in this repository, and part of the work it called done was missing
+> from the pull request (#49). It is a record of what was found and measured then; the numbers are from those runs and
+> were not taken again. What it says about the code was checked against the code, and each fix is marked with where it
+> came in:
+>
+> - **#49**: in that pull request.
+> - **round 13**: missing from #49, brought back from the author's local commits in round 13 and reviewed there, partly
+>   changed (STATUS.md, "Round 13").
+>
+> Issue #47 ("My Photos" / "All Photos") is **not** done by the work described here; it is being built in round 13.
 
 ## 1. Executive summary
 
 The repository is already a mature, heavily tested multiplatform Swift application (564 source files, 239 test
 files, nine app/extension targets across six Apple platforms, 1,600+ unit tests/checks in the package). It is not a
 thin WebDAV browser. This pass audited the code, ran the test suites and fixed four confirmed bugs with regression
-tests (a fifth, BUG-5, was fixed in a later pass):
+tests (a fifth, BUG-5, was fixed in a later pass). The Takeout fix is in #49, the others came in with round 13:
 
 1. **Face covers were mis-cropped on non-square photos** (`fix(people)`). The displayed crop ignored the photo's
    aspect ratio and pushed off-centre faces out of their tile (up to ~60 % of the tile width on a 4:3 photo).
 2. **The preview compactor had a scan/idle race** (`fix(images)`). A test failed in the full suite with an earlier
    preview still stored as PNG; the scan task and `waitUntilIdle()` were not synchronized.
 3. **Redirects could carry Basic auth to another server** (`fix(networking)`). `SessionDelegate` did not implement
-   redirect handling, so URLSession's defaults applied to pre-emptive `Authorization` headers. Redirects to another
-   host, port, subdomain or `https → http` downgrade now lose the header.
+   redirect handling, so URLSession's defaults applied to pre-emptive `Authorization` headers. The first fix took the
+   header off redirects to another host, port, subdomain or an `https → http` downgrade; round 13 refuses to follow
+   those at all.
 4. **Google Takeout ZIP import treated macOS metadata as photos** (`fix(import)`). `__MACOSX/…/._IMG_0001.jpg`
    resource-fork files passed the `.jpg` filter and became import items, which would have been uploaded. This made
    the Takeout ZIP tests fail on macOS (15 test issues, 2 suites).
@@ -26,70 +37,55 @@ AVFoundation stall in `PhotosMediaTests` (see §22). No live Nextcloud server, s
 available in this session, so integration, UI and accessibility behaviour were reviewed from code and existing tests
 only, not re-executed.
 
-A final independent audit of the branch found three follow-up gaps; all are fixed in commits `6d187aa`, `d720d7f`
-and `97b7a2e` (see §7): the `X-Recognize-Api-Key` header was not stripped off-server, background uploads did not
-use the redirect rule, and face covers did not reload after an edit changed the rendition.
+A final independent audit of the branch found three follow-up gaps, all fixed (round 13, see §7): the
+`X-Recognize-Api-Key` header was not stripped off-server, background uploads did not use the redirect rule, and face
+covers did not reload after an edit changed the rendition.
 
 A further pass fixed `NetworkError.from(status:)`, which accepted all 3xx as success while `HTTPResponse.isSuccess`
-accepts only 2xx (`80f275b`, BUG-5), inspected the upstream GitHub issues and pull requests (§28), and ran the
+accepts only 2xx (round 13, BUG-5), inspected the upstream GitHub issues and pull requests (§28), and ran the
 existing synthetic 100 000-item performance tests in an unoptimised Debug build (§12): initial index 17.86 s,
 100 000 lightweight timeline rows 86 ms, tile-cache lookup 0.109 ms.
 
-A final frontend pass implemented the two open frontend issues from the repository in `d73fc32`: the compact Library
-view picker of issue #46 (short-label glass capsule on iPhone, iPad and Vision Pro; VoiceOver keeps "All Photos") and
-the "My Photos" / "All Photos" switch of issue #47 (a Library scope menu, shown while partner folders are in the
-timeline, over the account's existing partner setting). Unit tests were added; the macOS app and the generic iOS and
-visionOS app targets build. **No UI was viewed** (no simulator, device or live server in this session), so the visual
-result remains unverified.
+Of the two open frontend issues of the repository, the compact Library view picker (#46) is in #49, in a later form than
+first described here: at the newest photos the iPhone shows the system's tab bar, while scrolling a bar with the zoom
+levels under short labels (STATUS.md, "Native tab bar at the bottom"). The "My Photos" / "All Photos" switch (#47) was
+tried on the local branch and is not in the code.
 
-A second frontend pass on 2026-12-21 (`ad455f5`, `4cc8474`, `870c47c`, `36893e3`, `273fb4d`) brought the iPhone app
-closer to Apple Photos: a rich Search tab start screen (recent searches, quick filters, people portraits, album covers,
-wrapping chips for places, categories, tags, cameras and lenses), the iPhone editor's truncated title removed and
-filter thumbnails in the Filters tool, album/smart album/Favorites cards with captions below the cover, SF Pro instead
-of rounded numerals, and Utilities in one grouped card. `PhotosAppUITests` (344 tests / 62 suites), lint and the macOS,
-generic iOS and generic visionOS builds pass. **No UI was viewed**, so the visual result remains unverified.
+A second frontend pass on 2026-12-21 (round 13) brought the iPhone app closer to Apple Photos: a rich Search tab start
+screen (recent searches, quick filters, people portraits, album covers, wrapping chips for places, categories, tags,
+cameras and lenses), the iPhone editor's truncated title removed and filter thumbnails in the Filters tool, album, smart
+album and Favorites cards with captions below the cover, SF Pro instead of rounded numerals, and Utilities in one grouped
+card. It had not been looked at when this report was written; round 13 looked at it in the iPhone and iPad simulators.
 
-A native pass on 2026-12-21 (working tree, uncommitted) makes the Library behave like Apple Photos: queries still return
-newest first, but `GridModel` shows items oldest first with the newest at the bottom, opens at the bottom, stays there
-when new photos arrive and keeps the photo at the top across zoom, resize and rotation; the skeleton's placeholders sit
-before the loaded items (older months first). It also replaces the animated wash/hero gradients, the generated photo wall
-and the login glass card with the system's grouped background and native controls, bounds the waits of the AVFoundation
-video writers (fixing the intermittent `PhotosMediaTests` film hang: the full package run passed 1,905 tests in 365
-suites in 26 s), and merges upstream PR #48 (GRDB 7.12.1) into the branch (`a0f1961`). See §29.
+A native pass on 2026-12-21 (#49) makes the Library behave like Apple Photos: queries still return newest first, but
+`GridModel` shows items oldest first with the newest at the bottom, opens at the bottom, stays there when new photos
+arrive and keeps the photo at the top across zoom, resize and rotation; the skeleton's placeholders sit before the loaded
+items (older months first). It also replaces the animated wash/hero gradients, the generated photo wall and the login
+glass card with the system's grouped background and native controls, bounds the waits of the AVFoundation video writers
+(fixing the intermittent `PhotosMediaTests` film hang: the full package run passed 1,905 tests in 365 suites in 26 s), and
+includes upstream PR #48 (GRDB 7.12.1). See §29.
 
 ## 2. Starting commit
 
 - Branch `main`, commit `18437e53fbfb44288818c6122a5b073db3b682b5`
   (`docs(readme): a product page that shows why the app is worth it — screenshots, animations, widgets (#45)`).
-- Local work branch: `fix/audit-r13`.
+- Local work branch: `fix/audit-r13`, later the branch of pull request #49.
 - No remote fetch or push was performed; the repository's 48 local remote-tracking branches and recent history were
   inspected locally.
 
-## 3. Final commits
+## 3. Where each change is
 
-| Commit | Subject |
+| Change | In the code since |
 |---|---|
-| `89a3623` | fix(people): crop face covers with the photo's aspect ratio |
-| `65bce53` | fix(images): track the compactor's cache scan so waiting for idle is safe |
-| `0627763` | fix(networking): keep the login on the same server across redirects |
-| `b97dbb8` | fix(import): skip macOS metadata files in Takeout ZIP archives |
-| `6d187aa` | fix(networking): also strip the Recognize key and guard background uploads |
-| `d720d7f` | fix(people): reload face covers when the photo's edit changes |
-| `97b7a2e` | test: cover oversized face boxes, ZIP system metadata, and drop a sleep |
-| `26fd012`, `b4361f8` | docs: engineering report 2026-12-20 (first version and audit update) |
-| `80f275b` | fix(networking): treat unfollowed redirects as errors |
-| `d73fc32` | feat(library): compact view picker and My/All Photos switch |
-| docs commit after `d73fc32` | docs: frontend pass in SPEC, STATUS and the report |
-| `ad455f5` | feat(search): Apple Photos-style start screen with people, albums and categories |
-| `4cc8474` | feat(editor): filter thumbnails and no truncated title on iPhone |
-| `870c47c` | feat(albums): captions below covers, system numerals, grouped utilities |
-| `36893e3` | style(ui): system numerals across the app, search landing polish |
-| `273fb4d` | polish(search): selection haptic when a search filter changes |
-| docs commit after `273fb4d` | docs: iPhone frontend pass in SPEC, STATUS and the report |
-| `a0f1961` | Merge remote-tracking branch 'origin/main' into fix/audit-r13 (upstream PR #48, GRDB 7.12.1, `9d75c9c`) |
-| working tree (uncommitted) | native pass 2026-12-21: bottom-anchored grid, system surfaces, faster lookups, bounded video writer, crash/login fixes, docs (§29) |
-
-All commits are on the local branch `fix/audit-r13`; nothing was pushed.
+| Face covers cropped with the photo's aspect ratio; reloaded when the photo's edit changes | round 13 |
+| The preview compactor's cache scan is tracked, so waiting for idle is safe | round 13 |
+| The login stays on the same server across redirects, also in background uploads; unfollowed redirects are errors | round 13 |
+| macOS metadata files in Takeout ZIP archives are skipped | #49 |
+| Compact Library view picker (#46) | #49, reworked there |
+| "My Photos" / "All Photos" switch (#47) | not yet: being built in round 13 |
+| Search start screen, editor filter thumbnails, captions below album covers, system numerals, grouped utilities | round 13 |
+| Newest photos at the bottom, system surfaces, faster lookups, bounded video writer, crash and login fixes (§29) | #49 |
+| GRDB 7.12.1 (Dependabot, #48) | `9d75c9c` |
 
 ## 4. Existing architecture
 
@@ -116,11 +112,11 @@ Docs reviewed: `README.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md`, `docs/STA
 
 | ID | Priority | Bug | Evidence | Status |
 |---|---|---|---|---|
-| BUG-1 | P1 | Face covers ignore photo aspect ratio and misplace faces on landscape/portrait photos | Code: `FaceCroppedPreview` mapped box fractions to a square frame independent of image size; math shows 60 % tile-width error for x=0.75 on 4:3 | Fixed in `89a3623`, edit refresh `d720d7f`, 8 new tests |
-| BUG-2 | P1 (test flake) | Preview compactor scan not synchronized with idle wait; `PreviewCompactionTests` failed in full run | Full-suite log: `cacheQueuesWhatItStoresAndTheScanFindsTheRest` line 109 `type(earlier) → "public.png"` | Fixed in `65bce53` (sleep removed `97b7a2e`), suite passes |
-| BUG-3 | P0 (security) | Redirects may forward pre-emptive Basic auth (and the Recognize API key) to another host/port or over http downgrade; background uploads had no redirect rule | `SessionDelegate` implemented no redirect delegate; `ServerConnection.standardHeaders` always carries `Authorization` and `AccountServices` adds `X-Recognize-Api-Key`; `BackgroundSessionDelegate` lacked the callback | Fixed in `0627763`, `6d187aa`, 9 new tests |
-| BUG-4 | P1 (data integrity) | Takeout ZIP import adds macOS `__MACOSX/._*` metadata and hidden files as photos | `PhotosBackupTests` failed on macOS: `TakeoutPlanTests` 2 issues, `TakeoutImporterTests` 10 issues (zip vs folder plans differed; upload list/count wrong) | Fixed in `b97dbb8`, unit test `97b7a2e`, suite passes (238 tests) |
-| BUG-5 | P2 (correctness) | Unfollowed 3xx responses counted as success in `NetworkError.from(status:)`; callers parsed empty redirect bodies | Code: `HTTPTypes.swift` returned nil for `200..<400` while `HTTPResponse.isSuccess` is `200..<300`; no 304 use in code | Fixed in `80f275b`, 3 new tests |
+| BUG-1 | P1 | Face covers ignore photo aspect ratio and misplace faces on landscape/portrait photos | Code: `FaceCroppedPreview` mapped box fractions to a square frame independent of image size; math shows 60 % tile-width error for x=0.75 on 4:3 | Fixed (round 13), with the edit refresh, 8 new tests |
+| BUG-2 | P1 (test flake) | Preview compactor scan not synchronized with idle wait; `PreviewCompactionTests` failed in full run | Full-suite log: `cacheQueuesWhatItStoresAndTheScanFindsTheRest` line 109 `type(earlier) → "public.png"` | Fixed (round 13), suite passes |
+| BUG-3 | P0 (security) | Redirects may forward pre-emptive Basic auth (and the Recognize API key) to another host/port or over http downgrade; background uploads had no redirect rule | `SessionDelegate` implemented no redirect delegate; `ServerConnection.standardHeaders` always carries `Authorization` and `AccountServices` adds `X-Recognize-Api-Key`; `BackgroundSessionDelegate` lacked the callback | Fixed (round 13), with tests |
+| BUG-4 | P1 (data integrity) | Takeout ZIP import adds macOS `__MACOSX/._*` metadata and hidden files as photos | `PhotosBackupTests` failed on macOS: `TakeoutPlanTests` 2 issues, `TakeoutImporterTests` 10 issues (zip vs folder plans differed; upload list/count wrong) | Fixed (#49), suite passes (238 tests); the unit test came with round 13 |
+| BUG-5 | P2 (correctness) | Unfollowed 3xx responses counted as success in `NetworkError.from(status:)`; callers parsed empty redirect bodies | Code: `HTTPTypes.swift` returned nil for `200..<400` while `HTTPResponse.isSuccess` is `200..<300`; no 304 use in code | Fixed (round 13), 3 new tests |
 
 ### Observed but not a reproducible app bug
 
@@ -151,29 +147,27 @@ Docs reviewed: `README.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md`, `docs/STA
 
 ## 7. Implemented fixes
 
-1. **`89a3623` — Face covers.** New pure `FaceCropLayout` (`PhotosDomain/Faces/FaceCropLayout.swift`): converts the
+1. **Face covers** (round 13)**.** New pure `FaceCropLayout` (`PhotosDomain/Faces/FaceCropLayout.swift`): converts the
    box to pixel-true units (`width × aspect` vs `height`), scales the image so the 1.4-margin square crop covers the
    view, centres the face, clamps the origin so the image always covers the view, and returns `nil` for unusable
    input or a box larger than the photo. `FaceCroppedPreview` now loads the preview through a shared
    `loadPreviewImage(session:…)` helper (extracted from `PreviewImage`) and lays the image out with the loaded
-   image's real dimensions. `PreviewImage` now also uses the helper. The task id includes the edit's rendering digest (`d720d7f`), so an
+   image's real dimensions. `PreviewImage` now also uses the helper. The task id includes the edit's rendering digest, so an
    edited photo loads its new cover. **Tests:** `FaceCropLayoutTests` (square, landscape, portrait,
    width-larger-on-portrait, preview-size independence, edge clamp, oversized box, invalid input — 8 tests).
-2. **`65bce53` — Preview compactor.** `State.scanning` is set when a scan starts, cleared together with queueing in
+2. **Preview compactor** (round 13)**.** `State.scanning` is set when a scan starts, cleared together with queueing in
    one lock (`Self.add`), and `waitUntilIdle()` waits for `scanning || running || pending`. **Test:**
    `PreviewCompactionTests` (previously failing test now passes).
-3. **`0627763`, `6d187aa` — Redirect safety.** `SessionDelegate` implements `urlSession(_:task:willPerformHTTPRedirection:newRequest:completionHandler:)`;
-   `redirect(_:from:)` strips `Authorization` **and `X-Recognize-Api-Key`** (the `credentialHeaders` list) unless
-   `isSameServer` holds (same lowercase host, same scheme, same effective port; `http→https` also allowed for 80→443
-   or the same custom port). `BackgroundSessionDelegate` forwards the same delegate callback to
-   `SessionDelegate.redirect`, so background uploads apply the same rule. **Tests:** `RedirectSafetyTests` (same
-   server keeps both headers, https upgrade, other host loses both, other port/default port, downgrade, subdomain,
-   missing source, missing target, background delegate — 9 tests).
-4. **`b97dbb8` — Takeout ZIP metadata.** `ExportFiles.isSystemMetadata(_:)` skips any path component equal to
+3. **Redirect safety** (round 13)**.** `SessionDelegate` implements
+   `urlSession(_:task:willPerformHTTPRedirection:newRequest:completionHandler:)`, and `BackgroundSessionDelegate` applies
+   the same rule to background uploads. The first version followed a redirect to another server without `Authorization`
+   and `X-Recognize-Api-Key`; in round 13 such a redirect, and one from `https` to `http`, is not followed at all, and one
+   within the server is repeated with the login. **Tests:** `RedirectSafetyTests`.
+4. **Takeout ZIP metadata** (#49)**.** `ExportFiles.isSystemMetadata(_:)` skips any path component equal to
    `__MACOSX` or starting with `.`; applied to ZIP entries (before nested-ZIP handling) and to the folder enumerator.
    **Tests:** existing `TakeoutPlanTests` (zip vs folder key/items) and `TakeoutImporterTests` now pass, plus
-   `systemMetadataIsNeverImportable` (`97b7a2e`).
-5. **`80f275b` — 3xx handling.** `NetworkError.from(status:data:)` returns `nil` only for 2xx; a 3xx that reaches a
+   `systemMetadataIsNeverImportable` (round 13).
+5. **3xx handling** (round 13)**.** `NetworkError.from(status:data:)` returns `nil` only for 2xx; a 3xx that reaches a
    caller maps to `.http(status:)` and is not transient. **Tests:** `NetworkErrorTests` (2xx nil; 300, 301, 302,
    303, 304, 307, 308 are errors; known statuses 401, 403, 404, 409, 412, 423, 429, 500, 503, 507).
 
@@ -186,7 +180,7 @@ Reviewed: `HTTPClient`, `SessionDelegate`, `TrustStore`, `ServerConnection`, `Ke
   other headers, strips `Authorization` and `X-Recognize-Api-Key` off-server, and does not follow a target without a
   URL (`nil`). `BackgroundSessionDelegate` applies the same rule to background uploads. Covered by 9 policy unit
   tests; not exercised against a live redirecting server.
-- **Fixed (`80f275b`):** `NetworkError.from(status:data:)` returned `nil` for every 3xx, while `HTTPResponse.isSuccess`
+- **Fixed (round 13):** `NetworkError.from(status:data:)` returned `nil` for every 3xx, while `HTTPResponse.isSuccess`
   is 2xx only. An unfollowed redirect (e.g. a target without a URL) reached `DAVClient.send`, `PhotosAPI`,
   `DiscoverAPI`, `Uploader` and `ChunkedUpload` as success and was parsed as an empty body. 3xx is now
   `.http(status:)` and not transient; no code path used 304.
@@ -240,7 +234,7 @@ passed in this session (PhotosStoreTests: 223 tests, 52 suites).
   filters `clusterId ≥ 0` + non-empty title and dedupes by title (matches the web app reference).
 - No server-side API was invented. Unsupported operations (e.g. "hide person" on the server) stay local and
   documented in code/UI strings.
-- Face covers reload when the photo's edit changes (`d720d7f`).
+- Face covers reload when the photo's edit changes (round 13).
 - Not run: live Recognize server round trip, device people Vision tests on devices (unit tests `DevicePeopleTests`
   pass; `PhotosCoreTests` 232 tests pass).
 
@@ -329,7 +323,7 @@ traffic, sync duration against a server. Those need the app and a server (`scrip
 
 ## 13. Caching improvements
 
-- **Preview compaction reliability:** the scan/idle race fix (`65bce53`) makes the one-time conversion pass
+- **Preview compaction reliability:** the scan/idle race fix (round 13) makes the one-time conversion pass
   deterministic and avoids returning from `waitUntilIdle()` before earlier lossless files are queued. In production
   behaviour is unchanged (the scan still converts PNG/TIFF/BMP previews ≥ 1024 px to HEIC when smaller, keeps alpha
   and modification dates, skips JPEG).
@@ -355,52 +349,43 @@ rejection) ran with stubs. Transfer volume, request counts and latency require t
 
 ## 16. Native Apple design improvements
 
-Two frontend improvements from the repository's open issues were implemented in `d73fc32`:
+- **Issue #46 — compact Library view picker** (#49). The levels have short labels ("Years · Months · Days · All");
+  VoiceOver and the UI tours still get "All Photos", and the glass has a solid fallback under Reduce Transparency or
+  Increase Contrast. On the iPhone the levels are part of the bar shown while scrolling; the Mac keeps its native
+  segmented toolbar picker. The current state of the bars is in STATUS.md.
+- **Issue #47 — "My Photos" / "All Photos" switch.** Not in the code; it is being built in round 13. Until then partner
+  photos are left out with "Hide partner photos" in the Library's filter menu (Settings › Sharing & family › Partner
+  sharing chooses the folders).
 
-- **Issue #46 — compact Library view picker.** On iPhone, iPad and Vision Pro the floating Years · Months · Days ·
-  All Photos segmented control (about a third of a phone's width) is now a compact capsule with short labels
-  ("Years · Months · Days · All"), a soft pill on the chosen level, and the standard glass material with a solid
-  fallback under Reduce Transparency or Increase Contrast (`chromeGlass`). VoiceOver and the UI tours still get
-  "All Photos"; the Mac keeps its native segmented toolbar picker. The picker logic is unchanged (same zoom model,
-  ladder, morph and remembered level).
-- **Issue #47 — "My Photos" / "All Photos" switch.** When partner folders are in the timeline, the Library toolbar
-  shows a scope menu: "My Photos" leaves the shared (partner) folders out, "All Photos" shows them again. It drives
-  the existing account-scoped partner setting (`showInTimeline`), so the index stays intact and switching is
-  instant; the active state is also visible as the smaller "Without partner photos" filter chip. Without partner
-  folders the menu is hidden, because both scopes would be identical.
-- Limitation: "All Photos" includes the shared folders the user added under Settings › Partner sharing (the app does
-  not index arbitrary received shares); shared albums remain in Shared.
+**iPhone Photos pass (2026-12-21, in the code since round 13).**
 
-**iPhone Photos pass (2026-12-21).**
-
-- **Search tab start screen** (`ad455f5`, `36893e3`, `273fb4d`): instead of the short hint with two buttons, the
-  Search tab now offers recent searches (one grouped card; tap runs, × removes, Clear all), quick filters Favorites
+- **Search tab start screen**: instead of the short hint with two buttons, the
+  Search tab now offers recent searches (one grouped card; tap runs, × removes, Clear), quick filters Favorites
   and Videos, a horizontal row of people with circular face portraits (named, more photos first), a horizontal row of
   album covers, and wrapping chips (`FlowLayout`) under Places, Categories (on-device labels, capitalised, de-duplicated,
   at most 12 per group), Tags, Cameras and Lenses. A tap starts the search with that filter. A library with nothing to
-  suggest yet keeps the short hint on the living wash. Suggestion rows have a tinted icon tile, the name and their
+  suggest yet keeps the short hint. Suggestion rows have a tinted icon tile, the name and their
   kind. A filter change ticks with the system's selection haptic. Unit tests: `SearchLandingTests` (section order,
   limits, label clean-up, people and album ordering, empty landing).
-- **Editor** (`4cc8474`): on iPhone the editor's navigation bar no longer shows the title, which the system cut to
-  "E…" beside Cancel, undo, redo, More and Done (`.toolbar(removing: .title)` on iOS; the Mac keeps its window title).
+- **Editor**: on iPhone the editor's navigation bar no longer shows the title, which the system cut to
+  "E…" beside Cancel, undo, redo, More and Done (`.toolbar(removing: .title)` in the narrow layout; iPad and Mac keep it).
   The Filters tool now shows each filter as a small preview of the photo with its name below, like Presets; previews
   are rendered off the main thread at 160 px when the tool opens (`updateLookThumbnails`, `FiltersPanel`), the chosen
   filter has an accent ring.
-- **Album cards** (`870c47c`): album, smart album and Favorites cards show the cover with the title in bold and the
+- **Album cards**: album, smart album and Favorites cards show the cover with the title in bold and the
   count (owner, place) in the secondary colour below it, as Apple Photos does, instead of a glass caption plate over
   the photo. A depth cover keeps its title on the artwork; its card then only shows the details. Favorites marks a
   photo's cover with a small heart badge; sharing badges moved their accessibility label to the card. `CaptionPlate`
   remains on the Places map card in Collections.
-- **Typography** (`870c47c`, `36893e3`): the shared `Typography` styles for years, figures and counts, and the bespoke
+- **Typography**: the shared `Typography` styles for years, figures and counts, and the bespoke
   big numbers in year in review, then and now, free up space and the import summary, use System Font (SF Pro) with
   tabular digits instead of SF Rounded; avatar initials and depth-cover titles keep rounded.
-- **Collections** (`870c47c`): Utilities and Backup rows now sit in one grouped card like a Settings page.
+- **Collections**: Utilities and Backup rows now sit in one grouped card like a Settings page.
 
-**No screens were viewed in this session** (no simulator runtime, device or live server), so these are verified by
-unit tests, lint and the macOS/iOS/visionOS compilers only, not by eye. The rest of the existing design (SwiftUI per
-platform, native toolbars/tabs/menus, `NavigationSplitView`, Liquid Glass-era APIs, SF Symbols, system materials,
-zoom transitions, accessibility modifiers) is unchanged from the earlier passes; the earlier face-cover crop fix
-(`FaceCroppedPreview`) remains verified by layout math and unit tests, not by eye.
+No screens were viewed in the session of this report; round 13 looked at these in the simulators. The rest of the existing
+design (SwiftUI per platform, native toolbars/tabs/menus, `NavigationSplitView`, Liquid Glass-era APIs, SF Symbols, system
+materials, zoom transitions, accessibility modifiers) is unchanged from the earlier passes; the face-cover crop
+(`FaceCroppedPreview`) was verified by layout math and unit tests.
 
 ## 17. Platform-specific functionality
 
@@ -424,7 +409,7 @@ performed this session. Tests covering outbox/offline paths in `PhotosStoreTests
 
 Backup uses PhotoKit asset listing with change tokens, a per-account ledger, server matching by name/size/date and
 checksums, chunked uploads and background URLSession/ExtensionKit uploads; Files-app auto-upload history avoids
-duplicates. The Takeout import (a different upload path) had the metadata-file bug fixed in `b97dbb8`. No upload
+duplicates. The Takeout import (a different upload path) had the metadata-file bug fixed (#49). No upload
 against a real server or device was run; backup unit tests (238 tests) pass.
 
 ## 20. Accessibility
@@ -435,8 +420,8 @@ accessibility impact (decoration only; labels are on the surrounding tile).
 
 ## 21. Localization
 
-No new user-visible strings were added. New code comments are English; new test files carry SPDX headers. Existing
-string catalogs were not changed. `scripts/xcstrings-comments.py` and localization docs were not run.
+The first pass added no user-visible strings; the search start screen of the frontend pass added three, with comments for
+translators (§22). New code comments are English; new test files carry SPDX headers.
 
 ## 22. Automated test results
 
@@ -449,7 +434,7 @@ Environment: macOS 27.0 (build 26A428), arm64e, Xcode 27.2 (27B52), Swift packag
 | PhotosDomainTests | ✅ 462 tests / 74 suites (incl. 8 new `FaceCropLayoutTests`) |
 | PhotosNetworkingTests | ✅ 118 tests / 29 suites (incl. 9 new `RedirectSafetyTests`, 3 `NetworkErrorTests`) |
 | PhotosStoreTests | ✅ 224 tests / 52 suites (full run 2026-12-21) |
-| PhotosBackupTests | ✅ 238 tests / 31 suites after `b97dbb8` (was ❌ 15 issues before; full run 2026-12-21) |
+| PhotosBackupTests | ✅ 238 tests / 31 suites after the Takeout fix (was ❌ 15 issues before; full run 2026-12-21) |
 | PhotosCoreTests | ✅ 235 tests / 56 suites (full run 2026-12-21; incl. keychain fallback tests) |
 | PhotosAppUITests (package-level) | ✅ 339 tests / 62 suites (full run 2026-12-21; incl. `SearchLandingTests`, `LibraryToolbarTests`, `GridModelTests` updates) |
 | PhotosMediaTests | ✅ 270 tests / 54 suites (full run 2026-12-21, 8.7 s); the former AVFoundation film-export stall is fixed by `VideoWriting` (§29). Focused film suites (23 tests / 5 suites) passed 3 runs in a row. |
@@ -457,7 +442,7 @@ Environment: macOS 27.0 (build 26A428), arm64e, Xcode 27.2 (27B52), Swift packag
 Focused regression runs (after the audit and 3xx fixes): `FaceCropLayoutTests` 8/8, `PreviewCompactionTests` 5/5,
 `RedirectSafetyTests` 9/9, `NetworkErrorTests` 3/3, `TakeoutPlanTests` 3/3; `PhotosDomainTests`, `PhotosNetworkingTests`
 (118 tests after the 3xx change) and `PhotosBackupTests` were re-run in full and pass.
-`swift-format lint --strict` on all changed files: clean. After the iPhone frontend pass (`ad455f5`–`273fb4d`):
+`swift-format lint --strict` on all changed files: clean. After the iPhone frontend pass:
 `PhotosAppUITests` 344 tests / 62 suites passed (28.1 s), `swift-format lint --strict` on the changed files clean,
 `scripts/xcstrings-comments.py --check` reports 0 keys without a comment (new keys "Find", "Categories",
 "Remove from recent searches: %@" with translator comments).
@@ -483,38 +468,29 @@ lint, full repository lint.
 - `xcodegen generate`: ✅ project generated.
 - `xcodebuild -project NextcloudPhotos.xcodeproj -scheme NextcloudPhotos -destination 'platform=macOS'
   -derivedDataPath /tmp/photos-dd CODE_SIGNING_ALLOWED=NO build`: ✅ **BUILD SUCCEEDED** (warnings: hardened
-  runtime disabled with ad-hoc signing as noted by Xcode). Re-run after the audit fixes (`6d187aa`, `d720d7f`):
-  ✅ **BUILD SUCCEEDED** again; re-run after `80f275b`, after `d73fc32` and after `36893e3`: ✅ **BUILD SUCCEEDED** each
+  runtime disabled with ad-hoc signing as noted by Xcode). Re-run after the audit fixes:
+  ✅ **BUILD SUCCEEDED** again; re-run after the 3xx fix and after each frontend pass: ✅ **BUILD SUCCEEDED** each
   time.
-- After `d73fc32`, unsigned generic device-SDK builds also succeeded: `-destination 'generic/platform=iOS'`
+- After the first frontend pass, unsigned generic device-SDK builds also succeeded: `-destination 'generic/platform=iOS'`
   ✅ **BUILD SUCCEEDED** (the first run failed on a conditional-modifier syntax error in the new picker; fixed and
   re-run) and `-destination 'generic/platform=visionOS'` ✅ **BUILD SUCCEEDED** (`PHOTOS_BUNDLE_ID=com.example.nextcloudphotos.audit`).
-  After the iPhone frontend pass (`4cc8474`, `273fb4d`): generic iOS ✅ **BUILD SUCCEEDED**, generic visionOS (after
-  `36893e3`) ✅ **BUILD SUCCEEDED**.
+  After the iPhone frontend pass: generic iOS ✅ **BUILD SUCCEEDED**, generic visionOS
+  ✅ **BUILD SUCCEEDED**.
 - Simulator and device runs and tvOS/watchOS builds were not run: no simulator runtime is installed, the destination
   list shows only physical devices and placeholders, and device runs need signing credentials.
 
 ## 24. Remaining limitations
 
 - The former intermittent `PhotosMediaTests` stall (AVFoundation writers with idle CoreMedia threads) is addressed in
-  `VideoWriting`: inputs are marked `expectsMediaDataInRealTime`, frames use the polled `appendImmediately` with a 20 s
-  bound and finishing is bounded at 30 s, so a stalled encoder throws instead of hanging the export. Three focused film
+  `VideoWriting`: frames use the polled `appendImmediately` with a 20 s bound and finishing is bounded at 30 s (since
+  round 13 of running time: a suspended app does not lose its export), so a stalled encoder throws instead of hanging the export. Three focused film
   runs and the full package run passed after the change. The timeout paths themselves (an encoder that never recovers)
   are not exercised by a test.
 - No end-to-end checks against a live Nextcloud / Recognize server; API compatibility relies on existing tests and
   documented reference research.
-- Upstream issues and pull requests were inspected (§28). Issues #47 and #46 were implemented locally in `d73fc32`
-  (unit-tested, built for macOS/iOS/visionOS, not viewed); the upstream issues remain open because nothing was pushed.
-  Dependabot PR #48 (GRDB 7.12.1) was merged upstream as `9d75c9c` on 2026-12-21 and `origin/main` was merged into
-  `fix/audit-r13` as `a0f1961`; issues #46 and #47 are still open upstream (local commits not pushed).
-  Recognize Backend PRs #24/#25/#19 are open/draft upstream.
-- The frontend changes of `d73fc32` (compact picker, scope switch) were not viewed in a running app: no simulator
-  runtime, device or live server was available. The scope switch covers partner folders added in Settings › Partner
-  sharing, not arbitrary received shares.
-- The iPhone frontend pass (`ad455f5`–`273fb4d`: Search start screen, editor bar and filter thumbnails, album cards
-  below covers, SF Pro numerals, grouped Utilities) was not viewed in a running app either. The Xcode accessibility
-  audit was not run on these screens; the new start screen stands on the system background (text in system colours,
-  44-point chip targets, rows and titles wrap at accessibility text sizes), but that is a static review, not an audit.
+- Upstream issues and pull requests were inspected (§28). #46 is implemented (#49), #47 is being built in round 13,
+  Dependabot PR #48 (GRDB 7.12.1) was merged as `9d75c9c`. Recognize Backend PRs #24/#25/#19 are open/draft upstream.
+- The iPhone frontend pass was not viewed in a running app when this was written; round 13 did, on iPhone and iPad.
 - The 2026-12-21 native pass (bottom-anchored grid, system login/welcome/empty states, removed animated backgrounds)
   is unit-tested and built for the iOS simulator. The follow-up on 2026-12-24 added the order contract (`GridOrder`),
   fixed albums/Similar Photos ordering, resize anchoring on tile-side changes, cancellation in `VideoWriting.finish`
@@ -532,31 +508,30 @@ lint, full repository lint.
 - Performance measurements are Debug, unoptimised, synthetic 100 000-item package tests on this Mac; no Release
   run, no app launch/scroll/viewer measurement, no Instruments memory profile and no network measurements were done.
   The comparison numbers in `docs/PERFORMANCE.md` were not re-run.
-- Local branch `fix/audit-r13` is not pushed; no PR was opened.
 
 ## 25. Completed tasks by priority and backlog
 
 | ID | Priority | Task | Status |
 |---|---|---|---|
-| BUG-1 | P1 | Face covers cropped with photo aspect ratio | ✅ fixed `89a3623`, edit refresh `d720d7f`, 8 tests |
-| BUG-2 | P1 | Preview compactor scan/idle synchronization | ✅ fixed `65bce53`, test passes (`97b7a2e` removes sleep) |
-| BUG-3 | P0 | Strip Authorization and X-Recognize-Api-Key on cross-server redirects; background uploads use the same rule | ✅ fixed `0627763`, `6d187aa`, 9 tests |
-| BUG-4 | P1 | Skip macOS metadata in Takeout ZIP import | ✅ fixed `b97dbb8`, test `97b7a2e`, 238 tests pass |
-| REL-1 | P1 | Intermittent AVFoundation hang in PhotosMediaTests | ✅ fixed in `VideoWriting` (real-time inputs, polled append with 20 s bound, 30 s finish bound); full suite and 3 focused film runs pass |
-| BUG-5 | P2 | Unfollowed 3xx responses were treated as success by `NetworkError.from` | ✅ fixed `80f275b`, 3 tests |
-| SEC-1 | P2 | Review 3xx handling in `NetworkError.from` per call site | ✅ done (BUG-5, `80f275b`); redirect integration test still proposed |
+| BUG-1 | P1 | Face covers cropped with photo aspect ratio | ✅ fixed (round 13), 8 tests |
+| BUG-2 | P1 | Preview compactor scan/idle synchronization | ✅ fixed (round 13), test passes |
+| BUG-3 | P0 | Strip Authorization and X-Recognize-Api-Key on cross-server redirects; background uploads use the same rule | ✅ fixed (round 13): such redirects are not followed |
+| BUG-4 | P1 | Skip macOS metadata in Takeout ZIP import | ✅ fixed (#49), 238 tests pass |
+| REL-1 | P1 | Intermittent AVFoundation hang in PhotosMediaTests | ✅ fixed in `VideoWriting` (polled `appendImmediately` with 20 s bound, 30 s finish bound); full suite and 3 focused film runs pass |
+| BUG-5 | P2 | Unfollowed 3xx responses were treated as success by `NetworkError.from` | ✅ fixed (round 13), 3 tests |
+| SEC-1 | P2 | Review 3xx handling in `NetworkError.from` per call site | ✅ done (BUG-5); redirect integration test still proposed |
 | TEST-1 | P1 | Run integration suite against test server + iOS simulator build | 🟡 iOS simulator build and UI tours run on 2026-12-24; integration suite against the test server still open |
 | GH-1 | P2 | Inspect GitHub issues, PRs and Recognize Backend PRs | ✅ done (§28): PR #48, issues #46/#47, recognize_backend #24/#25/#19 |
-| UP-1 | P2 | Issue #47: "My Photos" / "All Photos" library switch | ✅ implemented `d73fc32` (Library scope menu over the account partner setting; hidden-partner query test; UI not viewed; covers partner folders only) |
-| UP-2 | P2 | Issue #46: compact view picker like Apple Photos | ✅ implemented `d73fc32` (short-label capsule on iPhone/iPad/Vision Pro; short-label test; Mac keeps segmented picker; UI not viewed) |
-| DEP-1 | P3 | Dependabot PR #48: GRDB 7.12.0 → 7.12.1 | ✅ merged upstream as `9d75c9c`, merged into branch as `a0f1961` |
+| UP-1 | P2 | Issue #47: "My Photos" / "All Photos" library switch | ⬜ being built in round 13; the switch first described here never reached the repository |
+| UP-2 | P2 | Issue #46: compact view picker like Apple Photos | ✅ implemented (#49): short labels on iPhone, iPad and Vision Pro; the Mac keeps its segmented picker |
+| DEP-1 | P3 | Dependabot PR #48: GRDB 7.12.0 → 7.12.1 | ✅ merged as `9d75c9c` |
 | REC-1 | P2 | Recognize Backend PR #24/#25: smart-face-recognition grouping | ✅ reviewed — DAV output format unchanged, no client change needed; monitor cluster provider |
 | PERF-1 | P1 | Measure launch, first page, scroll, memory on 1k/10k/100k library | 🟡 synthetic 100k store/cache Debug run done (§12); app launch/scroll/memory still proposed |
 | PERF-2 | P2 | Repeat 100k store measurements in a Release (optimised) build | ⬜ proposed |
 | PPL-1 | P2 | Live Recognize round-trip for rename/merge/delete/unassigned faces | ⛔ blocked: no server |
 | A11Y-1 | P2 | Run accessibility audits on changed/target screens | ⛔ blocked: no UI run |
 | UX-1 | P2 | Visual check of face covers on 4:3, 3:4, 1:1 photos | ⛔ blocked: UI change not viewed |
-| UX-2 | P2 | Visual check of the iPhone frontend pass (search start screen, editor, album cards, SF Pro numerals, grouped Utilities) | ⛔ blocked: no simulator runtime or device; built and unit-tested only |
+| UX-2 | P2 | Visual check of the iPhone frontend pass (search start screen, editor, album cards, SF Pro numerals, grouped Utilities) | ✅ looked at in round 13 (iPhone and iPad simulators, standard and accessibility text size) |
 | UX-3 | P2 | Visual check of the 2026-12-21 native pass (bottom-anchored grid, summary levels, native login/welcome/empty states) | 🟡 simulator build, launch, screenshots and selected UI tours checked on 2026-12-24; full visual review and accessibility audit still open |
 | BUG-6 | P1 | Many-read crash in `ImagePipeline`/caches (closure-carrying lock) | ✅ fixed with `LockedClosure`, 300,000-read regression test |
 | BUG-7 | P1 | Lost debug login (keychain vs. development file store) | ✅ fixed with fallback, migration and stale-copy removal; `MissingLoginTests`, `KeychainFallbackTests` pass |
@@ -573,13 +548,8 @@ lint, full repository lint.
 4. Measure the app with `scripts/measure-performance.sh` (macOS Debug build; an iOS simulator when a runtime is
    installed) and with the integration server; repeat `LargeLibraryPerformanceTests` in a Release build.
 5. Add an integration test for redirects (same host https upgrade, cross-host) against a live server.
-6. Visually review the new compact picker and My/All Photos switch on an iPhone/iPad simulator or device, then run
-   `LevelsTourTests`, `FeelTourTests`, `ReadmeScreenshots` and an accessibility audit (the "All Photos" button name
-   was kept stable for these tours); check Dynamic Type at accessibility sizes. Also view the 2026-12-21 pass: the
-   populated Search start screen with recent searches, people, albums and chips, the iPhone editor's bar and filter
-   thumbnails, and album cards with captions below the cover (and the Xcode accessibility audit on them).
-7. ~~Update GRDB to 7.12.1 (PR #48)~~ — merged upstream as `9d75c9c` and into the branch as `a0f1961`; full test
-   run passed.
+6. ~~Visually review the 2026-12-21 frontend pass~~ — done in round 13; run the Xcode accessibility audit on it.
+7. ~~Update GRDB to 7.12.1 (PR #48)~~ — merged as `9d75c9c`; full test run passed.
 8. Run the UI tours and accessibility audits on the 2026-12-21 native pass screens and the bottom-anchored grid
    (iPhone/iPad simulator and Mac), including a very short library and a library with one photo.
 
@@ -596,9 +566,9 @@ swift build --build-tests
 swift test --skip-build --filter 'FaceCropLayoutTests|PreviewCompactionTests|RedirectSafetyTests|NetworkErrorTests|TakeoutPlanTests'
 swift test --skip-build --filter PhotosDomainTests
 swift test --skip-build --filter PhotosNetworkingTests
-swift test --skip-build --filter PhotosBackupTests          # failed before b97dbb8, passes after
-swift test --skip-build --filter PhotosAppUITests           # 344 tests / 62 suites after 273fb4d (LibraryToolbarTests, SearchLandingTests incl.)
-swift test --skip-build --filter PhotosStoreTests           # 224 tests / 52 suites after d73fc32 (PartnerTimelineTests incl.)
+swift test --skip-build --filter PhotosBackupTests          # failed before the Takeout fix, passes after
+swift test --skip-build --filter PhotosAppUITests           # 344 tests / 62 suites then
+swift test --skip-build --filter PhotosStoreTests           # 224 tests / 52 suites then
 swift test --skip-build --filter PhotosMediaTests           # may stall in AVFoundation tests; passes in ~7.5 s when it completes
 
 # Synthetic 100 000-item measurements (Debug; prints PERF lines)
@@ -645,30 +615,20 @@ PHOTOS_IT_SERVER=http://127.0.0.1:8089 PHOTOS_IT_USER=admin PHOTOS_IT_PASSWORD=a
 
 ## 28. Upstream issues and pull requests (inspected 2026-12-20)
 
-Source: GitHub REST API reads on 2026-12-20 (no comments beyond the PR/issue bodies, no push). On 2026-12-21 PR #48 was
-rechecked (`CLEAN`, all checks green) and merged upstream as `9d75c9c`; `origin/main` was fetched and merged into the
-local branch (`a0f1961`). Issues #46 and #47 remain open upstream.
+Source: GitHub REST API reads on 2026-12-20 (no comments beyond the PR/issue bodies).
 
-**nextcloud/photos-apple, open:**
+**nextcloud/photos-apple, open then:**
 
-- **PR #48** (dependabot, 2026-12-06): bump GRDB.swift 7.12.0 → 7.12.1 in `Packages/PhotosKit`. **Merged upstream as
-  `9d75c9c` on 2026-12-21** (squash) and merged into `fix/audit-r13` as `a0f1961`; the upstream changes are GRDB
+- **PR #48** (dependabot, 2026-12-06): bump GRDB.swift 7.12.0 → 7.12.1 in `Packages/PhotosKit`. **Merged as
+  `9d75c9c` on 2026-12-21**; the upstream changes are GRDB
   performance/read-only-mode fixes. Full package test run passed afterwards.
 - **Issue #47** (SchBenedikt, 2026-12-02, labels "0. Needs triage", "enhancement", assigned karlitschek): switch
   between "My Photos" (a dedicated Nextcloud folder with its subfolders) and "All Photos" (all accessible photos,
   including shared folders) directly from the main library.
-  **Implemented locally in `d73fc32`** (UP-1): a Library toolbar scope menu shown while partner folders are in the
-  timeline, driving the account-scoped partner setting (`showInTimeline`); "My Photos" hides partner photos,
-  "All Photos" shows them again without a fetch. Unit tests cover the scope mapping and the hidden-partner query.
-  Limitation: "All Photos" covers the folders added under Settings › Partner sharing, not arbitrary received shares
-  (the app indexes only timeline, archive and partner folders); shared albums stay in Shared. UI not viewed; the
-  upstream issue stays open because nothing was pushed.
+  **Being built in round 13** (UP-1). A first version on the local branch never reached the repository.
 - **Issue #46** (SchBenedikt, 2026-12-02, "Needs triage", "enhancement", assigned karlitschek): a more compact view
   picker like Apple Photos' navbar.
-  **Implemented locally in `d73fc32`** (UP-2): iPhone, iPad and Vision Pro show the zoom levels as a compact glass
-  capsule with short labels (Years · Months · Days · All); VoiceOver and the UI tours keep "All Photos"; the capsule
-  falls back to a solid surface with Reduce Transparency or Increase Contrast. The Mac keeps its native segmented
-  toolbar picker. Tested by short-label unit tests and macOS/iOS/visionOS builds; UI not viewed; upstream still open.
+  **Implemented in #49** (UP-2), see §16.
 
 **nextcloud/recognize_backend, PRs by SchBenedikt (all open, none merged):**
 
@@ -692,10 +652,9 @@ required for PR #24; monitor whether an external cluster provider changes cluste
 server IDs, which they do via `clusterId`). False-positive detections stay a server-side concern; the app does not
 hide small or blurry faces. Status: reviewed, no app code change (REC-1).
 
-## 29. Native pass 2026-12-21 (working tree, uncommitted)
+## 29. Native pass 2026-12-21 (#49)
 
-On top of the local branch and the merge of upstream PR #48 (`a0f1961`), the working tree carries one native / Apple
-Photos pass plus two earlier uncommitted fixes from this branch. Nothing is pushed or committed.
+One native / Apple Photos pass plus two fixes made before it.
 
 ### 29.1 Apple Photos order and bottom anchoring
 
@@ -736,17 +695,16 @@ Photos pass plus two earlier uncommitted fixes from this branch. Nothing is push
 
 - Analysis of a hung full test run (7+ minutes, `swiftpm-testing-helper` at 0 % CPU) with `sample` showed CoreMedia
   `videocompression` and `formatwriter.qtmovie` threads waiting on semaphores and no Swift frames running: an
-  `AVAssetWriter` fed offline frames in bursts had stopped accepting data. Apple reports the same class of hang for the
-  new `PixelBufferReceiver` API, and a documented workaround for offline writers feeding bursts is
-  `expectsMediaDataInRealTime = true`.
-- `PhotosMedia/VideoWriting.swift` adds three shared steps used by `FilmExporter`, `ThenAndNowMedia` and
-  `LivePhotoEffects`: `prepare(_:)` sets `expectsMediaDataInRealTime`; `append(...)` polls
-  `appendImmediately(_:with:)` with a 20 s per-frame deadline, cancellation check and writer error propagation;
-  `finish(_:)` awaits `finishWriting` through a once-only gate with a 30 s timeout that cancels the writer and throws.
+  `AVAssetWriter` fed offline frames in bursts had stopped accepting data.
+- `PhotosMedia/VideoWriting.swift` has the shared steps used by `FilmExporter`, `ThenAndNowMedia` and
+  `LivePhotoEffects`: `append(...)` polls the non-suspending `appendImmediately(_:with:)` with a 20 s limit per frame,
+  cancellation check and writer error propagation (the inputs are not marked as real-time, which iOS 27 deprecates);
+  `finish(_:)` awaits `finishWriting` through a once-only gate with a 30 s timeout that cancels the writer and throws. Both
+  limits count the time the app runs, not the time it was suspended (round 13).
 - Result: three focused film-suite runs (23 tests / 5 suites) passed in about 6.3 s each and the full package run
   passed (1,905 tests / 365 suites).
 
-### 29.4 Crash and login fixes carried in the same working tree
+### 29.4 Crash and login fixes
 
 - `LockedClosure` (new, PhotosMedia) replaces locks that stored closures in `ImagePipeline`, `PreviewCache`,
   `PreviewCompaction` and `DevicePreviews`, avoiding a Swift runtime crash after many image reads;
