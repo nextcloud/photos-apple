@@ -9,7 +9,7 @@ import XCTest
 @MainActor
 final class TVTourTests: XCTestCase {
     /// The official TV bundle id: its container may hold a real account, which the debug login would not replace.
-    static let officialBundleId = "com.nextcloud.photos.tv"
+    static let officialBundleId = "com.nextcloud.ncphotos.tv"
     let remote = XCUIRemote.shared
     var app: XCUIApplication!
 
@@ -22,7 +22,7 @@ final class TVTourTests: XCTestCase {
         let runner = Bundle.main.bundleIdentifier ?? ""
         try XCTSkipIf(
             runner.hasPrefix(Self.officialBundleId + ".uitests"),
-            "Build the UI tests with a bundle id of your own (PHOTOS_BUNDLE_ID), not com.nextcloud.photos.")
+            "Build the UI tests with a bundle id of your own (PHOTOS_BUNDLE_ID), not com.nextcloud.ncphotos.")
         app = XCUIApplication()
         app.launchEnvironment["PHOTOS_DEBUG_LOGIN"] = login
         // No family slideshow banner: the tour starts on the memories (an argument domain, the setting stays).

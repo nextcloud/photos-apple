@@ -84,7 +84,7 @@ mac)
     [[ -d $TARGET ]] || { echo "usage: $0 mac <Nextcloud Photos.app> [output]"; exit 2; }
     APP=${TARGET:A}
     BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")
-    [[ $BUNDLE == com.nextcloud.photos || $BUNDLE == com.karlitschek.nextcloudphotos ]] && {
+    [[ $BUNDLE == com.nextcloud.ncphotos || $BUNDLE == com.nextcloud.photos || $BUNDLE == com.karlitschek.nextcloudphotos ]] && {
         echo "Refusing $BUNDLE: its container holds a real account. Build with PHOTOS_BUNDLE_ID of your own."
         exit 2
     }

@@ -131,13 +131,16 @@ The bundle id is confirmed. The derived group names still need to be provisioned
 
 | Item | Value |
 |---|---|
-| App bundle id | `com.nextcloud.photos` |
-| Extensions | `com.nextcloud.photos.share`, `.widgets`, `.notification-service`, `.background-upload` |
-| App Group (own state) | `group.com.nextcloud.photos` |
-| Keychain access group | `$(AppIdentifierPrefix)com.nextcloud.photos` |
+| App bundle id | `com.nextcloud.ncphotos` |
+| Extensions | `com.nextcloud.ncphotos.share`, `.widgets`, `.notification-service`, `.background-upload` |
+| App Group (own state) | `group.com.nextcloud.ncphotos` |
+| Keychain access group | `$(AppIdentifierPrefix)com.nextcloud.ncphotos` |
 | Additional App Groups (read-only use) | `group.com.nextcloud.apps` (shared accounts list), `group.it.twsweb.Crypto-Cloud` (Files app; only for backup coexistence, §7.18.5) |
 | URL scheme | `nextcloudphotos://` (deep links, widgets) and handling of `nc://login/…` / `nc://onetime-login/…` QR codes |
 | Background task ids | `com.nextcloud.photos.refresh`, `com.nextcloud.photos.processing` |
+
+The id was `com.nextcloud.photos` until 2026-12-28; that one was not available for the App Store record. Names that need not match the
+bundle id kept the old prefix: background task ids, log subsystem, keychain service, Handoff and drag types.
 
 The app never writes to the Files app's App Group: NextcloudKit (used by Files) stores "unauthorized" markers per account in that group, and a second writer would make the two apps block each other.
 
@@ -991,7 +994,7 @@ session after its last save. Leftover copies are removed at the next launch and 
 ### 15.3 New platforms: Apple TV and Apple Watch [tvwatch]
 
 Two new apps beside the universal app: one for Apple TV (tvOS 27) and one for Apple Watch (watchOS 27). Bundle ids:
-`com.nextcloud.photos.tv` (+ `.tv.topshelf`), `com.nextcloud.photos.watchkitapp` (+ `.watchkitapp.widgets`); the README
+`com.nextcloud.ncphotos.tv` (+ `.tv.topshelf`), `com.nextcloud.ncphotos.watchkitapp` (+ `.watchkitapp.widgets`); the README
 lists what Nextcloud's developer account needs.
 
 **Code layout (decided).** The package builds for tvOS and watchOS too. The TV app links `PhotosCore` (accounts, keychain,
@@ -4364,7 +4367,7 @@ else: one index, one set of thumbnails and prepared tiles, no request, no sync.
 
 ## 14. Prerequisites and open items (need Nextcloud GmbH)
 
-1. ~~Create the GitHub repo~~ (done: https://github.com/nextcloud/photos-apple) and ~~confirm the bundle id~~ (done: `com.nextcloud.photos`). Still open: App Group and keychain group names (§4.2) and the App Store record/name "Nextcloud Photos".
+1. ~~Create the GitHub repo~~ (done: https://github.com/nextcloud/photos-apple) and ~~confirm the bundle id~~ (done: `com.nextcloud.ncphotos`). Still open: App Group and keychain group names (§4.2) and the App Store record/name "Nextcloud Photos".
 2. Provisioning profiles for the app, extensions and the two Files App Groups under team NKUJUXUJ3B.
 3. **Push proxy**: `push-notifications.nextcloud.com` must know the new app's APNs topic (bundle id) — needed before M4 push works.
 4. **Notification filtering**: either the notifications app supports an app type for this client (only `photos` notifications) or request Apple's notification filtering entitlement.

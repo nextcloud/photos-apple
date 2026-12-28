@@ -10,7 +10,7 @@ import XCTest
 /// written there too.
 @MainActor
 final class ContinuityTourTests: XCTestCase {
-    static let officialBundleId = "com.nextcloud.photos"
+    static let officialBundleId = "com.nextcloud.ncphotos"
     var app: XCUIApplication!
     var login = ""
 

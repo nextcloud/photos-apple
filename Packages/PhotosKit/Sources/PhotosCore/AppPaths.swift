@@ -7,7 +7,7 @@ import PhotosModel
 /// File locations. Uses the App Group container when available (shared with extensions), else Application Support.
 public enum AppPaths {
     /// From Info.plist (`group.$(PHOTOS_BUNDLE_ID)`), so local builds with their own bundle id use their own group.
-    public static let appGroup = Bundle.main.object(forInfoDictionaryKey: "PhotosAppGroup") as? String ?? "group.com.nextcloud.photos"
+    public static let appGroup = Bundle.main.object(forInfoDictionaryKey: "PhotosAppGroup") as? String ?? "group.com.nextcloud.ncphotos"
 
     public static let container: URL = {
         if let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) {
