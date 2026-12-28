@@ -110,7 +110,7 @@ extension MediaViewer {
         if let current, ViewerStacks.pages([current], stacks: stacks, removed: after).isEmpty {
             // The other pages first, so that the page shown next is one that stays.
             removed = after.subtracting(ViewerStacks.copies(of: current, stacks: stacks))
-            guard let next = ViewerNavigation.neighbour(in: shownIds, of: current) else {
+            guard let next = pages.page(from: current, delta: 1) ?? pages.page(from: current, delta: -1) else {
                 dismiss()
                 return
             }
