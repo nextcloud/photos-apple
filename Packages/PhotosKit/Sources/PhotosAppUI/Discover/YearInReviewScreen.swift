@@ -24,11 +24,11 @@ import SwiftUI
     }
 
     func load(session: SessionModel) async {
-        guard let services = session.services else { return }
-        let items = (try? await services.library.yearReviewItems(year: year)) ?? []
+        guard let services = session.services, let library = session.scopedLibrary else { return }
+        let items = (try? await library.yearReviewItems(year: year)) ?? []
         let hidden = session.hiddenPeopleFile.map { HiddenPeople.load(from: $0).names } ?? []
         let review = YearInReview(year: year, items: items, hiddenPeople: hidden)
-        recap = try? await services.library.recap(year: year)
+        recap = try? await library.recap(year: year)
         var content = YearCardContent(review: review)
         self.content = content
         cards = review.cards
@@ -164,7 +164,7 @@ struct YearInReviewScreen: View {
         .sheet(isPresented: $exporting) {
             YearInReviewExportSheet(model: model)
         }
-        .task {
+        .task(id: session.libraryFilter) {
             await model.load(session: session)
             if page == nil { page = model.cards.first }
         }

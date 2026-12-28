@@ -10,12 +10,22 @@ import PhotosModel
 ///
 /// The `async` queries run on a database reader queue, never on the caller's actor: views call them from `.task` without
 /// blocking the main thread. The synchronous ones are for callers that are off the main thread already (sync, widgets).
+///
+/// A store reads the whole index. `scoped(_:)` gives one whose timelines, memories, map, search and places are those of
+/// "My Photos" or "All Photos" (SPEC §23); albums, people, tags, the archive and everything asked for by file id are the
+/// same in both.
 public struct LibraryStore: Sendable {
     public let database: AccountDatabase
+    /// The view its queries are limited to.
+    public private(set) var scope: LibraryScopeFilter = .all
 
-    public init(database: AccountDatabase) {
+    public init(database: AccountDatabase, scope: LibraryScopeFilter = .all) {
         self.database = database
+        self.scope = scope
     }
+
+    /// This store for one view of the library.
+    public func scoped(_ scope: LibraryScopeFilter) -> LibraryStore { LibraryStore(database: database, scope: scope) }
 
     /// The time items are ordered by, as the expression the `media_timeline` index is built on (the generated
     /// `timestamp` column has the same value, but SQLite would not answer a query from that index alone with it).
@@ -32,14 +42,19 @@ public struct LibraryStore: Sendable {
     /// so that SQLite can use the partial indexes declared with the same condition.
     static let visible = "media.isLivePhotoVideo = 0 AND media.isArchived = 0"
 
+    /// `visible` for the view this store reads (`scope`). It has no arguments: it can stand anywhere in a query.
+    var visible: String { scope.literalCondition().map { "\(Self.visible) AND \($0)" } ?? Self.visible }
+
     static let displayOrder = "ORDER BY \(timestamp) DESC, media.fileId DESC"
 
     /// SQL for a filter; visible items exclude Live Photo videos and (unless asked) archived items.
     ///
-    /// - Parameter among: only these items, if they are in the filter at all (what an observation reads again).
+    /// - Parameters:
+    ///   - among: only these items, if they are in the filter at all (what an observation reads again).
+    ///   - scope: the view, for the filters that follow it (`MediaFilter.followsScope`).
     static func sql(
         for filter: MediaFilter, excludedPrefixes: [String], columns: String = gridColumns, culling: CullingFilter = .all,
-        among: Set<FileID>? = nil
+        among: Set<FileID>? = nil, scope: LibraryScopeFilter = .all
     ) -> (String, StatementArguments) {
         var conditions = ["media.isLivePhotoVideo = 0"]
         var arguments: StatementArguments = []
@@ -69,6 +84,10 @@ public struct LibraryStore: Sendable {
         for prefix in excludedPrefixes {
             conditions.append("media.path NOT LIKE ? ESCAPE '\\'")
             arguments += [Self.likePrefix(prefix)]
+        }
+        if filter.followsScope, let (condition, values) = scope.condition() {
+            conditions.append(condition)
+            arguments += values
         }
         // Ratings and flags (SPEC §15.2).
         if let (condition, values) = CullingStore.condition(for: culling) {
@@ -109,13 +128,13 @@ public struct LibraryStore: Sendable {
     // MARK: Grids
 
     public func gridItems(_ filter: MediaFilter, excludedFolders: [String] = []) throws -> [GridMedia] {
-        let (sql, arguments) = Self.sql(for: filter, excludedPrefixes: excludedFolders)
+        let (sql, arguments) = Self.sql(for: filter, excludedPrefixes: excludedFolders, scope: scope)
         return try database.writer.read { db in try Self.fetchGrid(db, sql: sql, arguments: arguments) }
     }
 
     /// `gridItems` without blocking the caller's actor.
     public func fetchGridItems(_ filter: MediaFilter, excludedFolders: [String] = []) async throws -> [GridMedia] {
-        let (sql, arguments) = Self.sql(for: filter, excludedPrefixes: excludedFolders)
+        let (sql, arguments) = Self.sql(for: filter, excludedPrefixes: excludedFolders, scope: scope)
         return try await database.writer.read { db in try Self.fetchGrid(db, sql: sql, arguments: arguments) }
     }
 
@@ -127,10 +146,10 @@ public struct LibraryStore: Sendable {
     public func observeGrid(
         _ filter: MediaFilter, excludedFolders: [String] = [], culling: CullingFilter = .all, coalescing interval: Duration = .zero
     ) -> AsyncThrowingStream<[GridMedia], any Error> {
-        let (sql, arguments) = Self.sql(for: filter, excludedPrefixes: excludedFolders, culling: culling)
+        let (sql, arguments) = Self.sql(for: filter, excludedPrefixes: excludedFolders, culling: culling, scope: scope)
         if interval > .zero {
-            return observeCoalesced(interval: interval) { among in
-                Self.sql(for: filter, excludedPrefixes: excludedFolders, culling: culling, among: among)
+            return observeCoalesced(interval: interval) { [scope] among in
+                Self.sql(for: filter, excludedPrefixes: excludedFolders, culling: culling, among: among, scope: scope)
             } fetch: { db, sql, arguments in
                 try Self.fetchGrid(db, sql: sql, arguments: arguments)
             }
@@ -144,7 +163,7 @@ public struct LibraryStore: Sendable {
     /// Live updates of the newest item of a grid (the Favorites card's cover, SPEC §20.1); nil when it is empty. One row,
     /// read from the timeline's index; a change that does not change the newest item is not delivered.
     public func observeNewest(_ filter: MediaFilter, excludedFolders: [String] = []) -> AsyncThrowingStream<GridMedia?, any Error> {
-        let (sql, arguments) = Self.sql(for: filter, excludedPrefixes: excludedFolders)
+        let (sql, arguments) = Self.sql(for: filter, excludedPrefixes: excludedFolders, scope: scope)
         let first = sql + " LIMIT 1"
         return ValueObservation.tracking { db in try Self.fetchGrid(db, sql: first, arguments: arguments).first }
             .removeDuplicates()
@@ -155,7 +174,7 @@ public struct LibraryStore: Sendable {
     /// The timeline as lightweight rows, in display order (newest first). For `.all`, `.photos`, `.videos` and
     /// `.favorites` without excluded folders this reads one index and nothing else.
     public func timelineRows(_ filter: MediaFilter = .all, excludedFolders: [String] = []) async throws -> [TimelineRow] {
-        let (sql, arguments) = Self.sql(for: filter, excludedPrefixes: excludedFolders, columns: Self.timelineColumns)
+        let (sql, arguments) = Self.sql(for: filter, excludedPrefixes: excludedFolders, columns: Self.timelineColumns, scope: scope)
         return try await database.writer.read { db in try Self.fetchTimeline(db, sql: sql, arguments: arguments) }
     }
 
@@ -164,8 +183,8 @@ public struct LibraryStore: Sendable {
     public func observeTimeline(
         _ filter: MediaFilter = .all, excludedFolders: [String] = [], coalescing interval: Duration = .milliseconds(300)
     ) -> AsyncThrowingStream<[TimelineRow], any Error> {
-        observeCoalesced(interval: interval) { among in
-            Self.sql(for: filter, excludedPrefixes: excludedFolders, columns: Self.timelineColumns, among: among)
+        observeCoalesced(interval: interval) { [scope] among in
+            Self.sql(for: filter, excludedPrefixes: excludedFolders, columns: Self.timelineColumns, among: among, scope: scope)
         } fetch: { db, sql, arguments in
             try Self.fetchTimeline(db, sql: sql, arguments: arguments)
         }

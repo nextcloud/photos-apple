@@ -261,7 +261,8 @@
             }
             let items: [MediaItem]
             do {
-                items = try await AmbientPhotos.items(settings.source, library: services.library, collections: services.collections)
+                items = try await AmbientPhotos.items(
+                    settings.source, library: session.scopedLibrary ?? services.library, collections: services.collections)
             } catch {
                 problem = error.localizedDescription
                 return false

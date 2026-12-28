@@ -50,6 +50,46 @@ import Testing
         #expect(!decoded.isLocked)
     }
 
+    @Test func digestSaysWhichViewItIsFrom() throws {
+        for scope in WatchDigest.Scope.allCases {
+            let digest = WatchDigest(day: Date(timeIntervalSince1970: 0), onThisDayTitle: nil, photos: [], photoOfTheDay: nil, scope: scope)
+            #expect(try JSONDecoder().decode(WatchDigest.self, from: JSONEncoder().encode(digest)) == digest)
+        }
+    }
+
+    /// The watch app is newer than the iPhone's, or the other way round.
+    @Test func digestsOfOtherVersionsAreRead() throws {
+        func decode(_ json: String) throws -> WatchDigest { try JSONDecoder().decode(WatchDigest.self, from: Data(json.utf8)) }
+        // Written before there were views.
+        let old = try decode(
+            #"{"day":0,"photos":[{"id":1,"section":"favorites","date":5,"file":"1-a.jpg"}],"photoOfTheDay":1,"isLocked":false}"#)
+        #expect(old.photos.map(\.id) == [1])
+        #expect(old.scope == nil)
+        // A view this version does not know, a field it does not know, fields that are gone.
+        #expect(try decode(#"{"day":0,"photos":[],"isLocked":true,"scope":"family","new":1}"#).scope == nil)
+        #expect(try decode(#"{"day":0,"photos":[],"isLocked":true,"scope":"family","new":1}"#).isLocked)
+        #expect(
+            try decode(#"{"day":0,"scope":3}"#)
+                == WatchDigest(day: Date(timeIntervalSinceReferenceDate: 0), onThisDayTitle: nil, photos: [], photoOfTheDay: nil))
+        #expect(throws: DecodingError.self) { try decode("{}") }
+        // A watch app from before the views reads a new digest: it asks for these fields and ignores the rest.
+        struct OldDigest: Decodable {
+            var day: Date
+            var photos: [WatchDigest.Photo]
+            var isLocked: Bool
+        }
+        let new = WatchDigest(day: Date(timeIntervalSince1970: 0), onThisDayTitle: nil, photos: old.photos, photoOfTheDay: 1, scope: .mine)
+        #expect(try JSONDecoder().decode(OldDigest.self, from: JSONEncoder().encode(new)).photos == old.photos)
+    }
+
+    @Test func theWatchAsksAndThePhoneAnswers() {
+        for scope in WatchDigest.Scope.allCases { #expect(WatchScopeRequest.scope(in: WatchScopeRequest.message(scope)) == scope) }
+        #expect(WatchScopeRequest.scope(in: [WatchDigest.missingKey: ["1-a.jpg"]]) == nil)
+        for answer in WatchScopeRequest.Answer.allCases { #expect(WatchScopeRequest.Answer(message: answer.message) == answer) }
+        // No answer that is understood: not switched.
+        #expect(WatchScopeRequest.Answer(message: [:]) == .unavailable)
+    }
+
     @Test func topShelfManifestRoundTrips() throws {
         let item = TopShelfManifest.Item(
             id: "years-2", title: "2 years ago", subtitle: nil, imageFile: "3-c.jpg",

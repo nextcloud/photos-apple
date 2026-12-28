@@ -136,7 +136,7 @@ final class LibraryTourTests: XCTestCase {
         sleep(1)
 
         // All Photos: the title is on the moment's newest day header and opens the moment.
-        app.buttons["All Photos"].firstMatch.tap()
+        app.buttons["All"].firstMatch.tap()
         sleep(2)
         let grid = app.collectionViews.firstMatch
         let header = grid.buttons.matching(momentTitle).firstMatch

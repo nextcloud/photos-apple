@@ -552,8 +552,7 @@ struct LibraryZoomOverlay: ViewModifier {
     }
 }
 
-/// The four zoom levels as one row of buttons: Years · Months · Days · All. The chosen one sits in a soft pill; a
-/// screen reader and the UI tours hear the full names ("All Photos").
+/// The four zoom levels as one row of buttons: Years · Months · Days · All. The chosen one sits in a soft pill.
 struct LibraryZoomSegments: View {
     @Bindable var model: LibraryZoomModel
     var gridStep: Int
@@ -584,7 +583,7 @@ struct LibraryZoomSegments: View {
                 Button {
                     model.select(level, currentStep: gridStep)
                 } label: {
-                    Text(LibraryZoomPicker.shortTitle(level))
+                    Text(LibraryZoomPicker.title(level))
                         .font(.subheadline.weight(selected ? .semibold : .regular))
                         // Not a fixed white: on glass the system keeps `.primary` readable over dark and bright photos, and
                         // it stays readable on the solid bar of Reduce Transparency and Increase Contrast.
@@ -607,8 +606,6 @@ struct LibraryZoomSegments: View {
                         .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
-                // The full name for VoiceOver and the UI tours ("All Photos"), also where the pill says "All".
-                .accessibilityLabel(Text(LibraryZoomPicker.title(level)))
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 // The labels stop growing at some size, as a tab bar's do: a long press shows them large.
                 .accessibilityShowsLargeContentViewer { Text(LibraryZoomPicker.title(level)) }
@@ -650,9 +647,9 @@ struct LibraryZoomSegments: View {
     }
 }
 
-/// Years · Months · Days · All Photos. The Mac keeps the toolbar's segmented picker. On iPhone the levels are part of
+/// Years · Months · Days · All ("All Photos" is a view of the Library, SPEC §23). The Mac keeps the toolbar's segmented picker. On iPhone the levels are part of
 /// the one bottom bar that also holds the tabs (`UnifiedLibraryBar`); iPad with a sidebar and Vision Pro get a compact
-/// glass capsule with short labels over the grid (issue #46). "All" is "All Photos" for VoiceOver and the UI tours.
+/// glass capsule with short labels over the grid (issue #46).
 struct LibraryZoomPicker: View {
     @Bindable var model: LibraryZoomModel
     var gridStep: Int
@@ -682,7 +679,7 @@ struct LibraryZoomPicker: View {
                     Text(Self.title(level)).tag(level)
                 }
             } label: {
-                Text("Zoom level", bundle: .module, comment: "Accessibility label of the Years/Months/Days/All Photos picker.")
+                Text("Zoom level", bundle: .module, comment: "Accessibility label of the Years/Months/Days/All picker.")
             }
             .pickerStyle(.segmented)
         }
@@ -695,20 +692,10 @@ struct LibraryZoomPicker: View {
         case .years: String(localized: "Years", bundle: .module, comment: "Library zoom level: one card per year.")
         case .months: String(localized: "Months", bundle: .module, comment: "Library zoom level: one card per month.")
         case .days: String(localized: "Days", bundle: .module, comment: "Library zoom level: a few photos of every day.")
-        case .all: String(localized: "All Photos", bundle: .module, comment: "Library zoom level: the grid of all photos.")
-        }
-    }
-
-    /// The short label on the compact capsule: "All" where the full name only says "photos" too.
-    static func shortTitle(_ level: LibraryZoomLevel) -> String {
-        switch level {
-        case .years: title(.years)
-        case .months: title(.months)
-        case .days: title(.days)
         case .all:
             String(
                 localized: "All", bundle: .module,
-                comment: "Library zoom picker, short label for All Photos (the grid of all photos); VoiceOver says All Photos.")
+                comment: "Library zoom level: the grid of every photo, beside Years, Months and Days.")
         }
     }
 }

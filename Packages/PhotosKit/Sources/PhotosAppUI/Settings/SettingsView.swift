@@ -237,6 +237,8 @@ public struct SettingsView: View {
 
     /// Whose photos come into the library, and the folder a family shares (SPEC §16.7).
     @ViewBuilder var sharingSections: some View {
+        MyPhotosSection()
+        AllPhotosSection()
         PartnerSharingSection()
         FamilyLibrarySettingsSection()
     }

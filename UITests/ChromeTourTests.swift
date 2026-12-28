@@ -119,7 +119,7 @@ import XCTest
             XCTAssertFalse(app.tabButton("Library").exists, "The tab bar is under the floating bar")
             XCTAssertTrue(app.buttons["Years"].firstMatch.isHittable, "The zoom levels left while scrolling")
             XCTAssertTrue(app.buttons["Months"].firstMatch.isHittable, "No Months while scrolling")
-            XCTAssertTrue(app.buttons["All Photos"].firstMatch.isHittable, "No All while scrolling")
+            XCTAssertTrue(app.buttons["All"].firstMatch.isHittable, "No All while scrolling")
             XCTAssertFalse(app.buttons["Days"].firstMatch.isHittable, "Days shows in the bar")
             XCTAssertTrue(app.tabButton("Search").isHittable, "Search left while scrolling")
             shot("chrome-10-tabbar-minimized")
@@ -138,8 +138,8 @@ import XCTest
             for _ in 0..<3 { grid.swipeDown(velocity: .fast) }
             pause(1.5)
             shot("chrome-12-scrolled-far")
-            XCTAssertTrue(app.buttons["All Photos"].firstMatch.isSelected)
-            app.buttons["All Photos"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["All"].firstMatch.isSelected)
+            app.buttons["All"].firstMatch.tap()
             app.watchBottomBars(2, "to the newest photos")
             XCTAssertTrue(app.bottomBarsShown.tabs, "All did not go to the newest photos")
             shot("chrome-13-newest-by-all")
@@ -166,7 +166,7 @@ import XCTest
             shot("chrome-16-collections")
             app.tabButton("Library").tap()
             app.watchBottomBars(1.5, "back to the years")
-            app.buttons["All Photos"].firstMatch.tap()
+            app.buttons["All"].firstMatch.tap()
             pause(1.5)
         }
 

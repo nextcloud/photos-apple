@@ -71,6 +71,7 @@
             let update = input.update
             let plan = core.begin(
                 update, zoomStep: input.zoomStep, showsHeaders: input.showsHeaders, squareTiles: input.squareTiles)
+            let fades = (plan.relayouts || plan.sectionChanges != nil) && callbacks?.motion?.takeFade() == true
             if plan.relayouts {
                 let pinched = plan.layoutChanged ? pinchAnchor : nil
                 pinchAnchor = nil
@@ -94,18 +95,12 @@
                         restore(anchor, wasAtBottom: wasAtBottom)
                     }
                 }
-                if plan.layoutChanged, view.window != nil, !UIAccessibility.isReduceMotionEnabled {
-                    // Zoom: a short cross-fade between the two layouts.
-                    UIView.transition(with: collectionView, duration: 0.2, options: [.transitionCrossDissolve, .allowUserInteraction]) {
-                        relayout()
-                    }
-                } else {
-                    relayout()
-                }
+                // Zoom, or another view of the library: a short cross-fade between the two layouts.
+                crossfade(plan.layoutChanged || fades) { relayout() }
                 core.noteLayout(width: gridWidth)
                 refreshVisibleTiles()
             } else if let changes = plan.sectionChanges {
-                apply(changes, model: update.model)
+                crossfade(fades) { apply(changes, model: update.model) }
             } else if case .content(let ids) = plan.change {
                 core.show(update.model, relayout: false)
                 refreshVisibleTiles(only: ids)
@@ -113,6 +108,14 @@
             applySelection(input, modelChanged: plan.relayouts || plan.sectionChanges != nil)
             if plan.relayouts || plan.sectionChanges != nil { reloadScrubber() }
             followBottom()
+        }
+
+        private func crossfade(_ fades: Bool, _ change: () -> Void) {
+            guard fades, view.window != nil, !UIAccessibility.isReduceMotionEnabled else { return change() }
+            withoutActuallyEscaping(change) { change in
+                UIView.transition(
+                    with: collectionView, duration: 0.2, options: [.transitionCrossDissolve, .allowUserInteraction], animations: change)
+            }
         }
 
         private func applySelection(_ input: Input, modelChanged: Bool) {

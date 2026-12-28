@@ -31,6 +31,9 @@ public struct MainActions {
     var search: (([SearchFilter]) -> Void)? = nil
     /// View ▸ Edit Sidebar… (Mac; SPEC §19.1).
     var editSidebar: (() -> Void)? = nil
+    /// View ▸ My Photos, All Photos (SPEC §23); nil while there is no difference between them.
+    var scope: LibraryScope? = nil
+    var showScope: ((LibraryScope) -> Void)? = nil
 }
 
 /// Actions of the focused photo grid or viewer, used by the menu bar.
@@ -188,6 +191,16 @@ public struct PhotosCommands: Commands {
         }
 
         CommandGroup(before: .sidebar) {
+            ForEach([LibraryScope.mine, .all], id: \.self) { (scope: LibraryScope) in
+                Toggle(
+                    LibraryScopeWording.title(scope),
+                    isOn: Binding(get: { main?.scope == scope }, set: { on in if on { main?.showScope?(scope) } })
+                )
+                // ⌥⌘1 and ⌥⌘2, beside the places of the Go menu (⌘1…⌘9).
+                .keyboardShortcut(scope == .mine ? "1" : "2", modifiers: [.command, .option])
+                .disabled(main?.scope == nil)
+            }
+            Divider()
             Button(String(localized: "Zoom In", bundle: .module)) { grid?.zoomIn?() }
                 .keyboardShortcut("+")
                 .disabled(grid?.zoomIn == nil)

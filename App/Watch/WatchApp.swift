@@ -25,9 +25,10 @@ struct NextcloudPhotosWatchApp: App {
 struct WatchHomeView: View {
     @Environment(WatchStore.self) private var store
     @State private var page = WatchHomeView.initialPage
+    @State private var choosesScope = WatchHomeView.initialPage == 3
 
-    /// The first page; DEBUG builds take `PHOTOS_DEBUG_WATCH_PAGE` (0 photo of the day, 1 On this day, 2 favourites) for
-    /// screenshots.
+    /// The first page; DEBUG builds take `PHOTOS_DEBUG_WATCH_PAGE` (0 photo of the day, 1 On this day, 2 favourites, 3 the
+    /// choice between My Photos and All Photos) for screenshots.
     static var initialPage: Int {
         #if DEBUG
             Int(ProcessInfo.processInfo.environment["PHOTOS_DEBUG_WATCH_PAGE"] ?? "") ?? 0
@@ -38,10 +39,32 @@ struct WatchHomeView: View {
 
     var body: some View {
         NavigationStack {
+            content
+                .toolbar {
+                    if let scope = store.digest?.scope {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button {
+                                choosesScope = true
+                            } label: {
+                                Image(systemName: WatchText.symbol(of: scope))
+                            }
+                            .accessibilityLabel(Text("Photos Shown", comment: "Watch: the choice between My Photos and All Photos."))
+                            .accessibilityValue(WatchText.title(of: scope))
+                        }
+                    }
+                }
+        }
+        .sheet(isPresented: $choosesScope) { WatchScopeView() }
+    }
+
+    var content: some View {
+        Group {
             if let digest = store.digest, !digest.isLocked, !digest.photos.isEmpty {
                 TabView(selection: $page) {
                     if let photo = digest.photoOfTheDayEntry {
-                        WatchPhotoOfTheDay(photo: photo, digest: digest).tag(0)
+                        WatchPhotoOfTheDay(photo: photo, digest: digest)
+                            .navigationTitle(digest.scope.map(WatchText.title(of:)) ?? Text(verbatim: ""))
+                            .tag(0)
                     }
                     let today = digest.photos(in: .onThisDay)
                     if !today.isEmpty {
@@ -54,6 +77,8 @@ struct WatchHomeView: View {
                     }
                 }
                 .tabViewStyle(.verticalPage)
+            } else if let digest = store.digest, digest.scope == .mine, !digest.isLocked {
+                WatchEmptyScopeView()
             } else {
                 WatchEmptyView(isLocked: store.digest?.isLocked == true)
             }
@@ -203,6 +228,20 @@ struct WatchEmptyView: View {
 }
 
 enum WatchText {
+    static func title(of scope: WatchDigest.Scope) -> Text {
+        switch scope {
+        case .mine: Text("My Photos", comment: "Watch: the view of the library with the user's own photos.")
+        case .all: Text("All Photos", comment: "Watch: the view of the library with own photos and those shared with the user.")
+        }
+    }
+
+    static func symbol(of scope: WatchDigest.Scope) -> String {
+        switch scope {
+        case .mine: "person"
+        case .all: "person.2"
+        }
+    }
+
     /// "3 years ago" for a photo of this day in an earlier year, else its date.
     static func yearsAgo(_ date: Date, day: Date) -> String {
         let years = WatchDigest.yearsAgo(date, day: day)

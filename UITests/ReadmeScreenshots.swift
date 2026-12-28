@@ -68,7 +68,7 @@ import XCTest
 
         func waitForTimeline() {
             // The zoom level is kept across launches: back to the photos.
-            if !tiles.firstMatch.waitForExistence(timeout: 20) { _ = tapButton("All Photos", timeout: 5) }
+            if !tiles.firstMatch.waitForExistence(timeout: 20) { _ = tapButton("All", timeout: 5) }
             XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 240), "No photos in the timeline")
             pause(10)
         }
@@ -130,7 +130,7 @@ import XCTest
                 pause(6)
                 shot("library-\(level.lowercased())")
             }
-            _ = tapButton("All Photos", timeout: 3)
+            _ = tapButton("All", timeout: 3)
             pause(3)
         }
 

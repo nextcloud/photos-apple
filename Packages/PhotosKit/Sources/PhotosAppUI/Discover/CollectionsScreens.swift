@@ -44,11 +44,9 @@ struct PlacesScreen: View {
                         LazyVGrid(columns: tileColumns, spacing: 20) {
                             ForEach(group.places) { place in
                                 NavigationLink {
-                                    ItemsScreen(title: place.name) { services in
-                                        try await services.api.placeContent(place.name).map(\.item)
-                                    }
-                                    .cardTransitionDestination(id: "place-" + place.name, in: zoom)
-                                    .handoff(.place(name: place.name), title: place.name)
+                                    PlaceRouteScreen(name: place.name)
+                                        .cardTransitionDestination(id: "place-" + place.name, in: zoom)
+                                        .handoff(.place(name: place.name), title: place.name)
                                 } label: {
                                     CollectionTile(
                                         title: place.name, subtitle: AccessibilityText.photos(place.itemCount),
@@ -93,12 +91,14 @@ struct PlacesScreen: View {
         }
         .task {
             guard let services = session.services else { return }
-            Task {
-                do { try await services.sync.refreshPlaces() } catch { self.error = error.localizedDescription }
-            }
-            Task { await travel.load(services) }
+            do { try await services.sync.refreshPlaces() } catch { self.error = error.localizedDescription }
+        }
+        // The server's places as the view has them ("My Photos", SPEC §23), again when the view is switched.
+        .task(id: session.libraryFilter) {
+            guard let services = session.services, let library = session.scopedLibrary else { return }
+            Task { await travel.load(services, library: library) }
             do {
-                for try await value in services.collections.observePlaces() { places = value }
+                for try await value in services.collections.observePlaces() { places = try await library.places(value) }
             } catch {}
         }
     }

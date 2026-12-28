@@ -46,12 +46,37 @@ extension SyncStatus {
     }
 }
 
+/// Whether the library is there: what a whole screen may depend on. `SyncStatus` changes with every step of every sync, and
+/// a screen that reads it is drawn again each time, its toolbar with it: iOS then replaces the entries of a menu that is
+/// open there, they flicker, and a tap at that moment is lost.
+public enum LibraryLoadState: Sendable, Equatable {
+    /// It has been read once, or nothing has been tried yet; whether a sync runs now is not said.
+    case loaded
+    /// The first sync is running.
+    case firstSync
+    /// Never read: the server cannot be reached.
+    case offline
+    /// Never read: the first sync failed.
+    case failed(message: String)
+
+    public init(_ status: SyncStatus) {
+        switch status {
+        case .initialSync: self = .firstSync
+        case .offline(lastSync: nil): self = .offline
+        case .failed(let message, lastSync: nil): self = .failed(message: message)
+        case .idle, .syncing, .reconciling, .offline, .failed: self = .loaded
+        }
+    }
+}
+
 /// Account state the UI shows over cached content: a failing sync, a changed certificate (SPEC §6.3).
 extension SessionModel {
     private static let stateLogger = Logger(subsystem: "com.nextcloud.photos", category: "session")
 
     /// Called for every status the sync engine publishes.
     func syncStatusChanged(from previous: SyncStatus?, to status: SyncStatus) {
+        let load = LibraryLoadState(status)
+        if load != libraryLoad { libraryLoad = load }
         if previous?.logName != status.logName {
             Self.stateLogger.info("sync: \(previous?.logName ?? "-", privacy: .public) → \(status.logName, privacy: .public)")
         }
@@ -75,6 +100,7 @@ extension SessionModel {
     func noteLibraryRevision() {
         guard let current = services?.database.libraryRevision, current != libraryRevision else { return }
         libraryRevision = current
+        libraryScope?.libraryChanged()
     }
 
     /// Asks the transport whether it refuses the certificate of this account's server.

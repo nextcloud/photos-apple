@@ -108,6 +108,8 @@ struct PhotoFrameConfiguration: WidgetConfigurationIntent {
 
     @Parameter(title: "Photos", default: .favorites) var source: PhotoFrameSource
     @Parameter(title: "Album") var album: FrameAlbumEntity?
+    /// Not for an album, which has the same photos in both views.
+    @Parameter(title: "From", default: .asInApp) var view: WidgetLibraryView
     @Parameter(title: "Change Photo", default: .hour) var interval: PhotoFrameInterval
     @Parameter(title: "Shuffle", default: true) var shuffle: Bool
     /// Off: the photo is shown in StandBy and on the Lock Screen, which is what a photo frame is for. On: it is hidden until
@@ -122,6 +124,7 @@ struct PhotoFrameConfiguration: WidgetConfigurationIntent {
             }
         } otherwise: {
             Summary("Show \(\.$source), \(\.$interval)") {
+                \.$view
                 \.$shuffle
                 \.$hideWhileLocked
             }
@@ -228,7 +231,8 @@ enum PhotoFrameData {
         }
         let items =
             (try? await AmbientPhotos.items(
-                source, library: LibraryStore(database: store.database), collections: CollectionStore(database: store.database), now: now))
+                source, library: configuration.view.library(store.database), collections: CollectionStore(database: store.database),
+                now: now))
             ?? []
         let seed = configuration.shuffle ? AmbientRotation.seed(source.key) : nil
         let schedule = AmbientRotation.timeline(

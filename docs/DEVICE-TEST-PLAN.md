@@ -94,11 +94,13 @@ share sheet; step 3: asks for Face ID / Touch ID / the password before it shows 
 1. Add the "On this day" and "Favorites" widgets in every size, on the Home Screen and the Lock Screen; also StandBy
    (iPhone on its side on a charger).
 2. Start a backup of 200+ photos and lock the device.
-3. Add the Nextcloud Photos controls (backup on/off, Back Up Now, open the Library) to Control Center and press each.
+3. Edit a photo widget: "My Photos", "All Photos", "As in the app"; switch the view in the app for the last one.
+4. Add the Nextcloud Photos controls (backup on/off, Back Up Now, open the Library) to Control Center and press each.
 
 **Expected:** step 1: each widget shows a photo of the account (never an archived one), tap opens the matching place,
 it is legible tinted and in StandBy. Step 2: a Live Activity on the Lock Screen (and the Dynamic Island) counts down and
-ends when the backup is done. Step 3: each control does what it names; backup on/off and Back Up Now work without opening the app.
+ends when the backup is done. Step 3: the widget
+shows photos of the chosen view, within seconds of a switch in the app. Step 4: each control does what it names; backup on/off and Back Up Now work without opening the app.
 
 ## D8 Feel: 120 Hz, memory pressure, launch (P, T; the budgets of SPEC §10)
 
@@ -118,9 +120,13 @@ memory in the issue.
 
 1. Install the app on the iPhone with the Watch paired; open the Watch app on the watch.
 2. Add the complication to a watch face.
+3. With an account that has a shared folder in its library: tap the symbol at the top left of the watch app, choose "My
+   Photos", then "All Photos" — with the app on the iPhone open, in the background, and swiped away.
+4. Turn on Airplane Mode on the iPhone and try to switch.
 
 **Expected:** today's photos and favourites appear on the watch within a minute (sent by the iPhone, no login on the
-watch); the complication shows the photo of the day and opens the app.
+watch); the complication shows the photo of the day and opens the app. Step 3: the tick moves when the new photos are on
+the watch, and the iPhone shows the same view. Step 4: the watch says that the iPhone can't be reached and keeps its view.
 
 ## D10 Apple TV (TV)
 

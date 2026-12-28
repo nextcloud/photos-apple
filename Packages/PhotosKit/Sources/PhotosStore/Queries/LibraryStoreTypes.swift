@@ -18,6 +18,14 @@ public enum MediaFilter: Hashable, Sendable {
     case person(String)
     case tag(Int)
     case fileIds([FileID])
+
+    /// Whether "My Photos" and "All Photos" differ here (SPEC §23). Albums, people, tags and the archive are the same in both.
+    public var followsScope: Bool {
+        switch self {
+        case .all, .photos, .videos, .favorites, .place: true
+        case .archived, .album, .person, .tag, .fileIds: false
+        }
+    }
 }
 
 /// A search over the index (SPEC SR-2/SR-3): AND between the kinds of criteria, OR within places, dates and albums.

@@ -33,6 +33,8 @@ struct DeleteConfirmation {
 /// The action button of a grid's empty state.
 struct GridEmptyAction {
     var title: String
+    /// Other ways on, below the first.
+    var others: [GridEmptyAction] = []
     var handler: @MainActor () -> Void
 }
 

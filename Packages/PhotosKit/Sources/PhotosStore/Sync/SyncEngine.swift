@@ -168,10 +168,10 @@ public actor SyncEngine {
         return folders
     }
 
-    /// What is indexed: the timeline folders and the partner folders (`PartnerTimeline.swift`).
+    /// What is indexed: the timeline folders, the partner folders and the personal folders (`LibraryScopes.swift`).
     var scopes: [String] {
         let base = baseScopes
-        return base + partnerScopes(base: base)
+        return base + ((try? extraScopes(base: base)) ?? [])
     }
 
     // MARK: Entry points
@@ -215,6 +215,18 @@ public actor SyncEngine {
         running?.cancel()
     }
 
+    /// Stops a running sync and waits until it has stopped. Returns whether one was running.
+    func pauseSync() async -> Bool {
+        var paused = false
+        // Someone who waited for it may have started the next one meanwhile.
+        while let running {
+            running.cancel()
+            await running.value
+            paused = true
+        }
+        return paused
+    }
+
     /// Cancels a running sync and waits until it has stopped (account switch, removal).
     public func shutdown() async {
         running?.cancel()
@@ -230,7 +242,7 @@ public actor SyncEngine {
             if !reconciled && (request == .now || (request == .refresh && reconcileAttempted)) { requested = max(requested, request) }
         }
         do {
-            // Partner folders are not part of the key: adding or removing one changes the index by itself, not by a rebuild.
+            // Partner and personal folders are not part of the key: adding or removing one changes the index by itself, not by a rebuild.
             let folderKey = baseScopes.joined(separator: "|")
             if try database.syncValue(Key.sourceFolders) != folderKey {
                 // Timeline folders changed: rebuild the index. Albums and their content do not depend on the folders
@@ -242,6 +254,7 @@ public actor SyncEngine {
             // Root ETags are read once, before anything is fetched: a change that happens while we fetch then shows
             // up as a different ETag on the next sync instead of being missed.
             let roots = try await existingRoots(scopes)
+            let missing = try forgetMissingFolders(roots: roots)
             let folders = roots.map(\.folder)
             var changedRoots: [Root] = []
             let isInitial = try database.syncValue(Key.initialComplete) != "1"
@@ -275,6 +288,7 @@ public actor SyncEngine {
                 // Favourites do not change any ETag; without a reconciliation they need their own (cheap) check.
                 try await syncFavorites(folders: folders)
             }
+            try await noteMissingFolders(missing)
             // Only now: if the reconciliation was interrupted, the next sync must still see these roots as changed.
             try storeRootETags(changedRoots)
             publish(.idle(lastSync: lastSyncDate))

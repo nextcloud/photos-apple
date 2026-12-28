@@ -228,6 +228,7 @@ struct MediaGridScreen<Accessory: View>: View {
             .onChange(of: columns, initial: true) { _, step in
                 feed.setZoom(step: step)
             }
+            .onChange(of: session.libraryFilter) { _, _ in motion.fadeNextChange() }
             .libraryZoomPlacement(libraryZoom, locator: tileLocator)
             #if DEBUG
                 // Screenshots and UI checks: `PHOTOS_DEBUG_VIEWER=<index>` opens the viewer once the feed has items.
@@ -343,6 +344,9 @@ struct MediaGridScreen<Accessory: View>: View {
                     ProgressView()
                 } else if let emptyAction {
                     Button(emptyAction.title) { emptyAction.handler() }
+                    ForEach(emptyAction.others, id: \.title) { other in
+                        Button(other.title) { other.handler() }
+                    }
                 } else if waitsForFirstSync {
                     Button(String(localized: "Sync now", bundle: .module)) { Task { await session.syncNow(forceReconcile: true) } }
                 }

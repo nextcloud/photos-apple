@@ -45,6 +45,9 @@ Nextcloud already has — there is nothing to install on the server.
       belong together get a name ("Weekend in Lisbon"), copies of one shot (RAW + JPEG, HEIC + JPEG) and bursts stack
       into one tile behind the best frame, and the photos you are likely to open next are already on the device.
       <br><br>
+      Tap the title to switch between <b>My Photos</b> and <b>All Photos</b>, which adds what others share with you. On
+      iPhone, iPad, Mac, Vision Pro, Apple TV, Apple Watch and in widgets.
+      <br><br>
       <a href="docs/media/library-zoom.mp4">Watch as video</a>
     </td>
     <td width="45%" align="center">

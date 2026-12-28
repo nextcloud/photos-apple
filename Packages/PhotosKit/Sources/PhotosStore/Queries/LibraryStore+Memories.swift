@@ -16,13 +16,13 @@ extension LibraryStore {
         try await database.writer.read { db in
             var snapshot = MemoriesSnapshot()
             snapshot.onThisDay = Memories.onThisDay(
-                try Self.onThisDayCandidates(db, now: now, calendar: calendar), now: now, calendar: calendar)
+                try onThisDayCandidates(db, now: now, calendar: calendar), now: now, calendar: calendar)
             guard !onlyOnThisDay else {
                 try Self.chooseCovers(&snapshot, db)
                 return snapshot
             }
-            snapshot.trips = Memories.trips(try Self.tripCandidates(db), locale: locale)
-            snapshot.recap = Memories.yearRecap(try Self.recapCandidates(db, calendar: calendar), calendar: calendar)
+            snapshot.trips = Memories.trips(try tripCandidates(db), locale: locale)
+            snapshot.recap = Memories.yearRecap(try recapCandidates(db, calendar: calendar), calendar: calendar)
             // Covers by what this device found out about the photos (SPEC §21.4).
             try Self.chooseCovers(&snapshot, db)
             return snapshot
@@ -37,31 +37,33 @@ extension LibraryStore {
         }
     }
 
-    static let inTimeRange = "\(visible) AND \(timestamp) >= ? AND \(timestamp) < ?"
+    /// The items taken in a range of time (two arguments).
+    var inTimeRange: String { "\(visible) AND \(Self.timestamp) >= ? AND \(Self.timestamp) < ?" }
 
     /// The items inside the on-this-day windows: twenty short ranges of the timeline index.
-    static func onThisDayCandidates(_ db: Database, now: Date, calendar: Calendar) throws -> [MemoryItem] {
+    func onThisDayCandidates(_ db: Database, now: Date, calendar: Calendar) throws -> [MemoryItem] {
         var result: [MemoryItem] = []
         for window in Memories.onThisDayWindows(now: now, calendar: calendar) {
-            try memoryItems(
-                db, sql: "SELECT media.fileId, \(timestamp), media.isFavorite, NULL FROM media WHERE \(inTimeRange)",
+            try Self.memoryItems(
+                db, sql: "SELECT media.fileId, \(Self.timestamp), media.isFavorite, NULL FROM media WHERE \(inTimeRange)",
                 arguments: [window.range.lowerBound.timeIntervalSince1970, window.range.upperBound.timeIntervalSince1970], into: &result)
         }
         return result
     }
 
     /// Trips are found by the gaps between consecutive items, so this reads four columns of every visible item.
-    static func tripCandidates(_ db: Database) throws -> [MemoryItem] {
+    func tripCandidates(_ db: Database) throws -> [MemoryItem] {
         var result: [MemoryItem] = []
-        try memoryItems(
-            db, sql: "SELECT media.fileId, \(timestamp), media.isFavorite, media.place FROM media WHERE \(visible)", into: &result)
+        try Self.memoryItems(
+            db, sql: "SELECT media.fileId, \(Self.timestamp), media.isFavorite, media.place FROM media WHERE \(visible)", into: &result)
         return result
     }
 
     /// The items of the newest year that has enough photos for a recap; years are counted in the timeline index.
-    static func recapCandidates(_ db: Database, calendar: Calendar) throws -> [MemoryItem] {
+    func recapCandidates(_ db: Database, calendar: Calendar) throws -> [MemoryItem] {
         func edge(_ direction: String) throws -> Double? {
-            try Double.fetchOne(db, sql: "SELECT \(timestamp) FROM media WHERE \(visible) ORDER BY \(timestamp) \(direction) LIMIT 1")
+            try Double.fetchOne(
+                db, sql: "SELECT \(Self.timestamp) FROM media WHERE \(visible) ORDER BY \(Self.timestamp) \(direction) LIMIT 1")
         }
         guard let newest = try edge("DESC"), let oldest = try edge("ASC") else { return [] }
         let firstYear = calendar.component(.year, from: Date(timeIntervalSince1970: oldest))
@@ -74,8 +76,9 @@ extension LibraryStore {
             let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM media WHERE \(inTimeRange)", arguments: range) ?? 0
             if count >= Memories.recapMinimum {
                 var result: [MemoryItem] = []
-                try memoryItems(
-                    db, sql: "SELECT media.fileId, \(timestamp), media.isFavorite, NULL FROM media WHERE \(inTimeRange)", arguments: range,
+                try Self.memoryItems(
+                    db, sql: "SELECT media.fileId, \(Self.timestamp), media.isFavorite, NULL FROM media WHERE \(inTimeRange)",
+                    arguments: range,
                     into: &result)
                 return result
             }

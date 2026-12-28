@@ -65,22 +65,22 @@ final class ThenAndNowModel {
     private(set) var spots: [ThenAndNowSpot] = []
     private(set) var loaded = false
 
-    private static var cache: [AccountID: (date: Date, spots: [ThenAndNowSpot])] = [:]
+    private static var cache: [LibraryViewKey: (date: Date, spots: [ThenAndNowSpot])] = [:]
     static let cacheLifetime: TimeInterval = 300
 
-    func load(_ services: AccountServices) async {
-        let account = services.account.id
-        if let cached = Self.cache[account], Date().timeIntervalSince(cached.date) < Self.cacheLifetime {
+    /// The spots of `library`: "My Photos" or "All Photos" (SPEC §23).
+    func load(_ services: AccountServices, library: LibraryStore) async {
+        let key = LibraryViewKey(account: services.account.id, scope: library.scope)
+        if let cached = Self.cache[key], Date().timeIntervalSince(cached.date) < Self.cacheLifetime {
             spots = cached.spots
             loaded = true
             return
         }
-        let library = services.library
         let found = await Task.detached(priority: .userInitiated) { () -> [ThenAndNowSpot] in
             guard let items = try? await library.locatedItems() else { return [] }
             return ThenAndNow.spots(items)
         }.value
-        Self.cache[account] = (Date(), found)
+        Self.cache[key] = (Date(), found)
         spots = found
         loaded = true
     }
@@ -158,9 +158,9 @@ struct ThenAndNowRow: View {
                 }
             }
         }
-        .task {
-            guard let services = session.services else { return }
-            await model.load(services)
+        .task(id: session.libraryFilter) {
+            guard let services = session.services, let library = session.scopedLibrary else { return }
+            await model.load(services, library: library)
         }
     }
 }
@@ -408,7 +408,7 @@ struct ThenAndNowMenuItem: View {
     @Environment(SessionModel.self) private var session
 
     var body: some View {
-        if item.latitude != nil, item.longitude != nil, let spot = try? session.services?.library.thenAndNowSpot(around: item.fileId) {
+        if item.latitude != nil, item.longitude != nil, let spot = try? session.scopedLibrary?.thenAndNowSpot(around: item.fileId) {
             Button {
                 start = ThenAndNowStart(spot: spot, anchor: item.fileId)
             } label: {

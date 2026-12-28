@@ -30,10 +30,12 @@ struct MemoriesStrip: View {
         var day: Date
         /// The strip is switched on (Settings); nothing is loaded while it is off.
         var isShown: Bool
+        /// "My Photos" or "All Photos" (SPEC §23).
+        var scope: LibraryScopeFilter
     }
 
-    static func loadKey(revision: Int, isShown: Bool) -> LoadKey {
-        LoadKey(revision: revision, day: Calendar.current.startOfDay(for: Date()), isShown: isShown)
+    static func loadKey(revision: Int, isShown: Bool, scope: LibraryScopeFilter = .all) -> LoadKey {
+        LoadKey(revision: revision, day: Calendar.current.startOfDay(for: Date()), isShown: isShown, scope: scope)
     }
 
     /// Before the first card: the Mac's grid begins there, elsewhere the title of the Collections shelf does.
@@ -75,12 +77,12 @@ struct MemoriesStrip: View {
     var body: some View {
         content
             .memorySlideshow($slideshow)
-            .task(id: Calendar.current.startOfDay(for: Date())) {
-                guard let year = YearInReview.seasonalYear(), let services = session.services else {
+            .task(id: MemoriesStrip.loadKey(revision: 0, isShown: true, scope: session.libraryFilter)) {
+                guard let year = YearInReview.seasonalYear(), let library = session.scopedLibrary else {
                     seasonalYear = nil
                     return
                 }
-                let years = (try? await services.library.reviewYears()) ?? []
+                let years = (try? await library.reviewYears()) ?? []
                 seasonalYear = years.contains(year) ? year : nil
             }
     }
@@ -256,9 +258,9 @@ struct MemoriesStrip: View {
         .buttonStyle(.plain)
     }
 
-    /// The memories of the strip, computed on a database queue over the whole index.
-    static func load(_ services: AccountServices) async -> [Memory]? {
-        let snapshot: MemoriesSnapshot = (try? await services.library.memories()) ?? MemoriesSnapshot()
+    /// The memories of the strip, computed on a database queue over the view of the library (`SessionModel.scopedLibrary`).
+    static func load(_ services: AccountServices, library: LibraryStore) async -> [Memory]? {
+        let snapshot: MemoriesSnapshot = (try? await library.memories()) ?? MemoriesSnapshot()
         guard !Task.isCancelled else { return nil }
         let cards = cards(snapshot)
         // SPEC §18.2: memory covers rank higher for the caches.

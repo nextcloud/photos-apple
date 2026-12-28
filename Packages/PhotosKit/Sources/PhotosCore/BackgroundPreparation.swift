@@ -67,7 +67,7 @@ public enum BackgroundPreparation {
     @MainActor public static func run(model: AppModel?, shouldContinue: @escaping @Sendable () -> Bool = { true }) async -> Outcome {
         guard let session = model?.session, let services = session.services, !session.isSignedOut else { return Outcome() }
         let tiles = tiles()
-        let excluded = session.excludedFolders + (session.partners?.hiddenFolders ?? [])
+        let excluded = session.excludedFolders
         let network = await currentNetwork()
         let work = Task.detached(priority: .utility) {
             await prepare(

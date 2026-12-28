@@ -368,7 +368,7 @@ public enum MenuBarExtraSettings {
             guard let services = session.services else { return }
             let own = (try? services.collections.albums(.own)) ?? []
             albums = own.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-            if let snapshot = try? await services.library.memories(onlyOnThisDay: true), let first = snapshot.onThisDay.first {
+            if let snapshot = try? await session.scopedLibrary?.memories(onlyOnThisDay: true), let first = snapshot.onThisDay.first {
                 memory = first
                 memoryCover = try? await services.library.fetchItems([first.cover])[first.cover]
             } else {

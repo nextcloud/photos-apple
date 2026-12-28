@@ -417,9 +417,8 @@ comments 🟡 (needs extended server), upload (PUT and chunked) ✅, share exten
   (Nextcloud shares one file per share), four requests at a time, with progress and the failures listed with the server's
   reason; recipients as for one photo except email addresses (one email per photo); a public link to all of them is an
   album with a link (SH-4 quick share, own photos). ✅ batch unit-tested (`ShareBatchTests`), 🟡 sheet not looked at.
-- Partner sharing (SH-8): received folder shares in the timeline with badge and show/hide ✅ sync unit-tested and ✅ against
-  8089 and 8093 (a real received share indexed and removed again); Settings section, badge and toolbar button 🟡 compiled,
-  not looked at.
+- Partner sharing (SH-8): received folder shares in the timeline with badge (shown in All Photos since round 13, SPEC §23) ✅ sync unit-tested and ✅ against
+  8089 and 8093 (a real received share indexed and removed again); Settings section and badge ✅ seen in round 13.
 
 ## M3 Backup — 🟡
 Settings, PhotoKit source, Files-app ledger, reconciliation (✅ SEARCH against server), matcher ✅, engine, UI, background tasks 🟡.
@@ -1406,8 +1405,7 @@ For the other surfaces (file:line on `feat/r7-base`; the owner fixes them in par
 - ✅ No ⌘K button in the window toolbar; Go ▸ Quick Actions… ⌘K stays (seen in the Mac's menu bar; the same
   `PhotosCommands` give iPad, iPhone with a keyboard and Vision Pro the key). The Search tab keeps its ⌘ button.
 - ✅ One filter menu (`LibraryFilterMenu`): Show (All Items/Photos/Videos/Favorites), Ratings and Flags (with
-  Auto-Advance and Delete Rejected…), Hide partner photos (with partner folders; not on the test server, so not seen),
-  Clear all filters; filled symbol + count badge while on; a chip per filter clears it (`LibraryFilterChips`) — seen on
+  Auto-Advance and Delete Rejected…), Clear all filters; filled symbol + count badge while on; a chip per filter clears it (`LibraryFilterChips`) — seen on
   the Mac, iPhone 17 and iPad (UI test `ToolbarsTourTests` taps Favorites and the chip). `TimelineScreen(initialKind:)`
   for §19.1; debug builds: `PHOTOS_DEBUG_LIBRARY_KIND=favorites`. Unit tests: `LibraryToolbarTests`.
 - ✅ One zoom control: the Mac's slider and step buttons removed (⌘+/⌘−, View menu, pinch remain).
@@ -2192,13 +2190,12 @@ Pro, iPad Pro 13-inch) against 8089; shots and accessibility trees in `~/aloha-w
 ## Frontend pass 2026-12-20 — Library picker and library scope (issues #46, #47)
 - ✅ **Compact view picker** (issue #46, #49): iPhone, iPad and Vision Pro show the Library's zoom levels as a
   compact capsule with short labels (Years · Months · Days · All) instead of the wide segmented control; the chosen
-  level has a soft pill, VoiceOver and the UI tours keep "All Photos", and the capsule falls back to a solid surface
+  level has a soft pill, and the capsule falls back to a solid surface
   with Reduce Transparency or Increase Contrast (`chromeGlass`). The Mac keeps its segmented toolbar picker. Unit-tested
   short labels (`LibraryToolbarTests`); macOS, generic iOS and generic visionOS builds succeed. On the iPhone the
   picker has since become part of the scrolled bar ("Native tab bar at the bottom" above).
-- ⬜ **"My Photos" / "All Photos" switch** (issue #47): not in the code. A first version was made on a local branch and
-  never reached the repository; it is being built in round 13. Until then "Hide partner photos" in the Library's filter
-  menu leaves the partner folders out.
+- ✅ **"My Photos" / "All Photos"** (issue #47): built in round 13, see "Round 13 — scope" below. A first version made on a
+  local branch here never reached the repository.
 
 ## Frontend pass 2026-12-21 — iPhone Photos look (search, editor, album cards)
 This work was missing from #49 and came back with round 13, which reviewed it and looked at it in the iPhone and iPad
@@ -2245,7 +2242,7 @@ simulators (see "Round 13 — looks"). The checks named here are those of the fi
   the image pipeline and caches (Swift runtime crash with many image reads; regression test with 300,000 reads); the
   keychain falls back to and migrates from the debug file store and removes stale copies, so the debug login survives
   (`MissingLoginTests`, `KeychainFallbackTests`).
-- ✅ **Upstream**: PR #48 (GRDB 7.12.1) merged as `9d75c9c`. Issue #46 is implemented in #49, #47 is being built in round 13.
+- ✅ **Upstream**: PR #48 (GRDB 7.12.1) merged as `9d75c9c`. Issue #46 is implemented in #49, #47 was built in round 13 ("Round 13 — scope").
 - Checks: full `swift test` with `PHOTOS_SKIP_PERFORMANCE=1`: 1,905 tests in 365 suites passed; focused film suites
   3 × 23 tests in 5 suites passed; `swift-format lint --strict` clean on all changed files;
   `xcstrings-comments.py --check` clean; generic iOS Simulator build and simulator launch in the report.
@@ -2260,6 +2257,7 @@ simulators (see "Round 13 — looks"). The checks named here are those of the fi
   debugger: the old build crashes, the new one does not. 🟡 Not yet seen on a real device.
 - ✅ **Import from a camera**: the answers to a download and a delete arrive on a queue of ImageCaptureCore and had the same
   fault. 🟡 Not tried with a real camera.
+- ✅ **Apple Watch**: switching between My Photos and All Photos had the same fault; the phone's answer stopped the watch app.
 - `CallbackThreadTests` reads the source for this mistake; the compiler does not report it.
 
 ## Round 13 — security (2026-12-28)
@@ -2363,6 +2361,41 @@ SPEC §8 has the rules these follow. Every point has a test unless it says other
 - ✅ **Context menu:** the everyday actions, the rare ones under More.
 - ✅ **One thing at a time:** "Backup is off" (`BackupReminderNotice`) took the place of the backup tip; while it shows, no
   other tip does.
+
+## Round 13 — scope (2026-12-28)
+"My Photos" and "All Photos" (issue #47, SPEC §23), against a stock Photos app on Nextcloud 35 with a second user who shares
+a folder. UI tour: `ScopeTourTests` on an iPhone 18 Pro (light, dark, accessibility text size "large") and an iPad Pro 11-inch, screenshots looked at.
+- ✅ **One rule, everywhere:** `LibraryScopeFilter` for the grid, zoom levels, moments, memories, map, places, travel and
+  search; checked against each other in SQL and Swift on random paths (`LibraryScopeTests`). The views on Apple TV, Apple
+  Watch and in widgets have their own section.
+- ✅ **Personal folders** in or outside the timeline folders, **all shared folders** by themselves, ended shares and folders
+  that are gone (`LibraryScopeSyncTests`, `LibraryScopeModelTests`); the folders follow the user, the view does not.
+- ✅ **iPhone and iPad:** the menu at the title, "Library" without a menu while nothing can differ, the place in time
+  after a switch also in the months, the view kept at the next start, the settings, an empty folder and one that was
+  deleted on the server. The tour found that the folder picker closed the sheet it was opened from.
+- ✅ **Speed** at 100 000 photos (Mac, debug build, off the main thread; `LargeLibraryPerformanceTests/switchingTheView`):
+  rows of All Photos 223 ms, My Photos 149 ms (own storage), 169 ms (one large folder), 12 ms (three small ones).
+- 🟡 **Mac:** builds and starts; View ▸ My Photos / All Photos are in the menu bar. The menu beside the window's title, the
+  settings page and the shortcuts were not looked at (the screen was locked).
+- 🟡 **Vision Pro:** builds; not looked at. Places there have no "My Photos" under their title.
+- 🟡 Only by reading or unit tests: the cross-fade itself, Quick Actions entries, app lock and Guest Mode (the switch is off
+  there), switching accounts, VoiceOver and long translations.
+
+## Round 13 — My Photos on TV, Watch and in widgets (2026-12-28)
+- ✅ **Apple TV** (issue #47, SPEC §23): a menu "My Photos / All Photos" above the shelves and in the header of the
+  library's and the favourites' grid, and "Photos Shown" in Settings. All shelves change at once, the focus stays on the
+  menu; an empty My Photos says so and offers the other view. The Top Shelf follows. The TV has no folder picker: a
+  personal folder chosen on another device arrives with the synced settings and is indexed.
+- ✅ **Widgets**: On this day, Favorites and Photo Frame have the setting "As in the app / My Photos / All Photos". Widgets
+  placed before the update stay and follow the app; a switch in the app loads them again. On the way: "0 years ago" for a
+  photo taken later in the day than now, and the caption in the middle of the photo.
+- ✅ The photo of the day and the Mac's desktop pictures (Favorites, Memories, Library) follow the view.
+- 🟡 **Apple Watch**: shows which view its photos are from and asks the iPhone for the other one (it also wakes the app
+  there). It keeps its photos until the new ones have come and says when the iPhone did not answer. App lock and Guest Mode
+  refuse. Older watch or phone apps go on as before, without the choice. Seen in the simulators: the request in both
+  directions, also with the app on the iPhone not running, and no answer. **Not seen**: the new photos arriving on the
+  watch afterwards, because the 27.2 and 27.3 simulators report the watch app as not installed; device test plan D9.
+- Tour: `UITestsTV/TVTourTests/testLibraryScope`.
 
 ## Prerequisites from SPEC §14 still open
 App Group / keychain group provisioning and the Push Notifications capability (table in the README), Apple's notification

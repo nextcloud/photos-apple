@@ -18,6 +18,22 @@ final class WatchStore: NSObject {
     private(set) var digest: WatchDigest?
     /// Bumped when photo files arrive, so views that show one look again.
     private(set) var filesVersion = 0
+    /// The iPhone answers now (it is near and has the app).
+    private(set) var isPhoneReachable = false
+    /// What became of the wish to see the other view of the library (SPEC §23).
+    private(set) var scopeSwitch = ScopeSwitch.none
+
+    enum ScopeSwitch: Equatable {
+        case none
+        /// The phone was asked and has not answered yet.
+        case asking(WatchDigest.Scope)
+        /// The phone shows the view; its photos are not here yet.
+        case waiting(WatchDigest.Scope)
+        /// Nothing was changed: the phone cannot be reached, or it refused.
+        case unreachable
+        case refused
+    }
+
     @ObservationIgnored private let logger = Logger(subsystem: "com.nextcloud.photos", category: "watch")
 
     /// The App Group's folder (shared with the complication); the app's own when there is no App Group (unsigned builds).
@@ -70,6 +86,11 @@ final class WatchStore: NSObject {
             try? manager.removeItem(at: Self.directory.appending(path: name))
         }
         self.digest = digest
+        // Whatever the phone shows now is the truth, also when someone chose something else there meanwhile.
+        switch scopeSwitch {
+        case .asking: break
+        case .none, .waiting, .unreachable, .refused: scopeSwitch = .none
+        }
         let missing = digest.files.filter { !manager.fileExists(atPath: Self.directory.appending(path: $0).path(percentEncoded: false)) }
         if !missing.isEmpty, WCSession.default.activationState == .activated {
             // Files sent before the watch app was installed again, or lost: the phone sends them once more.
@@ -88,6 +109,58 @@ final class WatchStore: NSObject {
         let target = directory.appending(path: name)
         try? manager.removeItem(at: target)
         return (try? manager.moveItem(at: file, to: target)) != nil || (try? manager.copyItem(at: file, to: target)) != nil
+    }
+
+    /// Asks the iPhone for the other view. The watch keeps showing what it has, under its name, until the phone has sent the
+    /// new photos: nothing is switched when the phone does not answer.
+    func show(_ scope: WatchDigest.Scope) {
+        guard scope != digest?.scope || scopeSwitch != .none else { return }
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isReachable else {
+            scopeSwitch = .unreachable
+            return
+        }
+        scopeSwitch = .asking(scope)
+        // WatchConnectivity itself gives up only after minutes.
+        Task {
+            try? await Task.sleep(for: Self.answerTime)
+            phoneDidNotAnswer("no answer in time", to: scope)
+        }
+        // The answers arrive on a background queue: `@Sendable`, or Swift stops the app there.
+        WCSession.default.sendMessage(WatchScopeRequest.message(scope)) { @Sendable [weak self] reply in
+            let answer = WatchScopeRequest.Answer(message: reply)
+            Task { @MainActor in self?.phoneAnswered(answer, to: scope) }
+        } errorHandler: { @Sendable [weak self] error in
+            let description = error.localizedDescription
+            Task { @MainActor in self?.phoneDidNotAnswer(description, to: scope) }
+        }
+    }
+
+    /// How long the phone may take to answer; the system may have to start the app there first.
+    static let answerTime = Duration.seconds(20)
+
+    private func phoneAnswered(_ answer: WatchScopeRequest.Answer, to scope: WatchDigest.Scope) {
+        guard scopeSwitch == .asking(scope) else { return }
+        guard answer == .switched else {
+            scopeSwitch = .refused
+            return
+        }
+        // Its photos may have come before the answer, or never have gone (switched back at once).
+        scopeSwitch = digest?.scope == scope ? .none : .waiting(scope)
+    }
+
+    private func phoneDidNotAnswer(_ error: String, to scope: WatchDigest.Scope) {
+        logger.error("watch: the phone did not answer: \(error, privacy: .public)")
+        if scopeSwitch == .asking(scope) { scopeSwitch = .unreachable }
+    }
+
+    /// A message about a wish that failed is not shown again the next time.
+    func forgetFailedSwitch() {
+        if scopeSwitch == .unreachable || scopeSwitch == .refused { scopeSwitch = .none }
+    }
+
+    private func reachabilityChanged(_ reachable: Bool) {
+        isPhoneReachable = reachable
+        if reachable, scopeSwitch == .unreachable { scopeSwitch = .none }
     }
 
     func fileArrived() {
@@ -113,9 +186,16 @@ extension WatchStore: WCSessionDelegate {
     nonisolated func session(
         _ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: (any Error)?
     ) {
+        let reachable = session.isReachable
+        Task { @MainActor in self.reachabilityChanged(reachable) }
         let context = session.receivedApplicationContext
         guard let data = context[WatchDigest.contextKey] as? Data else { return }
         Task { @MainActor in self.receive(digestData: data) }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        let reachable = session.isReachable
+        Task { @MainActor in self.reachabilityChanged(reachable) }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {

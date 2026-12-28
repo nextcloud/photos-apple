@@ -325,7 +325,8 @@ it also writes the screenshots and the accessibility tree of each step there.
 ### Apple TV and Apple Watch (SPEC §15.3)
 
 `UITestsTV/TVTourTests.swift` tours the TV app with the Siri Remote (`XCUIRemote`): Home, a memory, the viewer, a
-slideshow, Albums, Settings. Same rules as the smoke tests above; screenshots go to `PHOTOS_SHOTS_DIR` when set. Install
+slideshow, Albums, Settings. `testLibraryScope` switches between My Photos and All Photos (SPEC §23); it needs an
+account whose library has photos others shared, else it is skipped. Same rules as the smoke tests above; screenshots go to `PHOTOS_SHOTS_DIR` when set. Install
 the runtimes once with `xcodebuild -downloadPlatform tvOS` and `… watchOS`.
 
 ```sh
@@ -347,7 +348,8 @@ The watch app shows what the iPhone app sends. In a paired iPhone + watch simula
 <phone>`; install the iPhone app and `…/Nextcloud Photos.app/Watch/Nextcloud Photos.app` on the watch) the digest
 arrives, photo files did not (watchOS 27.2 simulator). For the watch's screens without a phone,
 `PHOTOS_DEBUG_WATCH_DIGEST=<folder with digest.json and the JPEGs>` loads a digest at launch (the iPhone app keeps the
-last one in `Library/Caches/WatchDigest`), and `PHOTOS_DEBUG_WATCH_PAGE=0|1|2` opens a page.
+last one in `Library/Caches/WatchDigest`), and `PHOTOS_DEBUG_WATCH_PAGE=0|1|2` opens a page, `3` the
+choice between My Photos and All Photos.
 
 ## Running the app in the iOS simulator
 

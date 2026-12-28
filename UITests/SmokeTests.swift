@@ -88,6 +88,12 @@ final class SmokeTests: XCTestCase {
             file: file, line: line)
     }
 
+    /// Waits until the first sync is through ("Loading your library — 9" over the grid is gone).
+    private func waitForFirstSync() {
+        let loading = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Loading your library'")).firstMatch
+        XCTAssertTrue(loading.waitForNonExistence(timeout: Self.wait), "The first sync did not finish")
+    }
+
     func testLaunchShowsTheTimeline() {
         waitForTimeline()
         XCTAssertGreaterThan(tiles.count, 0)
@@ -203,6 +209,7 @@ final class SmokeTests: XCTestCase {
         /// The Library's filter menu: Favorites shows a chip under the title, and the chip clears the filter again.
         func testFilterMenu() {
             waitForTimeline()
+            waitForFirstSync()
             let filter = app.buttons["library-filter"].firstMatch
             XCTAssertTrue(filter.waitForExistence(timeout: 10), "No filter menu")
             filter.tap()
@@ -211,6 +218,9 @@ final class SmokeTests: XCTestCase {
             shot("filter-menu")
             favorites.tap()
             let chip = app.buttons["Remove filter Favorites"].firstMatch
+            // iOS replaces the entries of an open menu when the screen under it is drawn again, as when photos arrive, and
+            // a tap at that moment does nothing: the menu is still open then, and is tapped once more.
+            if !chip.waitForExistence(timeout: 5), favorites.exists { favorites.tap() }
             XCTAssertTrue(chip.waitForExistence(timeout: 10), "No Favorites chip under the title")
             shot("filter-favorites")
             chip.tap()

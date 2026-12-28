@@ -75,7 +75,8 @@ public enum CompanionExport {
                     id: memory.id, title: memory.title, subtitle: Memories.dateLine(for: memory), imageFile: file,
                     link: TVRoute.memory(id: memory.id, play: false).url, playLink: TVRoute.memory(id: memory.id, play: true).url))
         }
-        guard items != previous?.items else { return false }
+        // Stopped (the other view was chosen): covers that were not loaded any more must not leave the shelf half empty.
+        guard !Task.isCancelled, items != previous?.items else { return false }
         do {
             let manifest = try JSONEncoder().encode(TopShelfManifest(generated: now, items: items))
             files[TopShelfManifest.fileName] = manifest
@@ -99,11 +100,16 @@ public enum CompanionExport {
 
     /// Today's digest for the watch and the JPEGs it names, written into `directory` (the phone's outbox for the watch;
     /// JPEGs that are already there are kept and not made again).
-    public static func watchDigest(services: AccountServices, directory: URL, now: Date = Date(), calendar: Calendar = .current) async
-        -> WatchDigest
-    {
+    ///
+    /// - Parameters:
+    ///   - filter: the view of the library the photos are from.
+    ///   - offersSwitch: the views differ, so the watch names the one it shows and can ask for the other.
+    public static func watchDigest(
+        services: AccountServices, filter: LibraryScopeFilter = .all, offersSwitch: Bool = false, directory: URL, now: Date = Date(),
+        calendar: Calendar = .current
+    ) async -> WatchDigest {
         let day = calendar.startOfDay(for: now)
-        let library = services.library
+        let library = services.library.scoped(filter)
         let onThisDay = (try? library.onThisDayItems(now: now, calendar: calendar)) ?? []
         var fallback: [MediaItem] = []
         var title: String?
@@ -145,12 +151,30 @@ public enum CompanionExport {
         let photoOfTheDay = selection.photoOfTheDay.map(\.fileId).flatMap { shownIds.contains($0) ? $0 : nil } ?? photos.first?.id
         let digest = WatchDigest(
             day: day, onThisDayTitle: photos.contains { $0.section == .onThisDay } ? title : nil, photos: photos,
-            photoOfTheDay: photoOfTheDay)
+            photoOfTheDay: photoOfTheDay, scope: offersSwitch ? WatchDigest.Scope(filter.scope) : nil)
         do {
             try replaceFiles(in: directory, writing: files, keeping: keep)
         } catch {
             logger.error("watch: could not write photos: \(error.localizedDescription, privacy: .public)")
         }
         return digest
+    }
+}
+
+extension WatchDigest.Scope {
+    public init(_ scope: LibraryScope) {
+        switch scope {
+        case .mine: self = .mine
+        case .all: self = .all
+        }
+    }
+}
+
+extension LibraryScope {
+    public init(_ scope: WatchDigest.Scope) {
+        switch scope {
+        case .mine: self = .mine
+        case .all: self = .all
+        }
     }
 }

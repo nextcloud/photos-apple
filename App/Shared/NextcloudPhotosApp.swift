@@ -23,6 +23,8 @@ struct NextcloudPhotosApp: App {
             NSWindow.allowsAutomaticWindowTabbing = false
         #endif
         AppLock.shared.observeApplication()
+        // Widgets and the photo of the day follow "My Photos" and "All Photos" (SPEC §23).
+        LibraryScopeFollower.shared.start { AppHost.model.session }
         // Contextual tips instead of questions in the first run (SPEC §22.2).
         AppTips.configure()
         // Siri's phrases with an album or a person follow the albums and people Spotlight has (SPEC §7.23).

@@ -70,6 +70,15 @@
     "Albums you create on your other devices appear here." : {
       "comment" : "TV: explanation when there are no albums."
     },
+    "All Photos" : {
+      "comment" : "TV: the view of the library with own photos and those shared with the user."
+    },
+    "All Photos is everything in your library, also what others share with you. Choose the folders in Nextcloud Photos on your iPhone, iPad or Mac." : {
+      "comment" : "TV settings: explanation under the choice between My Photos and All Photos."
+    },
+    "All Photos shows everything in your library." : {
+      "comment" : "TV: explanation on the home screen when the view My Photos is empty."
+    },
     "Allow access on your server's page." : {
       "comment" : "TV login (Set Up with iPhone): second step."
     },
@@ -94,6 +103,9 @@
     "Continue on your iPhone" : {
       "comment" : "TV login: title while the phone shows the login page (Set Up with iPhone).\nTV login: title while the user chooses the account on the phone."
     },
+    "Everything in Your Own Storage" : {
+      "comment" : "TV settings: what My Photos has when no folder was chosen."
+    },
     "Family Slideshow" : {
       "comment" : "TV settings: picker of the album of the family slideshow.\nTV: button state when the album is the family slideshow; pressing it again stops using it.\nTV: title of the banner that starts the family slideshow."
     },
@@ -104,7 +116,7 @@
       "comment" : "TV: tab with the memories, favourites and albums shelves."
     },
     "Library" : {
-      "comment" : "TV settings: label of the sync state.\nTV: title of the screen with all photos."
+      "comment" : "TV settings: label of the sync state.\nTV settings: section header of the choice between My Photos and All Photos.\nTV: title of the screen with all photos."
     },
     "Loading your photos…" : {
       "comment" : "TV: shown on the home screen while the first sync runs."
@@ -130,6 +142,9 @@
     "My Albums" : {
       "comment" : "TV: heading of the user's own albums."
     },
+    "My Photos" : {
+      "comment" : "TV: the view of the library with the user's own photos."
+    },
     "Next" : {
       "comment" : "TV viewer: VoiceOver action"
     },
@@ -144,6 +159,9 @@
     },
     "No Photos" : {
       "comment" : "TV slideshow: the memory or album has no photos."
+    },
+    "No Photos in My Photos" : {
+      "comment" : "TV: title on the home screen when the view My Photos is empty."
     },
     "No Photos Yet" : {
       "comment" : "TV: title of the empty home screen."
@@ -195,6 +213,9 @@
     "Photos and videos you add to your Nextcloud appear here." : {
       "comment" : "TV: explanation on the empty home screen."
     },
+    "Photos Shown" : {
+      "comment" : "TV settings: picker with the views My Photos and All Photos.\nTV: VoiceOver label of the menu My Photos / All Photos."
+    },
     "Play Slideshow" : {
       "comment" : "TV: button above a memory's or album's photos.\nTV: context menu item of a memory."
     },
@@ -236,6 +257,9 @@
     },
     "Show All" : {
       "comment" : "TV: button at the end of a shelf title that opens all of its items."
+    },
+    "Show All Photos" : {
+      "comment" : "TV: button on the empty My Photos; it switches to the view All Photos."
     },
     "Show Time and Date" : {
       "comment" : "TV settings: the family slideshow shows a clock."

@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
 // SPDX-License-Identifier: MIT
 
+import AppIntents
 import PhotosCore
+import PhotosDomain
 import PhotosMedia
 import PhotosModel
 import PhotosNetworking
@@ -34,6 +36,38 @@ struct PhotosWidgets: WidgetBundle {
     }
 }
 
+/// Which photos a widget shows (SPEC §23). Widgets that were placed before there was a choice follow the app.
+enum WidgetLibraryView: String, AppEnum {
+    case asInApp, mine, all
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Photos"
+    static let caseDisplayRepresentations: [WidgetLibraryView: DisplayRepresentation] = [
+        .asInApp: "As in the app", .mine: "My Photos", .all: "All Photos",
+    ]
+
+    /// Nil: the view the app shows.
+    var scope: LibraryScope? {
+        switch self {
+        case .asInApp: nil
+        case .mine: .mine
+        case .all: .all
+        }
+    }
+
+    /// The library as this view shows it, read without a session.
+    func library(_ database: AccountDatabase) -> LibraryStore {
+        LibraryStore(database: database, scope: .load(database, scope: scope))
+    }
+}
+
+/// The configuration of the On this day and Favorites widgets.
+struct PhotoWidgetConfiguration: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "Photos"
+    static let description = IntentDescription("Choose whose photos the widget shows.")
+
+    @Parameter(title: "Photos", default: .asInApp) var view: WidgetLibraryView
+}
+
 struct PhotoEntry: TimelineEntry {
     var date: Date
     var image: CGImage?
@@ -46,7 +80,7 @@ struct PhotoEntry: TimelineEntry {
 
 /// Reads the active account's index and preview cache from the App Group; fetches a missing preview when it can.
 enum WidgetData {
-    static func entry(kind: String, now: Date) async -> PhotoEntry {
+    static func entry(kind: String, view: WidgetLibraryView, now: Date) async -> PhotoEntry {
         // With app lock on, nothing of the library is read, let alone shown: the app reloads the widgets when the setting
         // changes.
         if AppLockSettings.isEnabled() {
@@ -61,7 +95,7 @@ enum WidgetData {
                 date: now, image: nil, title: String(localized: "Nextcloud Photos"), subtitle: String(localized: "Open the app to log in"),
                 destination: "library")
         }
-        let library = LibraryStore(database: database)
+        let library = view.library(database)
         let items: [MediaItem]
         if kind == "onThisDay" {
             items = (try? library.onThisDayItems(now: now)) ?? []
@@ -77,7 +111,8 @@ enum WidgetData {
         let index = Calendar.current.component(.hour, from: now) % items.count
         let item = items[index]
         let image = await preview(item, account: account)
-        let years = Calendar.current.dateComponents([.year], from: item.timestamp, to: now).year ?? 0
+        // By calendar year, as in the app: a photo taken later in the day than now is not "0 years ago".
+        let years = WatchDigest.yearsAgo(item.timestamp, day: now)
         return PhotoEntry(
             date: now, image: image,
             title: kind == "onThisDay"
@@ -103,22 +138,20 @@ enum WidgetData {
     }
 }
 
-struct PhotoProvider: TimelineProvider {
+struct PhotoProvider: AppIntentTimelineProvider {
     let kind: String
 
     func placeholder(in context: Context) -> PhotoEntry {
         PhotoEntry(date: Date(), image: nil, title: String(localized: "On this day"), subtitle: "", destination: "onThisDay")
     }
 
-    func getSnapshot(in context: Context, completion: @escaping @Sendable (PhotoEntry) -> Void) {
-        Task { completion(await WidgetData.entry(kind: kind, now: Date())) }
+    func snapshot(for configuration: PhotoWidgetConfiguration, in context: Context) async -> PhotoEntry {
+        await WidgetData.entry(kind: kind, view: configuration.view, now: Date())
     }
 
-    func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<PhotoEntry>) -> Void) {
-        Task {
-            let entry = await WidgetData.entry(kind: kind, now: Date())
-            completion(Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(3600))))
-        }
+    func timeline(for configuration: PhotoWidgetConfiguration, in context: Context) async -> Timeline<PhotoEntry> {
+        let entry = await WidgetData.entry(kind: kind, view: configuration.view, now: Date())
+        return Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(3600)))
     }
 }
 
@@ -153,6 +186,7 @@ struct PhotoWidgetView: View {
             .shadow(radius: showsPhoto ? 3 : 0)
             .padding(12)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         .containerBackground(for: .widget) {
             if showsPhoto, let image = entry.image {
                 Image(decorative: image, scale: 1).resizable().scaledToFill().privacySensitive()
@@ -166,18 +200,22 @@ struct PhotoWidgetView: View {
 
 struct OnThisDayWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "onThisDay", provider: PhotoProvider(kind: "onThisDay")) { PhotoWidgetView(entry: $0) }
-            .configurationDisplayName(String(localized: "On this day"))
-            .description(String(localized: "Photos from this day in past years."))
-            .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        AppIntentConfiguration(
+            kind: AmbientKinds.onThisDay, intent: PhotoWidgetConfiguration.self, provider: PhotoProvider(kind: AmbientKinds.onThisDay)
+        ) { PhotoWidgetView(entry: $0) }
+        .configurationDisplayName(String(localized: "On this day"))
+        .description(String(localized: "Photos from this day in past years."))
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
 struct FavoritesWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "favorites", provider: PhotoProvider(kind: "favorites")) { PhotoWidgetView(entry: $0) }
-            .configurationDisplayName(String(localized: "Favorites"))
-            .description(String(localized: "Your favourite photos."))
-            .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        AppIntentConfiguration(
+            kind: AmbientKinds.favorites, intent: PhotoWidgetConfiguration.self, provider: PhotoProvider(kind: AmbientKinds.favorites)
+        ) { PhotoWidgetView(entry: $0) }
+        .configurationDisplayName(String(localized: "Favorites"))
+        .description(String(localized: "Your favourite photos."))
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

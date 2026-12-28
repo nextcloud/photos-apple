@@ -78,7 +78,7 @@ final class LevelsTourTests: XCTestCase {
         shot("levels-04-days")
         // The bar has a Days segment while the days are shown: it always names the level on screen.
         XCTAssertTrue(level("Days").isSelected)
-        XCTAssertFalse(level("All Photos").isSelected)
+        XCTAssertFalse(level("All").isSelected)
 
         // The grid under the days is out of reach, but not the toolbar above it.
         XCTAssertTrue(app.buttons["Select"].firstMatch.isHittable, "The toolbar went with the hidden grid")
@@ -92,7 +92,7 @@ final class LevelsTourTests: XCTestCase {
         shot("levels-05-all-photos-at-the-photo")
         // The iPad's picker has room for all four.
         if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertFalse(level("Days").exists, "Days stayed in the bar") }
-        XCTAssertTrue(level("All Photos").isSelected)
+        XCTAssertTrue(level("All").isSelected)
 
         // Back up with the picker: the grid's photos travel into the months, the months' into the years.
         level("Months").tap()
@@ -101,10 +101,10 @@ final class LevelsTourTests: XCTestCase {
         level("Years").tap()
         sleep(2)
         shot("levels-08-years-from-the-months")
-        level("All Photos").tap()
+        level("All").tap()
         sleep(2)
         shot("levels-09-all-photos-from-the-years")
-        XCTAssertTrue(level("All Photos").isSelected)
+        XCTAssertTrue(level("All").isSelected)
     }
 
     /// The text styles (SPEC §17.5) on the screens that use them: date headers, years and days, albums, memories,
@@ -125,7 +125,7 @@ final class LevelsTourTests: XCTestCase {
         level("Months").tap()
         sleep(2)
         shot("\(prefix)-03-months")
-        level("All Photos").tap()
+        level("All").tap()
         sleep(1)
         for route in ["albums", "memories", "insights"] {
             app.open(try XCTUnwrap(URL(string: "nextcloudphotos://\(route)")))

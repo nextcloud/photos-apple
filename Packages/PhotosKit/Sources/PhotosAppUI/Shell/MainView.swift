@@ -327,8 +327,18 @@ struct MainView: View {
             openPalette: { grid in palette.open(grid: grid) },
             openLink: { open($0) },
             search: { filters in showSearch(filters) },
-            editSidebar: editSidebarAction
+            editSidebar: editSidebarAction,
+            // Nothing is switched from behind the app lock or by a guest.
+            scope: lock.requiresUnlock || GuestMode.shared.isActive
+                ? nil : session.libraryScope.flatMap { $0.offersSwitch ? $0.scope : nil },
+            showScope: { showScope($0) }
         )
+    }
+
+    /// "My Photos" or "All Photos" (SPEC §23), here if this place follows the choice, else in the Library.
+    func showScope(_ scope: LibraryScope) {
+        session.libraryScope?.scope = scope
+        if !LibraryScopeWording.followers.contains(selection) { go(.library) }
     }
 
     /// Go ▸ Newest Photos: in the timeline on screen, else in the Library.

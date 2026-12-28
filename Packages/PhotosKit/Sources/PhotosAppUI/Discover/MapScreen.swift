@@ -69,6 +69,8 @@ struct MapScreen: View {
     struct QueryKey: Hashable {
         var region: RegionKey?
         var period: Range<Date>?
+        /// "My Photos" or "All Photos" (SPEC §23).
+        var scope: LibraryScopeFilter
     }
 
     /// The time the map is filtered to; nil while the time range is hidden or covers every month.
@@ -121,8 +123,8 @@ struct MapScreen: View {
                 .frame(minWidth: 600, minHeight: 500)
             #endif
         }
-        .task { await loadOverview() }
-        .task(id: QueryKey(region: RegionKey(region), period: period)) { await loadCells() }
+        .task(id: session.libraryFilter) { await loadOverview() }
+        .task(id: QueryKey(region: RegionKey(region), period: period, scope: session.libraryFilter)) { await loadCells() }
     }
 
     @ToolbarContentBuilder var toolbar: some ToolbarContent {
@@ -162,7 +164,7 @@ struct MapScreen: View {
 
     /// The months of the time slider, and the area the map opens on.
     func loadOverview() async {
-        guard let library = session.services?.library, let overview = try? await library.mapOverview() else { return }
+        guard let library = session.scopedLibrary, let overview = try? await library.mapOverview() else { return }
         let timeline = MapTimeline(span: overview.oldest...overview.newest)
         if timeline != self.timeline {
             self.timeline = timeline
@@ -185,7 +187,7 @@ struct MapScreen: View {
     /// Aggregates the cells of the current region in the database, off the main thread; the query also brings the
     /// covers' place names, so nothing is read per marker.
     func loadCells() async {
-        guard let key = RegionKey(region), let library = session.services?.library else { return }
+        guard let key = RegionKey(region), let library = session.scopedLibrary else { return }
         let query = MapGrid.query(
             centerLatitude: key.latitude, centerLongitude: key.longitude, latitudeDelta: key.latitudeDelta,
             longitudeDelta: key.longitudeDelta)
@@ -199,7 +201,7 @@ struct MapScreen: View {
     }
 
     func selectVisibleArea() async {
-        guard let key = RegionKey(region), let library = session.services?.library else { return }
+        guard let key = RegionKey(region), let library = session.scopedLibrary else { return }
         let area = MapRegion(
             centerLatitude: key.latitude, centerLongitude: key.longitude, latitudeReach: key.latitudeDelta / 2,
             longitudeReach: key.longitudeDelta / 2)
@@ -310,7 +312,7 @@ struct MapItemsScreen: View {
     }
 
     func loadMore() async {
-        guard !loading, let library = session.services?.library else { return }
+        guard !loading, let library = session.scopedLibrary else { return }
         loading = true
         defer { loading = false }
         do {

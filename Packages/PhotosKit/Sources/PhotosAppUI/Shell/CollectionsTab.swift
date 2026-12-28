@@ -164,10 +164,16 @@ enum BackupRowStatus {
                 ToolbarItem(placement: .primaryAction) { CollectionsAddMenu() }
                 ToolbarItem(placement: AccountMenuButton.placement) { AccountMenuButton() }
             }
-            .task(id: CollectionsOverview.LoadKey(session.syncStatus, account: session.account.id.rawValue)) {
+            .task(
+                id: CollectionsOverview.LoadKey(
+                    session.syncStatus, account: session.account.id.rawValue, scope: session.libraryFilter)
+            ) {
                 await model.load(session: session, people: visible(.people))
             }
             .task(id: session.account.id.rawValue) { await model.observeAlbums(session: session) }
+            .task(id: LibraryViewKey(account: session.account.id, scope: session.libraryFilter)) {
+                await model.observeFavorites(session: session)
+            }
         }
 
         /// The places without a shelf, as compact rows (SPEC §19.1's Utilities, and Backup).

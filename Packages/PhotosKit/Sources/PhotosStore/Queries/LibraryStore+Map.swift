@@ -9,8 +9,9 @@ import PhotosModel
 extension LibraryStore {
     // MARK: Map
 
-    static let located =
+    var located: String {
         "\(visible) AND media.latitude IS NOT NULL AND media.longitude IS NOT NULL AND NOT (media.latitude = 0 AND media.longitude = 0)"
+    }
 
     static let inRegion = "media.latitude >= ? AND media.latitude <= ? AND media.longitude >= ? AND media.longitude <= ?"
 
@@ -19,11 +20,11 @@ extension LibraryStore {
     }
 
     /// The located items of a region, within a period when the map is filtered by time.
-    static func mapCondition(_ region: MapRegion, period: Range<Date>?) -> (String, StatementArguments) {
-        guard let period else { return ("\(located) AND \(inRegion)", arguments(region)) }
+    func mapCondition(_ region: MapRegion, period: Range<Date>?) -> (String, StatementArguments) {
+        guard let period else { return ("\(located) AND \(Self.inRegion)", Self.arguments(region)) }
         return (
-            "\(located) AND \(inRegion) AND \(timestamp) >= ? AND \(timestamp) < ?",
-            arguments(region) + [period.lowerBound.timeIntervalSince1970, period.upperBound.timeIntervalSince1970]
+            "\(located) AND \(Self.inRegion) AND \(Self.timestamp) >= ? AND \(Self.timestamp) < ?",
+            Self.arguments(region) + [period.lowerBound.timeIntervalSince1970, period.upperBound.timeIntervalSince1970]
         )
     }
 
@@ -37,7 +38,7 @@ extension LibraryStore {
         async throws -> [MapCell]
     {
         guard cellLatitude > 0, cellLongitude > 0 else { return [] }
-        let (condition, conditionArguments) = Self.mapCondition(region, period: period)
+        let (condition, conditionArguments) = mapCondition(region, period: period)
         return try await database.writer.read { db in
             let sql = """
                 SELECT \(Self.cellRow) AS cellRow, \(Self.cellColumn) AS cellColumn, COUNT(*), MAX(media.fileId)
@@ -67,7 +68,7 @@ extension LibraryStore {
     /// The condition of the items of some cells of the same size and period (a marker, or a cluster of markers MapKit
     /// merged, which may come from the queries of different regions as the map moved): their rows and columns, within the
     /// rectangle around the cells (for the coordinate index) and around the regions they were counted in.
-    static func cellsCondition(_ cells: [MapCell]) -> (String, StatementArguments)? {
+    func cellsCondition(_ cells: [MapCell]) -> (String, StatementArguments)? {
         guard let first = cells.first else { return nil }
         // A little more than the cells: the rows and columns decide, the rectangle only narrows the index range.
         let margin = 1e-9
@@ -80,7 +81,7 @@ extension LibraryStore {
             maxLongitude: min(Double(columns.max()! + 1) * first.cellLongitude - 180 + margin, cells.map(\.region.maxLongitude).max()!))
         var (condition, arguments) = mapCondition(around, period: first.period)
         let pairs = cells.map { _ in "(?, ?)" }.joined(separator: ", ")
-        condition += " AND (\(cellRow), \(cellColumn)) IN (VALUES \(pairs))"
+        condition += " AND (\(Self.cellRow), \(Self.cellColumn)) IN (VALUES \(pairs))"
         arguments += [first.cellLatitude, first.cellLongitude]
         for cell in cells { arguments += [cell.row, cell.column] }
         return (condition, arguments)
@@ -88,14 +89,14 @@ extension LibraryStore {
 
     /// The items of a map cell, newest first.
     public func mapItems(in cell: MapCell) async throws -> [MediaItem] {
-        guard let (condition, arguments) = Self.cellsCondition([cell]) else { return [] }
+        guard let (condition, arguments) = cellsCondition([cell]) else { return [] }
         let sql = "SELECT media.* FROM media WHERE \(condition) \(Self.displayOrder)"
         return try await database.writer.read { db in try MediaItem.fetchAll(db, sql: sql, arguments: arguments) }
     }
 
     /// The geotagged items of a region, newest first.
     public func mapItems(in region: MapRegion, during period: Range<Date>? = nil) async throws -> [MediaItem] {
-        let (condition, arguments) = Self.mapCondition(region, period: period)
+        let (condition, arguments) = mapCondition(region, period: period)
         let sql = "SELECT media.* FROM media WHERE \(condition) \(Self.displayOrder)"
         return try await database.writer.read { db in try MediaItem.fetchAll(db, sql: sql, arguments: arguments) }
     }
@@ -107,7 +108,7 @@ extension LibraryStore {
 
     /// A page of the items of several cells of the same query (a cluster) as grid rows, newest first.
     public func mapGridItems(in cells: [MapCell], limit: Int, offset: Int = 0) async throws -> [GridMedia] {
-        guard let (condition, arguments) = Self.cellsCondition(cells) else { return [] }
+        guard let (condition, arguments) = cellsCondition(cells) else { return [] }
         let sql = "SELECT \(Self.gridColumns) FROM media WHERE \(condition) \(Self.displayOrder) LIMIT ? OFFSET ?"
         return try await database.writer.read { db in try Self.fetchGrid(db, sql: sql, arguments: arguments + [limit, offset]) }
     }
@@ -116,13 +117,13 @@ extension LibraryStore {
     public func mapGridItems(in region: MapRegion, during period: Range<Date>? = nil, limit: Int, offset: Int = 0) async throws
         -> [GridMedia]
     {
-        let (condition, arguments) = Self.mapCondition(region, period: period)
+        let (condition, arguments) = mapCondition(region, period: period)
         let sql = "SELECT \(Self.gridColumns) FROM media WHERE \(condition) \(Self.displayOrder) LIMIT ? OFFSET ?"
         return try await database.writer.read { db in try Self.fetchGrid(db, sql: sql, arguments: arguments + [limit, offset]) }
     }
 
     public func mapItemCount(in region: MapRegion, during period: Range<Date>? = nil) async throws -> Int {
-        let (condition, arguments) = Self.mapCondition(region, period: period)
+        let (condition, arguments) = mapCondition(region, period: period)
         let sql = "SELECT COUNT(*) FROM media WHERE \(condition)"
         return try await database.writer.read { db in try Int.fetchOne(db, sql: sql, arguments: arguments) ?? 0 }
     }
@@ -133,7 +134,7 @@ extension LibraryStore {
             let sql = """
                 SELECT MIN(\(Self.timestamp)), MAX(\(Self.timestamp)), MIN(media.latitude), MAX(media.latitude),
                     MIN(media.longitude), MAX(media.longitude)
-                FROM media WHERE \(Self.located)
+                FROM media WHERE \(located)
                 """
             guard let row = try Row.fetchOne(db, sql: sql), let oldest = row[0] as Double?, let newest = row[1] as Double? else {
                 return nil

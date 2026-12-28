@@ -17,6 +17,8 @@ public final class SessionModel {
     public private(set) var services: AccountServices?
     public internal(set) var features: ServerFeatures
     public private(set) var syncStatus: SyncStatus = .idle(lastSync: nil)
+    /// What `syncStatus` means for a screen that shows the library; the screens read this one (`LibraryLoadState`).
+    public internal(set) var libraryLoad: LibraryLoadState = .loaded
     public private(set) var failedOperations: [FailedOperation] = []
     public private(set) var featureDetectionError: String?
     /// The account's database cannot be used: the user is signed in, but there is nothing to show (`DatabaseProblem`).
@@ -51,6 +53,8 @@ public final class SessionModel {
     public private(set) var stickerBook: StickerBook?
     /// A partner's shared photos in this account's timeline (SPEC SH-8).
     public private(set) var partners: PartnerTimelineModel?
+    /// "My Photos" and "All Photos": which view of the library is shown and what belongs to each (SPEC §23).
+    public private(set) var libraryScope: LibraryScopeModel?
     /// Smart albums from the rule builder, folder rules, camera details (SPEC §16.4).
     public private(set) var organize: OrganizeModel?
     /// The family library's suggestions (SPEC §16.7.2).
@@ -120,7 +124,9 @@ public final class SessionModel {
         }
         transfers.session = self
         if let services {
-            partners = PartnerTimelineModel(services: services)
+            let partners = PartnerTimelineModel(services: services)
+            self.partners = partners
+            libraryScope = LibraryScopeModel(services: services, partners: partners)
             organize = OrganizeModel(services: services, session: self)
             let offline = OfflineManager(services: services)
             self.offline = offline
@@ -150,6 +156,13 @@ public final class SessionModel {
 
     /// Directories excluded from all views (`.nomedia`).
     public var excludedFolders: [String] { features.nomediaPaths }
+
+    /// The library as the view the user chose shows it ("My Photos" or "All Photos", SPEC §23): for timelines, memories,
+    /// the map, search and places. `services.library` is all of it.
+    public var scopedLibrary: LibraryStore? { services?.library.scoped(libraryFilter) }
+
+    /// The view the Library shows, as the queries take it: a part of the key of whatever is loaded from it.
+    public var libraryFilter: LibraryScopeFilter { libraryScope?.filter ?? .all }
 
     func start() {
         guard let services, !isStopped else { return }

@@ -26,7 +26,7 @@ extension LibraryStore {
 
     /// Every visible geotagged photo.
     public func locatedItems() async throws -> [LocatedItem] {
-        let sql = "SELECT \(Self.locatedColumns) FROM media WHERE \(Self.located)"
+        let sql = "SELECT \(Self.locatedColumns) FROM media WHERE \(located)"
         return try await database.writer.read { db in try Self.fetchLocated(db, sql: sql) }
     }
 
@@ -46,8 +46,8 @@ extension LibraryStore {
     }
 
     /// The condition of the located items in the box around a coordinate.
-    static func nearCondition(_ center: GeoCoordinate, radius: Double) -> (String, StatementArguments) {
-        let box = box(around: center, radius: radius)
+    func nearCondition(_ center: GeoCoordinate, radius: Double) -> (String, StatementArguments) {
+        let box = Self.box(around: center, radius: radius)
         var arguments: StatementArguments = [box.latitude.lowerBound, box.latitude.upperBound]
         var ranges: [String] = []
         for range in box.longitudes {
@@ -59,7 +59,7 @@ extension LibraryStore {
 
     /// The geotagged photos around a coordinate (a box a little larger than `radius`; callers measure the distance).
     public func locatedItems(near center: GeoCoordinate, radius: Double) throws -> [LocatedItem] {
-        let (condition, arguments) = Self.nearCondition(center, radius: radius)
+        let (condition, arguments) = nearCondition(center, radius: radius)
         return try database.writer.read { db in
             try Self.fetchLocated(db, sql: "SELECT \(Self.locatedColumns) FROM media WHERE \(condition)", arguments: arguments)
         }
@@ -69,9 +69,9 @@ extension LibraryStore {
     /// near it. Synchronous and cheap (a box of the coordinate index), so a menu can ask while it opens.
     public func thenAndNowSpot(around fileId: FileID, calendar: Calendar = .current) throws -> ThenAndNowSpot? {
         try database.writer.read { db in
-            let sql = "SELECT \(Self.locatedColumns) FROM media WHERE media.fileId = ? AND \(Self.located)"
+            let sql = "SELECT \(Self.locatedColumns) FROM media WHERE media.fileId = ? AND \(located)"
             guard let item = try Self.fetchLocated(db, sql: sql, arguments: [fileId]).first else { return nil }
-            let (condition, arguments) = Self.nearCondition(item.coordinate, radius: ThenAndNow.radius)
+            let (condition, arguments) = nearCondition(item.coordinate, radius: ThenAndNow.radius)
             let nearby = try Self.fetchLocated(db, sql: "SELECT \(Self.locatedColumns) FROM media WHERE \(condition)", arguments: arguments)
             return ThenAndNow.spot(around: item, nearby: nearby, calendar: calendar)
         }

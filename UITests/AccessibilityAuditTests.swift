@@ -84,7 +84,7 @@ import XCTest
             try XCTSkipIf(isPad, "The iPad has the zoom levels at the top")
             launch()
             // The level of the last time is kept.
-            let all = app.otherElements["unified-library-bar"].buttons["All Photos"].firstMatch
+            let all = app.otherElements["unified-library-bar"].buttons["All"].firstMatch
             if all.waitForExistence(timeout: 5) { all.tap() }
             waitForTiles()
             // Over photos of any brightness: three places of the grid, and the cards of the months.
@@ -98,7 +98,7 @@ import XCTest
             pause(3)
             checkFloatingBar("library-months")
             try audit("library-months")
-            app.buttons["All Photos"].firstMatch.tap()
+            app.buttons["All"].firstMatch.tap()
             pause(1)
         }
 

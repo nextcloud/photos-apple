@@ -19,11 +19,14 @@ enum CollectionsOverview {
         var lastSync: Date?
         var day: Date
         var account: String
+        /// "My Photos" or "All Photos" (SPEC §23).
+        var scope: LibraryScopeFilter
 
-        init(_ status: SyncStatus, account: String, now: Date = Date()) {
+        init(_ status: SyncStatus, account: String, scope: LibraryScopeFilter = .all, now: Date = Date()) {
             if case .idle(let date) = status { lastSync = date }
             day = Calendar.current.startOfDay(for: now)
             self.account = account
+            self.scope = scope
         }
     }
 
@@ -83,15 +86,18 @@ enum CollectionsOverview {
         private var loadedRevision: Int?
 
         func load(session: SessionModel, people withPeople: Bool) async {
-            let key = CollectionsOverview.LoadKey(session.syncStatus, account: session.account.id.rawValue)
-            guard key != loadedKey, let services = session.services else { return }
+            let key = CollectionsOverview.LoadKey(
+                session.syncStatus, account: session.account.id.rawValue, scope: session.libraryFilter)
+            guard key != loadedKey, let services = session.services, let library = session.scopedLibrary else { return }
             // Once per sync, when it has ended, not also when it starts.
-            guard loadedKey == nil || !session.syncStatus.isWorking else { return }
+            guard loadedKey == nil || loadedKey?.scope != key.scope || !session.syncStatus.isWorking else { return }
             let revision = session.libraryRevision
-            let isUnchanged = loadedRevision == revision && loadedKey?.day == key.day && loadedKey?.account == key.account
+            let isUnchanged =
+                loadedRevision == revision && loadedKey?.day == key.day && loadedKey?.account == key.account
+                && loadedKey?.scope == key.scope
             // Each part on its own: the memories need a pass over the index (not again for the same photos), people the server.
-            async let memories: [Memory]? = isUnchanged ? nil : MemoriesStrip.load(services)
-            async let map: MapSummary? = isUnchanged ? nil : Self.mapSummary(services.library)
+            async let memories: [Memory]? = isUnchanged ? nil : MemoriesStrip.load(services, library: library)
+            async let map: MapSummary? = isUnchanged ? nil : Self.mapSummary(library)
             let people: [Person]? = withPeople ? await Self.people(session: session) : []
             let loadedMemories = await memories
             let loadedMap = await map
@@ -107,22 +113,21 @@ enum CollectionsOverview {
         /// Own and shared albums from the local index, as they change; asks the server once whether they changed.
         func observeAlbums(session: SessionModel) async {
             guard let services = session.services else { return }
-            async let favorites: Void = observeFavorites(services: services, excludedFolders: TimelineScreen.excludedFolders(session))
             guard session.features.has(.photosDAV) else {
                 albumsLoaded = true
-                await favorites
                 return
             }
             Task { try? await session.refreshAlbums(force: false) }
             async let own: Void = observe(.own, services: services)
             async let shared: Void = observe(.shared, services: services)
-            _ = await (own, shared, favorites)
+            _ = await (own, shared)
         }
 
         /// The Favorites card's cover follows the newest favourite (one indexed row, read again when the index changes).
-        private func observeFavorites(services: AccountServices, excludedFolders: [String]) async {
+        func observeFavorites(session: SessionModel) async {
+            guard let library = session.scopedLibrary else { return }
             do {
-                for try await newest in services.library.observeNewest(.favorites, excludedFolders: excludedFolders) {
+                for try await newest in library.observeNewest(.favorites, excludedFolders: session.excludedFolders) {
                     favoritesCover = newest?.fileId
                 }
             } catch {}

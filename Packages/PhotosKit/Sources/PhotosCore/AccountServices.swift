@@ -66,7 +66,7 @@ public final class AccountServices: Sendable {
         descriptions.isEnabled = PhotoDescriptions.isEnabled()
         let sync = SyncEngine(api: api, database: database, features: features)
         self.sync = sync
-        partnerPaths.set(PartnerSettings.load(database).folders.map(\.path))
+        partnerPaths.set(PartnerSettings.load(database).included.map(\.path))
         // Failed for good or discarded: the rows the operation had changed come back from the server.
         self.outbox = Outbox(api: api, database: database, restore: { _ = try? await sync.restoreRows() })
         let cache = PreviewCache(directory: layout.previews(account.id))

@@ -65,7 +65,7 @@ final class FeelTourTests: XCTestCase {
         func testZoomLevelsTour() {
             // The level is kept over launches: a step that fails must not leave the next tests at the years.
             addTeardownBlock { @MainActor [self] in
-                let all = level("All Photos")
+                let all = level("All")
                 if all.exists { all.tap() }
             }
             waitForTiles()
@@ -113,7 +113,7 @@ final class FeelTourTests: XCTestCase {
                 dayPhoto.tap()
                 sleep(2)
                 shot("15-all-photos-after-tapping-a-day")
-                XCTAssertTrue(level("All Photos").isSelected)
+                XCTAssertTrue(level("All").isSelected)
             }
 
             // Pinch out of the grid until the days take over.
@@ -132,7 +132,7 @@ final class FeelTourTests: XCTestCase {
             }
             shot("17-days-after-pinching-out-of-the-grid")
             XCTAssertTrue(level("Days").isSelected)
-            level("All Photos").tap()
+            level("All").tap()
             sleep(1)
         }
     #endif

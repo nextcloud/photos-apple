@@ -24,11 +24,20 @@
         }
       }
     },
+    "All Photos" : {
+      "comment" : "Watch: the view of the library with own photos and those shared with the user."
+    },
     "Favorites" : {
       "comment" : "Watch: title of the favourites page."
     },
+    "My Photos" : {
+      "comment" : "Watch: the view of the library with the user's own photos."
+    },
     "Nextcloud Photos is locked on your iPhone." : {
       "comment" : "Watch: app lock is on in the iPhone app; nothing is shown."
+    },
+    "No photos in My Photos for today." : {
+      "comment" : "Watch: the view My Photos has neither memories nor favourites."
     },
     "On This Day" : {
       "comment" : "Watch: title of the page with photos of this day in earlier years."
@@ -52,6 +61,27 @@
           }
         }
       }
+    },
+    "Photos Shown" : {
+      "comment" : "Watch: the choice between My Photos and All Photos."
+    },
+    "Show All Photos" : {
+      "comment" : "Watch: button that asks the iPhone for the view All Photos."
+    },
+    "Switched on your iPhone. The photos are on their way." : {
+      "comment" : "Watch: the iPhone shows the other view, its photos have not arrived."
+    },
+    "This also changes the view on your iPhone." : {
+      "comment" : "Watch: explanation under My Photos / All Photos."
+    },
+    "Your iPhone didn't answer. The photos here stay as they are." : {
+      "comment" : "Watch: the view was not switched."
+    },
+    "Your iPhone can't be reached. You can switch when it is nearby." : {
+      "comment" : "Watch: explanation under My Photos / All Photos while the iPhone is not reachable."
+    },
+    "Your iPhone didn't switch. Open Nextcloud Photos there first." : {
+      "comment" : "Watch: the iPhone refused to switch the view (locked, Guest Mode, logged out)."
     }
   },
   "version" : "1.1"

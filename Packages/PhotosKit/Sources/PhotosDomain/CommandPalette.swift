@@ -31,12 +31,13 @@ public enum CommandPalette {
     /// Commands. Those marked `needsSelection` act on the selected photos (or the photo the viewer shows).
     public enum Command: String, CaseIterable, Hashable, Sendable {
         case newAlbum, upload, importLibrary, importCard, openPublicLink, syncNow
+        case showMyPhotos, showAllPhotos
         case toggleFavorite, addToAlbum, addToNewAlbum, delete, export, edit, editDateAndLocation, rotateLeft, rotateRight
         case getInfo, slideshow, compare, pick, reject, unflag, open
 
         public var needsSelection: Bool {
             switch self {
-            case .newAlbum, .upload, .importLibrary, .importCard, .openPublicLink, .syncNow: false
+            case .newAlbum, .upload, .importLibrary, .importCard, .openPublicLink, .syncNow, .showMyPhotos, .showAllPhotos: false
             case .slideshow: false
             default: true
             }
