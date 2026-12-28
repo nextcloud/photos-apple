@@ -35,7 +35,7 @@ extension PhotosAPI {
             else { return nil }
             return TrashedItem(
                 trashName: resource.lastPathComponent, fileId: fileId,
-                originalName: resource.string(DAVProp.trashbinFilename) ?? resource.lastPathComponent,
+                originalName: SafeFileName.component(resource.string(DAVProp.trashbinFilename) ?? resource.lastPathComponent),
                 originalLocation: resource.string(DAVProp.trashbinOriginalLocation) ?? "",
                 deletedAt: resource.unixDate(DAVProp.trashbinDeletionTime),
                 mimeType: mime, size: resource.int64(DAVProp.size) ?? 0)

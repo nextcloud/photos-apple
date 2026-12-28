@@ -24,7 +24,8 @@ public enum MediaParser {
         let (width, height) = dimensions(resource.node(DAVProp.metadataSize))
         let gps = coordinates(resource.node(DAVProp.metadataGPS))
         let isArchived = path.hasPrefix("/.archive/")
-        let name = resource.string(DAVProp.fileName) ?? (path as NSString).lastPathComponent
+        // Used as a file name when the photo is exported, shared or edited in another app.
+        let name = SafeFileName.component(resource.string(DAVProp.fileName) ?? path, fallback: "\(fileId)")
         return MediaItem(
             fileId: fileId,
             path: path,
@@ -167,7 +168,7 @@ public enum MediaParser {
             // The child is named `<fileid>-<file name>`.
             let prefix = "\(fileId)-"
             let shortName = childName.hasPrefix(prefix) ? String(childName.dropFirst(prefix.count)) : childName
-            item.name = resource.string(DAVProp.fileName) ?? shortName
+            item.name = SafeFileName.component(resource.string(DAVProp.fileName) ?? shortName, fallback: "\(fileId)")
             item.mountType = MediaItem.collectionChildMountType
         }
         return CollectionChild(item: item, childName: childName, origin: resource.string(DAVProp.albumFileOrigin), ownerPath: ownerPath)

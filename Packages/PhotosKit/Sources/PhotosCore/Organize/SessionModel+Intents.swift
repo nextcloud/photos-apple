@@ -67,14 +67,14 @@ extension SessionModel {
     /// Downloads the originals into a temporary folder, for Shortcuts to pass on.
     public func intentExport(_ items: [MediaItem]) async throws -> [URL] {
         guard let services else { throw NetworkError.unauthorized }
-        let folder = FileManager.default.temporaryDirectory.appending(path: "Shortcuts/\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let folder = try TemporaryFiles.newFolder(.shortcuts)
         var files: [URL] = []
         for item in items {
             let original = try await services.images.originals.original(
                 fileId: item.fileId, etag: item.etag, url: services.originalURL(for: item))
-            let target = folder.appending(path: item.name)
-            try? FileManager.default.removeItem(at: target)
+            // A folder each: two photos of the same name would replace each other.
+            let target = folder.appending(path: "\(files.count + 1)").appending(path: item.name)
+            try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try FileManager.default.copyItem(at: original, to: target)
             files.append(target)
         }
