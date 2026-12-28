@@ -1112,7 +1112,8 @@ where the last one ended (time slots of the interval, counted from 1970).
   sandboxed app's own saver short of a separate `.saver` bundle).
 
 **Photo frame widget (`PhotoFrameWidget`).** An App Intents–configured widget ("Photo Frame"): Photos (Favorites,
-Memories, Album, Library), Album (own and shared albums of the active account), Change Photo (every 15 minutes, hour,
+Memories, Album, Library), From (As in the app, My Photos, All Photos; §23; not for an album), Album (own and shared
+albums of the active account), Change Photo (every 15 minutes, hour,
 3 hours, day), Shuffle (on), Hide While Locked (off). Families: small, medium, large, extra large; on iPhone/iPad also the
 Lock Screen's rectangular accessory (a small picture with place and day). The photo fills the widget
 (`containerBackgroundRemovable(false)`, so StandBy keeps it full-bleed); place (else day) in the corner, left out in the
@@ -1122,7 +1123,7 @@ recessed on a wall. Tapping opens the photo in the app (with its account). A tim
 is decoded to the widget's pixel size, max 1200 px), from the preview cache; up to two missing previews are fetched per
 timeline. *Decided:* unlike the other widgets the frame shows its photo while the device is locked by default — StandBy
 and the Lock Screen are what a photo frame is for; "Hide While Locked" restores the redaction, and with app lock on the
-frame shows only a lock. The existing On this day and Favorites widgets stay.
+frame shows only a lock. The existing On this day and Favorites widgets stay; their one setting is the view (§23).
 
 **Backup status widget and snapshot (`BackupPresence`, `BackupWidgetSnapshot`).** The app writes a small snapshot of the
 backup (on/off, set up, phase, counts, bytes left, last run; no file names) into the App Group

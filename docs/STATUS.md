@@ -2351,6 +2351,22 @@ SPEC §8 has the rules these follow. Every point has a test unless it says other
 - ✅ **Context menu:** the everyday actions, the rare ones under More.
 - ⬜ `LibraryBackupNotice` is an empty adapter until `BackupReminderNotice` (fix/r13-backup) is on the same branch.
 
+## Round 13 — My Photos on TV, Watch and in widgets (2026-12-28)
+- ✅ **Apple TV** (issue #47, SPEC §23): a menu "My Photos / All Photos" above the shelves and in the header of the
+  library's and the favourites' grid, and "Photos Shown" in Settings. All shelves change at once, the focus stays on the
+  menu; an empty My Photos says so and offers the other view. The Top Shelf follows. The TV has no folder picker: a
+  personal folder chosen on another device arrives with the synced settings and is indexed.
+- ✅ **Widgets**: On this day, Favorites and Photo Frame have the setting "As in the app / My Photos / All Photos". Widgets
+  placed before the update stay and follow the app; a switch in the app loads them again. On the way: "0 years ago" for a
+  photo taken later in the day than now, and the caption in the middle of the photo.
+- ✅ The photo of the day and the Mac's desktop pictures (Favorites, Memories, Library) follow the view.
+- 🟡 **Apple Watch**: shows which view its photos are from and asks the iPhone for the other one (it also wakes the app
+  there). It keeps its photos until the new ones have come and says when the iPhone did not answer. App lock and Guest Mode
+  refuse. Older watch or phone apps go on as before, without the choice. Seen in the simulators: the request in both
+  directions, also with the app on the iPhone not running, and no answer. **Not seen**: the new photos arriving on the
+  watch afterwards, because the 27.2 and 27.3 simulators report the watch app as not installed; device test plan D9.
+- Tour: `UITestsTV/TVTourTests/testLibraryScope`.
+
 ## Prerequisites from SPEC §14 still open
 App Group / keychain group provisioning and the Push Notifications capability (table in the README), Apple's notification
 filtering entitlement, push proxy topic, notification routing in the notifications app, app icon artwork,
