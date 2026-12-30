@@ -118,7 +118,16 @@
                     if AppHost.backupWhenLeaving.status.isRunning { BackgroundTasks.continueBackup(UIApplication.shared) }
                 }
             }
-            PushNotifications.install(delegate: NotificationRouter.shared) { UIApplication.shared.registerForRemoteNotifications() }
+            PushNotifications.install(delegate: NotificationRouter.shared) {
+                #if os(visionOS)
+                    // Push messages are encrypted, and visionOS has no notification service extension that could decrypt
+                    // them: people would see a placeholder. Only the app's own notifications there (SPEC §7.21); this also
+                    // ends the registration an earlier build made.
+                    UIApplication.shared.unregisterForRemoteNotifications()
+                #else
+                    UIApplication.shared.registerForRemoteNotifications()
+                #endif
+            }
             // Apple TV can be set up from here (SPEC §22.2): the system starts the app for the TV's request, and the listener
             // has to be there at once.
             TVSetupListener.shared.hasAccount = { !AppHost.model.needsLogin }

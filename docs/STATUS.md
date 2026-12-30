@@ -529,7 +529,7 @@ Settings, PhotoKit source, Files-app ledger, reconciliation (✅ SEARCH against 
 
 ## M4 Discover — 🟡
 Places ✅, map ✅ (iPhone, round 11), people 🟡 (no Recognize on test servers; managing people below), tags ✅ (API), folders ✅, shared with you 🟡, On this day ✅,
-memories ✅, search and smart albums 🟡 (Return searches, recent searches, error state with "Try again": ✅ Mac app), archive and app lock ✅ (iPhone, round 11), push ⬜ device D5 (needs proxy registration and provisioning), widgets 🟡.
+memories ✅, search and smart albums 🟡 (Return searches, recent searches, error state with "Try again": ✅ Mac app), archive and app lock ✅ (iPhone, round 11), push ⬜ device D5 (needs proxy registration and provisioning; not on Vision Pro, SPEC §7.21), widgets 🟡.
 - App lock (round 3) ✅ iPhone (round 11, `testAppLock`: Settings › Privacy › "Lock with Face ID or passcode" on, 70 s in
   the background, back: the cover with "Unlock Nextcloud Photos" and the system's Face ID prompt, opened by a simulated
   match, `ios-fix-shots/r11-verify/v5-92…95`); macOS and visionOS 🟡; state machine unit-tested: one lock state for the

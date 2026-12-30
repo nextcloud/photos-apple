@@ -249,25 +249,30 @@ public struct SettingsView: View {
             Toggle(
                 String(localized: "Notifications", bundle: .module),
                 isOn: Binding(get: { app.pushEnabled }, set: { value in Task { await app.setPushEnabled(value) } }))
-            if session.features.has(.onThisDayNotifications) {
-                Toggle(
-                    String(localized: "On this day", bundle: .module),
-                    isOn: Binding(
-                        get: { session.features.userConfig.onThisDayNotifications ?? true },
-                        set: { value in
-                            Task { try? await session.setUserConfig(.onThisDayNotifications) { $0.onThisDayNotifications = value } }
-                        }))
-            }
+            // Vision Pro gets no push (SPEC §7.21): the switch is for the app's own notifications there.
+            #if !os(visionOS)
+                if session.features.has(.onThisDayNotifications) {
+                    Toggle(
+                        String(localized: "On this day", bundle: .module),
+                        isOn: Binding(
+                            get: { session.features.userConfig.onThisDayNotifications ?? true },
+                            set: { value in
+                                Task { try? await session.setUserConfig(.onThisDayNotifications) { $0.onThisDayNotifications = value } }
+                            }))
+                }
+            #endif
         } header: {
             Text("Notifications", bundle: .module)
         } footer: {
-            if session.features.has(.notifications) {
-                Text("Notifications are delivered through Nextcloud's push service.", bundle: .module)
-            } else {
-                Text(
-                    "Notifications are delivered through Nextcloud's push service. This server has no Notifications app, so it doesn't send any.",
-                    bundle: .module)
-            }
+            #if !os(visionOS)
+                if session.features.has(.notifications) {
+                    Text("Notifications are delivered through Nextcloud's push service.", bundle: .module)
+                } else {
+                    Text(
+                        "Notifications are delivered through Nextcloud's push service. This server has no Notifications app, so it doesn't send any.",
+                        bundle: .module)
+                }
+            #endif
         }
         SearchAndActivitySettings(part: .sharedAlbums)
         PhotoOfTheDaySettingsSection()
