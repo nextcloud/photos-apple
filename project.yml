@@ -394,6 +394,8 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.tv-top-shelf
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ContentProvider
+        # App Store Connect rejects the Apple TV app without it; Xcode adds it to apps, not to this extension.
+        UIRequiredDeviceCapabilities: [arm64]
   # Apple Watch (SPEC §15.3): today's photos and favourites sent by the iPhone app (WatchConnectivity); no login on the watch.
   NextcloudPhotosWatch:
     type: application
