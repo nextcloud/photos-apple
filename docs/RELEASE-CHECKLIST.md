@@ -43,7 +43,7 @@ The full table with the reasons is in the README, "Release builds". In short:
       The export switches `aps-environment` from `development` to `production`.
 - [ ] Add the Apple TV app to the workflow (scheme `NextcloudPhotosTV`, `generic/platform=tvOS`); it is a separate
       App Store app unless Nextcloud decides on universal purchase (README).
-- [ ] Version: `MARKETING_VERSION` in `Config/Base.xcconfig` (0.1.0 today → 1.0.0 for the store); the build number is
+- [ ] Version: `MARKETING_VERSION` in `Config/Base.xcconfig` (1.0 for the first store release); the build number is
       the workflow's run number.
 
 ## 3. App Store Connect record

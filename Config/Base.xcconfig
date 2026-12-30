@@ -9,7 +9,7 @@ PHOTOS_BUNDLE_ID = com.nextcloud.ncphotos
 
 // Version of the app and all its extensions. The build number is set per build in CI
 // (`xcodebuild … PHOTOS_BUILD_NUMBER=123`, see .github/workflows/release.yml).
-MARKETING_VERSION = 0.1.0
+MARKETING_VERSION = 1.0
 PHOTOS_BUILD_NUMBER = 1
 CURRENT_PROJECT_VERSION = $(PHOTOS_BUILD_NUMBER)
 
