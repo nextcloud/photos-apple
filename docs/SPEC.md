@@ -718,6 +718,9 @@ Server tasks are polled every 2 s with the web app's time-outs and can be cancel
 - Register for push per account via the Nextcloud push proxy (`nextcloud-ios-and-nextcloudkit.md` §5): RSA-2048 key pair in the keychain, `POST /ocs/v2.php/apps/notifications/api/v2/push` (`pushTokenHash` = SHA-512 of the APNs token, `devicePublicKey`, `proxyServer`), then `POST <proxy>/devices`. Unregister on logout.
 - Notification Service Extension decrypts the payload (RSA OAEP, PKCS#1 fallback) with the account's private key (Security framework, no OpenSSL), fetches the full notification and shows it.
 - **Only Photos-relevant notifications may appear** in this app: `app == "photos"` (On this day, and companion notifications for album shares, new photos in shared albums, comments — §S5). Today the notifications app derives the device's app type from the user agent and sends every non-Talk notification (and Talk ones as fallback) to unknown clients like this one. Preferred: the notifications app recognises the Photos user agent and only pushes `photos` notifications to it (`SERVER-COMPANION.md` §S5/§14); fallback: the `com.apple.developer.usernotifications.filtering` entitlement to drop others in the extension.
+- **No push on Vision Pro** (decided 2026-12-30): visionOS has no notification service extension, so nothing could decrypt
+  the payload and people would see a placeholder. The app does not register with APNs there and shows only its own
+  notifications (shared albums, photo of the day, weekly prompt); Settings leaves out the push text and "On this day".
 - Tapping a notification opens the matching view (On this day for `object_type == "onthisday"` with the day from `object_id`; album for album notifications).
 - In-app notification list is not required; Settings → Notifications has toggles: On this day (writes server config `onThisDayNotifications` when supported), shared albums, comments.
 
