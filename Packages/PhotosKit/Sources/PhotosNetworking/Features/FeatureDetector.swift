@@ -133,10 +133,24 @@ public struct FeatureDetector: Sendable {
 
     // MARK: Capabilities
 
+    /// Whether the server sends this app only the notifications of Photos. Others treat it like the Files app and send it
+    /// the notifications of all apps.
+    static func sendsOnlyPhotosPush(_ caps: JSONValue) -> Bool {
+        caps["notifications", "push"]?.array?.contains { $0.string == "photos" } == true
+    }
+
+    /// The same, asked from the server now (one capabilities request).
+    public static func sendsOnlyPhotosPush(ocs: OCSClient) async throws -> Bool {
+        let capabilities: JSONValue = try await ocs.request("GET", "ocs/v2.php/cloud/capabilities")
+        guard let caps = capabilities["capabilities"], caps.isPresent else { throw NetworkError.invalidResponse("no capabilities") }
+        return sendsOnlyPhotosPush(caps)
+    }
+
     static func applyCoreCapabilities(_ caps: JSONValue?, to features: inout ServerFeatures) {
         guard let caps else { return }
         if caps["files", "undelete"]?.bool == true { features.enabled.insert(.trashbin) }
         if caps["notifications"]?.isPresent == true { features.enabled.insert(.notifications) }
+        if sendsOnlyPhotosPush(caps) { features.enabled.insert(.photosPush) }
         if caps["files", "comments"]?.bool == true || caps["comments"]?.isPresent == true { features.enabled.insert(.comments) }
         if caps["files_sharing", "public", "enabled"]?.bool == true { features.enabled.insert(.publicLinks) }
         if let count = caps["files", "chunked_upload", "max_parallel_count"]?.int, count > 0 { features.maxParallelChunkUploads = count }

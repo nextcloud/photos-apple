@@ -21,10 +21,6 @@ The full table with the reasons is in the README, "Release builds". In short:
 - [ ] **Group Activities** (`com.apple.developer.group-session`, SharePlay films) on `com.nextcloud.ncphotos`.
 - [ ] **PhotoKit background uploads** (`com.apple.photos.background-upload`) on `.background-upload`. Ask Apple if the
       portal does not offer it. Without it the backup still works, but only through the app's own background session.
-- [ ] **Notification filtering** (`com.apple.developer.usernotifications.filtering`) for `.notification-service`:
-      **request from Apple** (form "Notification Service Extension Filtering"). Once granted, add the key to
-      `Extensions/NotificationService/NotificationService.entitlements`. Without it notifications of other server apps
-      are shown too (DEVICE-TEST-PLAN D5).
 - [ ] **Background tasks**: nothing to register, but the identifiers are fixed in `project.yml`
       (`BGTaskSchedulerPermittedIdentifiers`): `com.nextcloud.photos.refresh`, `.processing`, `.labels`, `.similar`,
       `.describe`, `.meaning`, `.offline`, and the wildcard `com.nextcloud.ncphotos.backup.*` (continued processing of a backup or an
@@ -67,8 +63,10 @@ The full table with the reasons is in the README, "Release builds". In short:
 
 - [ ] `push-notifications.nextcloud.com` must accept the APNs topic `com.nextcloud.ncphotos` (development and production)
       with the APNs key of step 1. This is a change in the proxy's configuration, the same as for the Files and Talk apps.
-- [ ] Notifications app: decide whether it gets an app filter so that only `photos` notifications reach this client
-      (alternative to the filtering entitlement). SPEC §14 item 4.
+- [ ] Notifications app: nextcloud/notifications#3804 is in a release. The app registers for push only on servers with it
+      (SPEC §7.21), because Apple's filtering entitlement is not for this kind of app.
+- [ ] Do not enable the topic in the proxy before the app version with this check is out: version 1.0 registers on every
+      server and would show notifications of other apps.
 
 ## 5. Translations (Transifex)
 

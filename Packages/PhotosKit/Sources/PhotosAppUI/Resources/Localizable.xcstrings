@@ -18744,6 +18744,17 @@
         }
       }
     },
+    "Push notifications for Photos" : {
+      "comment" : "A server feature in the list under Settings › Server features.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push-Mitteilungen für Fotos"
+          }
+        }
+      }
+    },
     "Put hidden photos into the archive" : {
       "comment" : "Import option.",
       "localizations" : {
@@ -24374,6 +24385,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieser QR-Code ist kein Anmeldecode für Nextcloud."
+          }
+        }
+      }
+    },
+    "This server can't send notifications to this app yet. That needs a newer version of Nextcloud." : {
+      "comment" : "Footnote below the Notifications switch in Settings when the server is too old to send this app only its own notifications.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Server kann dieser App noch keine Mitteilungen senden. Dafür ist eine neuere Version von Nextcloud nötig."
           }
         }
       }

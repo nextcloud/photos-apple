@@ -12,6 +12,8 @@ public enum ServerFeature: String, Codable, CaseIterable, Sendable, Comparable {
     case systemtags
     case trashbin
     case notifications
+    /// The Notifications app sends this app only notifications of Photos (nextcloud/notifications#3804).
+    case photosPush
     case comments
     case publicLinks
     case metadataEdit
@@ -58,7 +60,8 @@ public enum ServerFeature: String, Codable, CaseIterable, Sendable, Comparable {
 
     public var origin: Origin {
         switch self {
-        case .photosDAV, .places, .recognize, .systemtags, .trashbin, .notifications, .comments, .publicLinks, .metadataEdit: .core
+        case .photosDAV, .places, .recognize, .systemtags, .trashbin, .notifications, .photosPush, .comments, .publicLinks, .metadataEdit:
+            .core
         case .albumCover, .albumDescription, .albumComments, .albumLastModified, .albumFilterTags, .placeCountry, .timelineDays,
             .captions, .captionsSearchable, .videoRenditions, .onThisDayNotifications, .unifiedSearchPhotos, .folderPreviews:
             .extended

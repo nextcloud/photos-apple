@@ -7,8 +7,8 @@ import UserNotifications
 /// Decrypts Nextcloud push payloads (SPEC §7.21). Tries the key of every account.
 ///
 /// Only notifications of the Photos app are shown. Everything else — notifications of other Nextcloud apps, delete pushes,
-/// payloads no account can decrypt — is delivered as empty content, which the system drops when the app has the
-/// `com.apple.developer.usernotifications.filtering` entitlement.
+/// payloads no account can decrypt — is delivered as empty content. The system would still show a placeholder for it, so the
+/// app registers only on servers that send nothing but notifications of Photos (`PushNotifications.register`).
 final class NotificationService: UNNotificationServiceExtension {
     override func didReceive(_ request: UNNotificationRequest, withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void)
     {

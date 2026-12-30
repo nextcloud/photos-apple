@@ -34,29 +34,41 @@ public enum PushNotifications {
         var signature: String
         var publicKey: String
         var tokenHash: String
+        /// The server knew that this is the Photos app when the device was registered, so it sends only notifications of
+        /// Photos. Missing in registrations made by version 1.0, which are renewed.
+        var photosOnly: Bool?
     }
 
     /// Registers the device token for an account with the server and the proxy. Safe to call on every launch.
+    ///
+    /// Only on servers that send this app nothing but notifications of Photos: others would send those of all apps, which
+    /// the notification extension cannot hide. There a registration of version 1.0 is removed.
     public static func register(
         deviceToken: Data, account: Account, appPassword: String, http: HTTPClient, userAgent: String, keychain: Keychain
     )
         async throws
     {
+        let connection = ServerConnection(
+            serverURL: account.serverURL, userId: account.userId, loginName: account.loginName, appPassword: appPassword,
+            userAgent: userAgent)
+        let ocs = OCSClient(http: http, connection: connection)
+        guard try await FeatureDetector.sendsOnlyPhotosPush(ocs: ocs) else {
+            guard isRegistered(account.id, keychain: keychain) else { return }
+            logger.notice("the server does not send notifications of Photos only: removing the push registration")
+            await unregister(account: account, appPassword: appPassword, http: http, userAgent: userAgent, keychain: keychain)
+            return
+        }
         let token = deviceToken.map { String(format: "%02x", $0) }.joined()
         let tokenHash = SHA512.hash(data: Data(token.utf8)).map { String(format: "%02x", $0) }.joined()
         if let data = keychain.data(for: registrationKey(account.id)),
             let existing = try? JSONDecoder().decode(Registration.self, from: data),
-            existing.tokenHash == tokenHash
+            existing.tokenHash == tokenHash, existing.photosOnly == true
         {
             return
         }
         let privateKey = try loadOrCreateKey(account: account.id, keychain: keychain)
         guard let publicKey = SecKeyCopyPublicKey(privateKey) else { throw NetworkError.invalidResponse("no public key") }
         let pem = try publicKeyPEM(publicKey)
-        let connection = ServerConnection(
-            serverURL: account.serverURL, userId: account.userId, loginName: account.loginName, appPassword: appPassword,
-            userAgent: userAgent)
-        let ocs = OCSClient(http: http, connection: connection)
         struct ServerResponse: Decodable {
             var publicKey: String
             var deviceIdentifier: String
@@ -76,7 +88,8 @@ public enum PushNotifications {
                 headers: ["User-Agent": userAgent, "Content-Type": "application/x-www-form-urlencoded"], body: body))
         guard response.isSuccess else { throw NetworkError.http(status: response.status, message: response.text) }
         let registration = Registration(
-            deviceIdentifier: server.deviceIdentifier, signature: server.signature, publicKey: server.publicKey, tokenHash: tokenHash)
+            deviceIdentifier: server.deviceIdentifier, signature: server.signature, publicKey: server.publicKey, tokenHash: tokenHash,
+            photosOnly: true)
         try keychain.set(try JSONEncoder().encode(registration), for: registrationKey(account.id))
     }
 

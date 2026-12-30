@@ -717,7 +717,13 @@ Server tasks are polled every 2 s with the web app's time-outs and can be cancel
 
 - Register for push per account via the Nextcloud push proxy (`nextcloud-ios-and-nextcloudkit.md` §5): RSA-2048 key pair in the keychain, `POST /ocs/v2.php/apps/notifications/api/v2/push` (`pushTokenHash` = SHA-512 of the APNs token, `devicePublicKey`, `proxyServer`), then `POST <proxy>/devices`. Unregister on logout.
 - Notification Service Extension decrypts the payload (RSA OAEP, PKCS#1 fallback) with the account's private key (Security framework, no OpenSSL), fetches the full notification and shows it.
-- **Only Photos-relevant notifications may appear** in this app: `app == "photos"` (On this day, and companion notifications for album shares, new photos in shared albums, comments — §S5). Today the notifications app derives the device's app type from the user agent and sends every non-Talk notification (and Talk ones as fallback) to unknown clients like this one. Preferred: the notifications app recognises the Photos user agent and only pushes `photos` notifications to it (`SERVER-COMPANION.md` §S5/§14); fallback: the `com.apple.developer.usernotifications.filtering` entitlement to drop others in the extension.
+- **Only Photos-relevant notifications may appear** in this app: `app == "photos"` (On this day, and companion notifications for album shares, new photos in shared albums, comments — §S5). Today the notifications app derives the device's app type from the user agent and sends every non-Talk notification (and Talk ones as fallback) to unknown clients like this one. Preferred: the notifications app recognises the Photos user agent and only pushes `photos` notifications to it (`SERVER-COMPANION.md` §S5/§14).
+- **Push only from servers that know this app** (decided 2026-12-30): Apple grants the filtering entitlement only to encrypted
+  messengers and a few other kinds of apps, not to this one. So before it registers, the app asks for the capability
+  `notifications` > `push` > `photos` (nextcloud/notifications#3804), which says that the server sends it only notifications of
+  Photos. Without it there is no registration, one made by version 1.0 is removed, and Settings says that the server needs a
+  newer Nextcloud. A registration of version 1.0 is renewed where the capability exists, because the server stored it for an
+  unknown app.
 - **No push on Vision Pro** (decided 2026-12-30): visionOS has no notification service extension, so nothing could decrypt
   the payload and people would see a placeholder. The app does not register with APNs there and shows only its own
   notifications (shared albums, photo of the day, weekly prompt); Settings leaves out the push text and "On this day".
