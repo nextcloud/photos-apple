@@ -8,8 +8,8 @@ import XCTest
 /// never with the official bundle id. Screenshots are attached, and written to `PHOTOS_SHOTS_DIR` when it is set.
 @MainActor
 final class TVTourTests: XCTestCase {
-    /// The official TV bundle id: its container may hold a real account, which the debug login would not replace.
-    static let officialBundleId = "com.nextcloud.ncphotos.tv"
+    /// The official bundle id: its container may hold a real account, which the debug login would not replace.
+    static let officialBundleId = "com.nextcloud.ncphotos"
     let remote = XCUIRemote.shared
     var app: XCUIApplication!
 
@@ -21,7 +21,7 @@ final class TVTourTests: XCTestCase {
         }
         let runner = Bundle.main.bundleIdentifier ?? ""
         try XCTSkipIf(
-            runner.hasPrefix(Self.officialBundleId + ".uitests"),
+            runner.hasPrefix(Self.officialBundleId + ".tv.uitests"),
             "Build the UI tests with a bundle id of your own (PHOTOS_BUNDLE_ID), not com.nextcloud.ncphotos.")
         app = XCUIApplication()
         app.launchEnvironment["PHOTOS_DEBUG_LOGIN"] = login

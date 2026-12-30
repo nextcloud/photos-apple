@@ -1,7 +1,7 @@
 # Release checklist — what Nextcloud's team does to ship Nextcloud Photos
 
 The code side is ready for a first TestFlight build: one multiplatform app (iPhone, iPad, Mac, Vision Pro) with four
-extensions and a Watch app inside, plus a separate Apple TV app. What is left needs Nextcloud GmbH's Apple developer
+extensions and a Watch app inside, plus an Apple TV app of its own in the same App Store record. What is left needs Nextcloud GmbH's Apple developer
 account (team `NKUJUXUJ3B`), its servers and its people. Work through the steps in order; each says where the details
 are. Tick them in a GitHub issue ("Release 1.0") rather than in this file.
 
@@ -10,15 +10,15 @@ are. Tick them in a GitHub issue ("Release 1.0") rather than in this file.
 The full table with the reasons is in the README, "Release builds". In short:
 
 - [ ] **App IDs** (explicit): `com.nextcloud.ncphotos` and its extensions `.share`, `.notification-service`, `.widgets`,
-      `.background-upload`; the Watch app `.watchkitapp` and `.watchkitapp.widgets`; the Apple TV app `.tv` and
-      `.tv.topshelf`. The app ID is shared by iOS, macOS and visionOS (one multiplatform target, universal purchase).
-- [ ] **App Group** `group.com.nextcloud.ncphotos` on all nine App IDs.
+      `.background-upload`; the Watch app `.watchkitapp` and `.watchkitapp.widgets`; the Apple TV app's
+      `.topshelf`. The app ID is shared by iOS, macOS, visionOS and tvOS (one App Store record, universal purchase).
+- [ ] **App Group** `group.com.nextcloud.ncphotos` on all eight App IDs.
 - [ ] **App Groups of the Files app** `group.com.nextcloud.apps` and `group.it.twsweb.Crypto-Cloud` on `com.nextcloud.ncphotos`
       (the backup reads what the Files app uploaded, SPEC §7.18.5). These groups belong to the Files app's App IDs in the
       same team; check that the portal allows a second App ID in them.
 - [ ] **Keychain Sharing**: nothing to register; all targets signed by the same team.
 - [ ] **Push Notifications** on `com.nextcloud.ncphotos`; an APNs auth key (`.p8`) for the push proxy (step 4).
-- [ ] **Group Activities** (`com.apple.developer.group-session`, SharePlay films) on `com.nextcloud.ncphotos` and `.tv`.
+- [ ] **Group Activities** (`com.apple.developer.group-session`, SharePlay films) on `com.nextcloud.ncphotos`.
 - [ ] **PhotoKit background uploads** (`com.apple.photos.background-upload`) on `.background-upload`. Ask Apple if the
       portal does not offer it. Without it the backup still works, but only through the app's own background session.
 - [ ] **Notification filtering** (`com.apple.developer.usernotifications.filtering`) for `.notification-service`:
@@ -41,15 +41,15 @@ The full table with the reasons is in the README, "Release builds". In short:
 - [ ] Finish the `TODO(signing)` steps in `.github/workflows/release.yml`: drop `CODE_SIGNING_ALLOWED=NO`, archive with
       `-allowProvisioningUpdates -authenticationKey…`, export with method `app-store-connect` and destination `upload`.
       The export switches `aps-environment` from `development` to `production`.
-- [ ] Add the Apple TV app to the workflow (scheme `NextcloudPhotosTV`, `generic/platform=tvOS`); it is a separate
-      App Store app unless Nextcloud decides on universal purchase (README).
-- [ ] Version: `MARKETING_VERSION` in `Config/Base.xcconfig` (0.1.0 today → 1.0.0 for the store); the build number is
+- [ ] Add the Apple TV app to the workflow (scheme `NextcloudPhotosTV`, `generic/platform=tvOS`); it goes
+      into the same App Store record as the iPhone app.
+- [ ] Version: `MARKETING_VERSION` in `Config/Base.xcconfig` (1.0 for the first store release); the build number is
       the workflow's run number.
 
 ## 3. App Store Connect record
 
 - [ ] New app "Nextcloud Photos" (check the name is free; fallback "Nextcloud Photos – Gallery"), platforms iOS, macOS,
-      visionOS, bundle id `com.nextcloud.ncphotos`, SKU e.g. `nextcloud-photos`. A second record for the Apple TV app.
+      visionOS and tvOS, bundle id `com.nextcloud.ncphotos`, SKU e.g. `nextcloud-photos`.
 - [ ] Category **Photo & Video**, secondary **Productivity**. Price free. Age rating: no objectionable content (the app
       shows the user's own photos; answer "no" to all content questions, "unrestricted web access: no").
 - [ ] Texts from [APP-STORE-METADATA.md](APP-STORE-METADATA.md): subtitle, description, keywords, promotional text,

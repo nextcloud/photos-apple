@@ -10,7 +10,7 @@
 	</array>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)$(PHOTOS_BUNDLE_ID).tv</string>
+		<string>$(AppIdentifierPrefix)$(PHOTOS_BUNDLE_ID)</string>
 	</array>
 </dict>
 </plist>
