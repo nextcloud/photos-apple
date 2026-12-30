@@ -10,7 +10,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/hero.webp" width="860" alt="Nextcloud Photos on iPad and iPhone: on iPad the Library with its sidebar at the Months level of 2025, each month a card with its key photo — a seagull on Lake Wakatipu, a white tulip, a cistern in Istanbul, a temple gate; on iPhone the Memories with “1 year ago” over Moraine Lake">
+  <a href="docs/screenshots/app-store/iphone-6.9/01-library.webp"><img src="docs/screenshots/app-store/iphone-6.9/01-library.webp" width="205" alt="iPhone: the Library with December 2026: cake, coffee, a snow globe, cats and a fox"></a>
+  <a href="docs/screenshots/app-store/iphone-6.9/04-film.webp"><img src="docs/screenshots/app-store/iphone-6.9/04-film.webp" width="205" alt="iPhone: the memory “1 year ago” playing as a film over the Matterhorn"></a>
+  <a href="docs/screenshots/app-store/iphone-6.9/05-map.webp"><img src="docs/screenshots/app-store/iphone-6.9/05-map.webp" width="205" alt="iPhone: Places, a map of Europe with photos grouped into clusters"></a>
+  <a href="docs/screenshots/app-store/iphone-6.9/07-editor.webp"><img src="docs/screenshots/app-store/iphone-6.9/07-editor.webp" width="205" alt="iPhone: the editor with a waterfall and the presets Vivid, Warm, Cool, Matte and Black &amp; White"></a>
 </p>
 
 Nextcloud Photos gives the photos on your Nextcloud a fast, native home on every Apple device: a library that scrolls
@@ -207,31 +210,171 @@ the best shot of a series — sharp, well exposed, eyes open — and tells you w
 between them, keyboard shortcuts, widgets, Controls and the backup Live Activity.
 
 <p align="center">
-  <img src="docs/screenshots/ipad-editor.webp" width="760" alt="The editor on iPad in landscape: a glacier lagoon at sunset with the presets Vivid, Warm, Cool, Matte, Black &amp; White, Dramatic Sky, Portrait Pop and Clean Night below it">
+  <a href="docs/screenshots/app-store/ipad-13/01-library.webp"><img src="docs/screenshots/app-store/ipad-13/01-library.webp" width="410" alt="iPad: the sidebar and the Library with the days of November and December 2026"></a>
+  <a href="docs/screenshots/app-store/ipad-13/04-film.webp"><img src="docs/screenshots/app-store/ipad-13/04-film.webp" width="410" alt="iPad: the memory “1 year ago” playing as a film over the Matterhorn"></a>
 </p>
+
+<p align="center">
+  <a href="docs/screenshots/app-store/ipad-13/06-editor.webp"><img src="docs/screenshots/app-store/ipad-13/06-editor.webp" width="410" alt="iPad: the editor with a waterfall and the presets Vivid, Warm, Cool, Matte and Black &amp; White"></a>
+  <a href="docs/screenshots/app-store/ipad-13/03-viewer.webp"><img src="docs/screenshots/app-store/ipad-13/03-viewer.webp" width="410" alt="iPad: a mountain lake in Banff at dawn, full screen"></a>
+</p>
+
+<details>
+<summary>More screenshots of iPhone, iPhone Duo and iPad</summary>
+<br>
+
+**iPhone**
+
+<p align="center">
+  <a href="docs/screenshots/app-store/iphone-6.9/01-library.webp"><img src="docs/screenshots/app-store/iphone-6.9/01-library.webp" width="200" alt="iPhone: the Library with December 2026: cake, coffee, a snow globe, cats and a fox"></a>
+  <a href="docs/screenshots/app-store/iphone-6.9/02-months.webp"><img src="docs/screenshots/app-store/iphone-6.9/02-months.webp" width="200" alt="iPhone: the Library as months, from June to December 2026, each a card with its key photo"></a>
+  <a href="docs/screenshots/app-store/iphone-6.9/03-viewer.webp"><img src="docs/screenshots/app-store/iphone-6.9/03-viewer.webp" width="200" alt="iPhone: a waterfall below a mountain in Iceland, full screen, with its date and place"></a>
+  <a href="docs/screenshots/app-store/iphone-6.9/04-film.webp"><img src="docs/screenshots/app-store/iphone-6.9/04-film.webp" width="200" alt="iPhone: the memory “1 year ago” playing as a film over the Matterhorn"></a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/app-store/iphone-6.9/05-map.webp"><img src="docs/screenshots/app-store/iphone-6.9/05-map.webp" width="200" alt="iPhone: Places, a map of Europe with photos grouped into clusters"></a>
+  <a href="docs/screenshots/app-store/iphone-6.9/06-search.webp"><img src="docs/screenshots/app-store/iphone-6.9/06-search.webp" width="200" alt="iPhone: a search for Kyoto and 2026 with 12 photos of red gates, temples and bamboo"></a>
+  <a href="docs/screenshots/app-store/iphone-6.9/07-editor.webp"><img src="docs/screenshots/app-store/iphone-6.9/07-editor.webp" width="200" alt="iPhone: the editor with a waterfall and the presets Vivid, Warm, Cool, Matte and Black &amp; White"></a>
+  <a href="docs/screenshots/app-store/iphone-6.9/08-albums.webp"><img src="docs/screenshots/app-store/iphone-6.9/08-albums.webp" width="200" alt="iPhone: the albums Canadian Rockies, Christmas 2026, Dolomites, Iceland 2026 and more"></a>
+</p>
+
+**iPhone Duo, unfolded**
+
+<p align="center">
+  <a href="docs/screenshots/app-store/iphone-duo-inner/01-library.webp"><img src="docs/screenshots/app-store/iphone-duo-inner/01-library.webp" width="410" alt="iPhone Duo, unfolded: the Library with the days of November and December 2026"></a>
+  <a href="docs/screenshots/app-store/iphone-duo-inner/02-months.webp"><img src="docs/screenshots/app-store/iphone-duo-inner/02-months.webp" width="410" alt="iPhone Duo, unfolded: the Library as months, each a card with its key photo"></a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/app-store/iphone-duo-inner/03-viewer.webp"><img src="docs/screenshots/app-store/iphone-duo-inner/03-viewer.webp" width="410" alt="iPhone Duo, unfolded: a mountain lake in Banff at dawn, full screen"></a>
+  <a href="docs/screenshots/app-store/iphone-duo-inner/04-film.webp"><img src="docs/screenshots/app-store/iphone-duo-inner/04-film.webp" width="410" alt="iPhone Duo, unfolded: Memories with “On this day” and the years in review"></a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/app-store/iphone-duo-inner/05-map.webp"><img src="docs/screenshots/app-store/iphone-duo-inner/05-map.webp" width="410" alt="iPhone Duo, unfolded: Places, a map of Europe with photos grouped into clusters"></a>
+  <a href="docs/screenshots/app-store/iphone-duo-inner/06-search.webp"><img src="docs/screenshots/app-store/iphone-duo-inner/06-search.webp" width="410" alt="iPhone Duo, unfolded: a search for Kyoto and 2026 with 12 photos of red gates, temples and bamboo"></a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/app-store/iphone-duo-inner/07-editor.webp"><img src="docs/screenshots/app-store/iphone-duo-inner/07-editor.webp" width="410" alt="iPhone Duo, unfolded: the editor with a waterfall and the presets Vivid, Warm, Cool, Matte and Black &amp; White"></a>
+  <a href="docs/screenshots/app-store/iphone-duo-inner/08-albums.webp"><img src="docs/screenshots/app-store/iphone-duo-inner/08-albums.webp" width="410" alt="iPhone Duo, unfolded: the albums Canadian Rockies, Christmas 2026, Dolomites, Iceland 2026 and more"></a>
+</p>
+
+**iPhone Duo, folded**
+
+<p align="center">
+  <a href="docs/screenshots/app-store/iphone-duo-outer/01-library.webp"><img src="docs/screenshots/app-store/iphone-duo-outer/01-library.webp" width="200" alt="iPhone Duo, folded: the Library with December 2026: cake, coffee, a snow globe, cats and a fox"></a>
+  <a href="docs/screenshots/app-store/iphone-duo-outer/02-months.webp"><img src="docs/screenshots/app-store/iphone-duo-outer/02-months.webp" width="200" alt="iPhone Duo, folded: the Library as months, from June to December 2026, each a card with its key photo"></a>
+  <a href="docs/screenshots/app-store/iphone-duo-outer/03-viewer.webp"><img src="docs/screenshots/app-store/iphone-duo-outer/03-viewer.webp" width="200" alt="iPhone Duo, folded: a waterfall below a mountain in Iceland, full screen, with its date and place"></a>
+  <a href="docs/screenshots/app-store/iphone-duo-outer/04-film.webp"><img src="docs/screenshots/app-store/iphone-duo-outer/04-film.webp" width="200" alt="iPhone Duo, folded: the memory “1 year ago” playing as a film over the Matterhorn"></a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/app-store/iphone-duo-outer/05-map.webp"><img src="docs/screenshots/app-store/iphone-duo-outer/05-map.webp" width="200" alt="iPhone Duo, folded: Places, a map of Europe with photos grouped into clusters"></a>
+  <a href="docs/screenshots/app-store/iphone-duo-outer/06-search.webp"><img src="docs/screenshots/app-store/iphone-duo-outer/06-search.webp" width="200" alt="iPhone Duo, folded: a search for Kyoto and 2026 with 12 photos of red gates, temples and bamboo"></a>
+  <a href="docs/screenshots/app-store/iphone-duo-outer/07-editor.webp"><img src="docs/screenshots/app-store/iphone-duo-outer/07-editor.webp" width="200" alt="iPhone Duo, folded: the editor with a waterfall and the presets Vivid, Warm, Cool, Matte and Black &amp; White"></a>
+  <a href="docs/screenshots/app-store/iphone-duo-outer/08-albums.webp"><img src="docs/screenshots/app-store/iphone-duo-outer/08-albums.webp" width="200" alt="iPhone Duo, folded: the albums Canadian Rockies, Christmas 2026, Dolomites, Iceland 2026 and more"></a>
+</p>
+
+**iPad**
+
+<p align="center">
+  <a href="docs/screenshots/app-store/ipad-13/02-months.webp"><img src="docs/screenshots/app-store/ipad-13/02-months.webp" width="410" alt="iPad: the sidebar and the Library as months, each a card with its key photo"></a>
+  <a href="docs/screenshots/app-store/ipad-13/05-search.webp"><img src="docs/screenshots/app-store/ipad-13/05-search.webp" width="410" alt="iPad: a search for Kyoto and 2026 with 12 photos of red gates, temples and bamboo"></a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/app-store/ipad-13/07-albums.webp"><img src="docs/screenshots/app-store/ipad-13/07-albums.webp" width="410" alt="iPad: the sidebar and the albums"></a>
+</p>
+
+</details>
 
 **Mac** — a real Mac app: a full menu bar and keyboard control, smooth trackpad zoom, and tools for photographers —
 ratings and flags with one key, compare two or four photos side by side, and Insights into your cameras, lenses and
 settings.
 
 <p align="center">
-  <img src="docs/screenshots/mac-library.webp" width="860" alt="The Mac app: a sidebar with Library, Favorites, Memories, Places and the albums; the Library with Years, Months, Days and All Photos in the toolbar, the memories as cards and November's photos">
+  <a href="docs/screenshots/app-store/mac/01-library.webp"><img src="docs/screenshots/app-store/mac/01-library.webp" width="860" alt="Mac: the sidebar, the memories as cards and the Library from December 2024"></a>
 </p>
+
+<p align="center">
+  <a href="docs/screenshots/app-store/mac/02-closeup.webp"><img src="docs/screenshots/app-store/mac/02-closeup.webp" width="410" alt="Mac: northern lights over a lake in Iceland, large in the window"></a>
+  <a href="docs/screenshots/app-store/mac/06-compare.webp"><img src="docs/screenshots/app-store/mac/06-compare.webp" width="410" alt="Mac: an arctic fox and an icy waterfall side by side in Compare"></a>
+</p>
+
+<details>
+<summary>More screenshots of the Mac app</summary>
+<br>
+
+<p align="center">
+  <a href="docs/screenshots/app-store/mac/03-film.webp"><img src="docs/screenshots/app-store/mac/03-film.webp" width="410" alt="Mac: Memories with “On this day”, the years in review and trips"></a>
+  <a href="docs/screenshots/app-store/mac/04-map.webp"><img src="docs/screenshots/app-store/mac/04-map.webp" width="410" alt="Mac: Places, a world map with photos grouped into clusters"></a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/app-store/mac/05-albums.webp"><img src="docs/screenshots/app-store/mac/05-albums.webp" width="410" alt="Mac: the sidebar and the albums"></a>
+</p>
+
+</details>
 
 **Apple Vision Pro** — the app in a window of glass, with its controls in ornaments below it. Open a memory in the
 Memory Room and its photos hang framed all around you.
+
+<p align="center">
+  <a href="docs/screenshots/app-store/vision-pro/01-viewer.webp"><img src="docs/screenshots/app-store/vision-pro/01-viewer.webp" width="410" alt="Apple Vision Pro: northern lights in a window floating in a living room"></a>
+  <a href="docs/screenshots/app-store/vision-pro/02-library.webp"><img src="docs/screenshots/app-store/vision-pro/02-library.webp" width="410" alt="Apple Vision Pro: the Library in a window of glass"></a>
+</p>
+
+<details>
+<summary>More screenshots of Apple Vision Pro</summary>
+<br>
+
+<p align="center">
+  <a href="docs/screenshots/app-store/vision-pro/03-memories.webp"><img src="docs/screenshots/app-store/vision-pro/03-memories.webp" width="410" alt="Apple Vision Pro: Memories with “On this day”, the years in review and trips"></a>
+  <a href="docs/screenshots/app-store/vision-pro/04-map.webp"><img src="docs/screenshots/app-store/vision-pro/04-map.webp" width="410" alt="Apple Vision Pro: Places, a dark world map with photos on it"></a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/app-store/vision-pro/05-albums.webp"><img src="docs/screenshots/app-store/vision-pro/05-albums.webp" width="410" alt="Apple Vision Pro: the albums"></a>
+</p>
+
+</details>
 
 **Apple TV** — memories, favourites and albums on the big screen, slideshows that drift and dissolve, a family slideshow
 that keeps going, and your newest memories in the Top Shelf. Set it up from your iPhone: the TV finds the phone, you
 confirm there, and the TV signs in with an app password of its own. Scanning a QR code works too.
 
+<p align="center">
+  <a href="docs/screenshots/app-store/apple-tv/01-home.webp"><img src="docs/screenshots/app-store/apple-tv/01-home.webp" width="410" alt="Apple TV: rows of memories and favourites"></a>
+  <a href="docs/screenshots/app-store/apple-tv/04-slideshow.webp"><img src="docs/screenshots/app-store/apple-tv/04-slideshow.webp" width="410" alt="Apple TV: a slideshow with a snowy island at dusk"></a>
+</p>
+
+<details>
+<summary>More screenshots of Apple TV</summary>
+<br>
+
+<p align="center">
+  <a href="docs/screenshots/app-store/apple-tv/02-memory.webp"><img src="docs/screenshots/app-store/apple-tv/02-memory.webp" width="410" alt="Apple TV: the photos of the memory “2 years ago”"></a>
+  <a href="docs/screenshots/app-store/apple-tv/03-photo.webp"><img src="docs/screenshots/app-store/apple-tv/03-photo.webp" width="410" alt="Apple TV: a person in red in front of an ice cave, full screen"></a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/app-store/apple-tv/05-albums.webp"><img src="docs/screenshots/app-store/apple-tv/05-albums.webp" width="410" alt="Apple TV: the albums"></a>
+  <a href="docs/screenshots/app-store/apple-tv/06-album.webp"><img src="docs/screenshots/app-store/apple-tv/06-album.webp" width="410" alt="Apple TV: the album Christmas 2026 with a button to play its slideshow"></a>
+</p>
+
+</details>
+
 **Apple Watch** — a photo of the day and the photos from this day in earlier years on your wrist, sent by the iPhone app.
 
 <p align="center">
-  <img src="docs/screenshots/vision-tv.webp" width="860" alt="Left: Apple Vision Pro with the albums Barcelona, Berlin, Lisbon, Prague, Rome and Vienna in a window with a sidebar, floating in a living room. Right: Apple TV with rows of memories and favourites">
-</p>
-<p align="center">
-  <img src="docs/screenshots/watch.webp" width="420" alt="Two Apple Watch screens: the photo of the day, a station in Dubai from 13 years ago, and a grid of photos titled On This Day">
+  <a href="docs/screenshots/app-store/watch-ultra/01-photo-of-the-day.webp"><img src="docs/screenshots/app-store/watch-ultra/01-photo-of-the-day.webp" width="130" alt="Apple Watch Ultra: the photo of the day, the Matterhorn from 1 year ago"></a>
+  <a href="docs/screenshots/app-store/watch-ultra/02-on-this-day.webp"><img src="docs/screenshots/app-store/watch-ultra/02-on-this-day.webp" width="130" alt="Apple Watch Ultra: a grid of winter photos titled On This Day"></a>
+  <a href="docs/screenshots/app-store/watch-ultra/03-favorites.webp"><img src="docs/screenshots/app-store/watch-ultra/03-favorites.webp" width="130" alt="Apple Watch Ultra: a grid of favourites with a pagoda in Kyoto"></a>
+  <a href="docs/screenshots/app-store/watch-series-12/01-photo-of-the-day.webp"><img src="docs/screenshots/app-store/watch-series-12/01-photo-of-the-day.webp" width="130" alt="Apple Watch Series 12: the photo of the day, the Matterhorn from 1 year ago"></a>
+  <a href="docs/screenshots/app-store/watch-series-12/02-on-this-day.webp"><img src="docs/screenshots/app-store/watch-series-12/02-on-this-day.webp" width="130" alt="Apple Watch Series 12: a grid of winter photos titled On This Day"></a>
+  <a href="docs/screenshots/app-store/watch-series-12/03-favorites.webp"><img src="docs/screenshots/app-store/watch-series-12/03-favorites.webp" width="130" alt="Apple Watch Series 12: a grid of favourites with a pagoda in Kyoto"></a>
 </p>
 
 The devices work together: with Handoff, the photo, album or place you are looking at on one device can be continued on
@@ -268,6 +411,7 @@ languages ([docs/LOCALIZATION.md](docs/LOCALIZATION.md)).
   app).
 
 The screenshots and videos show the real app, signed in to a test server with sample photos from Wikimedia Commons.
+The photos in the newest screenshots are all CC0; [docs/screenshots/app-store/PHOTO-CREDITS.md](docs/screenshots/app-store/PHOTO-CREDITS.md) names who took them.
 
 ---
 
