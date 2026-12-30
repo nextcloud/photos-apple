@@ -996,7 +996,7 @@ session after its last save. Leftover copies are removed at the next launch and 
 ### 15.3 New platforms: Apple TV and Apple Watch [tvwatch]
 
 Two new apps beside the universal app: one for Apple TV (tvOS 27) and one for Apple Watch (watchOS 27). Bundle ids:
-`com.nextcloud.ncphotos.tv` (+ `.tv.topshelf`), `com.nextcloud.ncphotos.watchkitapp` (+ `.watchkitapp.widgets`); the README
+`com.nextcloud.ncphotos` for the TV (the id of the universal app, + `.topshelf`), `com.nextcloud.ncphotos.watchkitapp` (+ `.watchkitapp.widgets`); the README
 lists what Nextcloud's developer account needs.
 
 **Code layout (decided).** The package builds for tvOS and watchOS too. The TV app links `PhotosCore` (accounts, keychain,

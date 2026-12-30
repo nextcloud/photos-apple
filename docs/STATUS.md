@@ -733,8 +733,8 @@ Vision) 🟡, Ask your photos (server Assistant or on-device Foundation Models) 
   checked on devices.
 - ⬜ device D9: Complication (accessory families): built and embedded, not seen on a face (the simulator's face editor needs input).
 - ⬜ Login hand-off from the iPhone app, TV account switcher and search (plan in SPEC §15.3).
-- Needs Nextcloud's team: App IDs `com.nextcloud.ncphotos.tv`, `.tv.topshelf`, `.watchkitapp`, `.watchkitapp.widgets`
-  with the App Group, an App Store record decision for the TV app (separate app or universal purchase), tvOS icon and
+- Needs Nextcloud's team: App IDs `.topshelf`, `.watchkitapp`, `.watchkitapp.widgets` with the App Group (the TV app has the
+  iPhone app's id `com.nextcloud.ncphotos`: one App Store record, universal purchase, decided 2026-12-30), tvOS icon and
   Top Shelf artwork (README).
 
 ### §15.4 Ambient: wallpaper, StandBy, Live Activity, Controls, Vision Pro memory room
