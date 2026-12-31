@@ -157,7 +157,8 @@ SPEC §20.2 lists what differs between the versions.
 
 `UITests/SmokeTests.swift` starts the app, signs in with the debug login and checks: the timeline shows photos; the first
 photo opens in the viewer and closes again; the Albums screen opens; and on iPhone the Collections tab, the Settings sheet,
-the filter menu (Favorites and its chip) and Clean up with a section's review screen. They only look and navigate.
+the filter menu (Favorites and its chip), the one bottom bar and Clean up with a section's review screen. They only look
+and navigate, apart from a test that uploads its own photos into a folder of its own and removes the folder again.
 
 CI runs them on every pull request (`ui-smoke` in `.github/workflows/ci.yml`): `scripts/test-server.sh` installs the latest
 Nextcloud release with the sample photos of a new account, an iPhone simulator boots, and the job keeps the screenshots

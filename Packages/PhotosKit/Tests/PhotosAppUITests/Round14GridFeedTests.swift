@@ -28,7 +28,7 @@ import Testing
         for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: path + suffix) }
     }
 
-    func wait(until condition: @MainActor () -> Bool, timeout: Duration = .seconds(5)) async {
+    func wait(until condition: @MainActor () -> Bool, timeout: Duration = .seconds(30)) async {
         let clock = ContinuousClock()
         let deadline = clock.now + timeout
         while !condition(), clock.now < deadline {

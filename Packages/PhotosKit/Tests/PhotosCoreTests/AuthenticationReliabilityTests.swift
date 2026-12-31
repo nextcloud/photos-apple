@@ -254,11 +254,13 @@ import Testing
         session.syncStatusChanged(from: .offline(lastSync: nil), to: .syncing)
         #expect(!session.isSyncRetryScheduled)
         try? await Task.sleep(for: .milliseconds(350))
-        // Only file sync requests count: startup jobs (folder rules, address books) can still answer on the stub.
+        // Only file sync requests count: startup jobs (folder rules, smart albums, address books) read the hidden
+        // `.nextcloud-photos` folder or other services and can still answer on the stub.
         func syncRequested() -> Bool {
             server.requests.contains { request in
                 request.line.hasPrefix("SEARCH ")
-                    || (request.method == "PROPFIND" && request.path.hasPrefix("/remote.php/dav/files/"))
+                    || (request.method == "PROPFIND" && request.path.hasPrefix("/remote.php/dav/files/")
+                        && !request.path.contains("/.nextcloud-photos"))
             }
         }
         let ranAfterCancel = syncRequested()
