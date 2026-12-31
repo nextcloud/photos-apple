@@ -7,39 +7,33 @@ extension XCUIApplication {
     /// The account button in the Library's top bar (SPEC §19.2).
     var accountMenu: XCUIElement { buttons["account-menu"].firstMatch }
 
-    /// A tab of the bottom navigation: the native tab bar's button where the bar is shown (other tabs, iPad, while
-    /// an activity runs), else the button of the Library's floating bar (Collections and Search beside the zoom levels,
-    /// SPEC §17.5; there is no Library in it).
+    /// A tab of the bottom navigation: the native tab bar's button.
     @MainActor func tabButton(_ name: String) -> XCUIElement {
-        let native = tabBars.buttons.matching(.label(name)).firstMatch
-        if native.exists { return native }
-        return buttons.matching(identifier: "app-tab-\(name.lowercased())").firstMatch
+        tabBars.buttons.matching(.label(name)).firstMatch
     }
 
-    /// The bottom bar on screen: the native tab bar, else the Library's one bar (`UnifiedLibraryBar`).
-    @MainActor var bottomBar: XCUIElement {
-        let native = tabBars.firstMatch
-        if native.exists { return native }
-        return otherElements["unified-library-bar"].firstMatch
-    }
+    /// The bottom bar on screen: the native tab bar.
+    @MainActor var bottomBar: XCUIElement { tabBars.firstMatch }
 
-    /// The two bottom bars of the iPhone's Library, each when it can be seen and tapped. Never both (SPEC §17.5).
+    /// The two states of the Library's bottom bar (SPEC §17.5, issue #46): the expanded tabs (Library, Collections and
+    /// Search, each when it can be seen and tapped) at the newest photos, and the zoom levels (Years · Months · All) in
+    /// the tab bar's accessory while it is minimized away from them.
     @MainActor var bottomBarsShown: (tabs: Bool, levels: Bool) {
-        let tab = tabBars.buttons["Library"].firstMatch
-        let level = otherElements["unified-library-bar"].buttons["Years"].firstMatch
-        return (tab.exists && tab.isHittable, level.exists && level.isHittable)
+        let tabs = ["Library", "Collections", "Search"].allSatisfy { name in
+            let button = tabButton(name)
+            return button.exists && button.isHittable
+        }
+        let level = buttons.matching(.label("Years")).firstMatch
+        return (tabs, level.exists && level.isHittable)
     }
 
-    /// Looks at the bottom bars for a while and fails when both are there at once. Says which have been seen.
+    /// Looks at the bottom bar for a while and says which states it has taken: the expanded tabs and the zoom levels.
     @MainActor @discardableResult
-    func watchBottomBars(
-        _ seconds: TimeInterval, _ when: String, file: StaticString = #filePath, line: UInt = #line
-    ) -> (tabs: Bool, levels: Bool) {
+    func watchBottomBars(_ seconds: TimeInterval) -> (tabs: Bool, levels: Bool) {
         var seen = (tabs: false, levels: false)
         let end = Date().addingTimeInterval(seconds)
         repeat {
             let now = bottomBarsShown
-            XCTAssertFalse(now.tabs && now.levels, "Two bottom bars at once: \(when)", file: file, line: line)
             seen = (seen.tabs || now.tabs, seen.levels || now.levels)
             RunLoop.current.run(until: Date().addingTimeInterval(0.05))
         } while Date() < end

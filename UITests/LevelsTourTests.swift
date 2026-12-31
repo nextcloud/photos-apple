@@ -46,7 +46,9 @@ final class LevelsTourTests: XCTestCase {
         }
     }
 
-    func level(_ title: String) -> XCUIElement { app.buttons[title].firstMatch }
+    /// A zoom level in the picker, by its label alone: the subscript's identifier-or-label lookup can still match an
+    /// element of the level before a pinch while the picker changes.
+    func level(_ title: String) -> XCUIElement { app.buttons.matching(.label(title)).firstMatch }
 
     var summary: XCUIElement { app.scrollViews["librarySummary"] }
 
@@ -55,7 +57,7 @@ final class LevelsTourTests: XCTestCase {
         sleep(2)
         shot("levels-01-all-photos")
 
-        // Leave the newest photos so the zoom levels appear in the floating bar.
+        // Leave the newest photos so the zoom levels appear in the Library's bar.
         app.collectionViews.firstMatch.swipeDown(velocity: .slow)
         sleep(2)
         level("Years").tap()
@@ -76,9 +78,9 @@ final class LevelsTourTests: XCTestCase {
         monthCard.tap()
         sleep(2)
         shot("levels-04-days")
-        // The bar has a Days segment while the days are shown: it always names the level on screen.
-        XCTAssertTrue(level("Days").isSelected)
-        XCTAssertFalse(level("All").isSelected)
+        // The bar has only Years · Months · All, as in Apple Photos; while the days are shown, All is lit.
+        XCTAssertFalse(level("Days").exists, "Days shows in the bar")
+        XCTAssertTrue(level("All").isSelected)
 
         // The grid under the days is out of reach, but not the toolbar above it.
         XCTAssertTrue(app.buttons["Select"].firstMatch.isHittable, "The toolbar went with the hidden grid")
@@ -90,8 +92,7 @@ final class LevelsTourTests: XCTestCase {
         dayPhoto.tap()
         sleep(2)
         shot("levels-05-all-photos-at-the-photo")
-        // The iPad's picker has room for all four.
-        if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertFalse(level("Days").exists, "Days stayed in the bar") }
+        XCTAssertFalse(level("Days").exists, "Days stayed in the bar")
         XCTAssertTrue(level("All").isSelected)
 
         // Back up with the picker: the grid's photos travel into the months, the months' into the years.
@@ -116,7 +117,7 @@ final class LevelsTourTests: XCTestCase {
         sleep(2)
         shot("\(prefix)-01-date-headers")
 
-        // Leave the newest photos so the zoom levels appear in the floating bar.
+        // Leave the newest photos so the zoom levels appear in the Library's bar.
         app.collectionViews.firstMatch.swipeDown(velocity: .slow)
         sleep(2)
         level("Years").tap()

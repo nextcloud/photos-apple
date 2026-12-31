@@ -206,19 +206,22 @@ enum ChromeActivityWording {
     // MARK: - The tab bar's accessory (iPhone)
 
     extension View {
-        /// The slim bar above the tab bar while uploads, the backup or an import run, like Music's mini player (SPEC §17.3).
-        /// A tap calls `open` with what it shows. Hidden when nothing runs; only where the tab bar is at the bottom.
-        /// `onShownChange` tells the window when the accessory is on screen: the Library's merged bottom bar steps
-        /// aside for it meanwhile (SPEC §17.5).
+        /// The tab bar's bottom accessory (SPEC §17.3, §17.5), only where the tab bar is at the bottom: the slim bar
+        /// above the tab bar while uploads, the backup or an import run, like Music's mini player, a tap calls `open`
+        /// with what it shows; else the Library's zoom picker (`zoom`) while it is there, as in Apple Photos. Hidden
+        /// when there is neither. `onShownChange` tells the window while an activity is on screen: the zoom picker steps
+        /// aside for it meanwhile.
         func activityAccessory(
-            isAvailable: Bool, onShownChange: ((Bool) -> Void)? = nil, open: @escaping @MainActor (ChromeActivity.Kind) -> Void
+            isAvailable: Bool, zoom: ZoomAccessoryContent? = nil, onShownChange: ((Bool) -> Void)? = nil,
+            open: @escaping @MainActor (ChromeActivity.Kind) -> Void
         ) -> some View {
-            modifier(ActivityAccessoryHost(isAvailable: isAvailable, onShownChange: onShownChange, open: open))
+            modifier(ActivityAccessoryHost(isAvailable: isAvailable, zoom: zoom, onShownChange: onShownChange, open: open))
         }
     }
 
     private struct ActivityAccessoryHost: ViewModifier {
         let isAvailable: Bool
+        let zoom: ZoomAccessoryContent?
         let onShownChange: ((Bool) -> Void)?
         let open: @MainActor (ChromeActivity.Kind) -> Void
         @Environment(SessionModel.self) private var session
@@ -254,17 +257,22 @@ enum ChromeActivityWording {
         func body(content: Content) -> some View {
             let current: [ChromeActivity] = activities
             let shown: ChromeActivity? = ChromeActivities.shown(current, ended: ended)
-            let isShown = isAvailable && shown != nil
+            let activityShown = isAvailable && shown != nil
+            let zoomShown = isAvailable && !activityShown && zoom != nil
+            let isShown = activityShown || zoomShown
             content
                 .tabViewBottomAccessory(isEnabled: isShown) {
-                    if let activity = shown ?? lastShown {
+                    if let activity = activityShown ? shown : (zoomShown ? nil : lastShown) {
                         ActivityAccessoryView(
                             activity: activity, others: ChromeActivities.othersRunning(current, shown: activity)
                         ) { open(activity.kind) }
+                    } else if zoomShown, let zoom {
+                        LibraryZoomAccessoryView(
+                            model: zoom.model, gridStep: zoom.gridStep, onReturnToNewest: zoom.onReturnToNewest)
                     }
                 }
                 .environment(\.activityAccessoryKinds, isAvailable ? Set(shown.map { [$0.kind] } ?? []) : [])
-                .onChange(of: isShown, initial: true) { _, shown in onShownChange?(shown) }
+                .onChange(of: activityShown, initial: true) { _, shown in onShownChange?(shown) }
                 .onChange(of: current, initial: true) { old, new in update(old: old, new: new) }
                 .onChange(of: session.transfers.activeCount, initial: true) { old, _ in
                     // At launch and when a new batch begins: what had finished before is not counted.

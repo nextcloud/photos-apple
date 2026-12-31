@@ -131,8 +131,13 @@ final class GridTileLocator {
     var isAtBottom: () -> Bool = { false }
     /// The grid reached or left its bottom (the newest photos), for the bottom bar's two forms.
     var atBottomChanged: (Bool) -> Void = { _ in }
-    /// The grid is at its newest photos as the bottom bar counts it (`GridBottomPin.isNear`).
+    /// The grid is at its newest photos as the notices under them count it (`GridBottomPin.isNear`).
     var isNearBottom: () -> Bool = { true }
+    /// The grid is pinned at its bottom, the newest photos (`GridBottomPin.isPinned`): the Library's bottom accessory
+    /// hides its zoom picker there so that the native tab bar stands alone.
+    var isAtNewest: () -> Bool = { true }
+    /// The grid became pinned at its bottom or left it, for the Library's bottom accessory (SPEC §17.5).
+    var atNewestChanged: (Bool) -> Void = { _ in }
     /// Scrolls to the newest photos, animated or at once.
     var scrollToNewest: (Bool) -> Void = { _ in }
     /// Something covers the whole grid (the Library's years, months or days, SPEC §17.5): its tiles are out of reach of

@@ -145,10 +145,13 @@ struct MainView: View {
         @State private var linkedPhoto: ViewerStart?
         /// The uploads list, opened from the tab bar's accessory (SPEC §17.3).
         @State private var showingTransfers = false
-        /// An upload, the backup or an import shows in the tab bar's accessory: the native tab bar is shown then.
+        /// An upload, the backup or an import shows in the tab bar's accessory: the zoom picker steps aside for it.
         @State private var activityShown = false
-        /// The Library's two bottom bars take turns (SPEC §17.5).
-        @State private var barHandover = LibraryBarHandover()
+        /// Minimizing is off for a moment when the Library goes back to its newest photos by a tap: the bar expands again
+        /// there (iOS expands a minimized tab bar only on scrolling, SPEC §17.5, issue #46). `expandTask` turns it back
+        /// on.
+        @State private var minimizeTabBar = true
+        @State private var expandTask: Task<Void, Never>?
     #endif
     #if os(macOS)
         @AppStorage("sidebarUtilitiesExpanded") private var utilitiesExpanded = false
@@ -228,21 +231,14 @@ struct MainView: View {
     var hostsZoomInTabBar: Bool { usesCollectionsTab && allowsZoomInTabBar }
 
     #if os(iOS)
-        /// The one bottom bar this window should show: the native tab bar, or the floating bar with the zoom levels.
-        var wantedBar: LibraryBottomBar {
-            LibraryBottomBar.wanted(
-                isTimeline: allowsZoomInTabBar, isSelecting: zoomChrome.isSelecting, hasLevels: zoomChrome.showsPicker,
-                level: zoomChrome.model?.level,
-                isNearNewest: zoomChrome.model?.gridIsAtBottom ?? true, showsActivity: activityShown)
-        }
-
-        /// Not where the floating bar takes over when the grid is scrolled: the tab bar would have a third form there, small
-        /// at the newest photos.
-        var minimizesTabBar: Bool { !allowsZoomInTabBar || activityShown }
-
-        /// Of the native tab bar of the tab whose timeline has the floating bar.
-        var tabBarVisibility: Visibility {
-            allowsZoomInTabBar && barHandover.hidesTabs(wanted: wantedBar) ? .hidden : .automatic
+        /// The Library's zoom picker shows in the tab bar's accessory (SPEC §17.5, issue #46): a timeline of the Library
+        /// away from the newest photos or on Years, Months and Days; an activity in the accessory has its slot while it
+        /// runs.
+        var showsZoomAccessory: Bool {
+            LibraryZoomAccessory.shows(
+                isTimeline: allowsZoomInTabBar, isSelecting: zoomChrome.isSelecting, hasTiles: zoomChrome.showsPicker,
+                level: zoomChrome.model?.level, isAtNewest: zoomChrome.model?.gridIsAtNewest ?? true,
+                showsActivity: activityShown)
         }
     #endif
 
@@ -268,7 +264,7 @@ struct MainView: View {
             .environment(\.destinationRequest, request)
             .environment(\.handoffRegistry, handoff)
             .environment(\.libraryZoomChrome, zoomChrome)
-            .onChange(of: hostsZoomInTabBar, initial: true) { _, hosts in zoomChrome.hostsInTabBar = hosts }
+            .onChange(of: hostsZoomInTabBar, initial: true) { _, hosts in zoomChrome.pickerInTabBar = hosts }
             // What a tip's button opens in this window (SPEC §22.2).
             .environment(\.tipActions, TipActions(importLibrary: { importingLibrary = true }))
             // Not while locked: the activity names an album or a photo.
@@ -345,8 +341,32 @@ struct MainView: View {
     func showNewest() {
         let timelines: Set<AppDestination> = [.library, .photos, .videos, .favorites]
         if !timelines.contains(selection) || !(paths[selection]?.isEmpty ?? true) { go(.library) }
-        zoomChrome.showNewest()
+        showNewestInTimeline()
     }
+
+    /// The timeline on screen goes back to its newest photos; the native tab bar expands again there (iOS expands a
+    /// minimized tab bar only when its content scrolls back or one of its tabs is tapped, SPEC §17.5, issue #46).
+    func showNewestInTimeline() {
+        zoomChrome.showNewest()
+        #if os(iOS)
+            expandTabBar()
+        #endif
+    }
+
+    #if os(iOS)
+        /// Brings the minimized native tab bar back by turning minimizing off for a moment; a second call starts the
+        /// moment again.
+        func expandTabBar() {
+            expandTask?.cancel()
+            minimizeTabBar = false
+            expandTask = Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(450))
+                guard !Task.isCancelled else { return }
+                minimizeTabBar = true
+                expandTask = nil
+            }
+        }
+    #endif
 
     /// The search with these chips (from the command palette).
     func showSearch(_ filters: [SearchFilter]) {
@@ -698,13 +718,7 @@ struct MainView: View {
         var navigation: some View {
             TabView(selection: tabSelection) {
                 Tab(value: AppDestination.library) {
-                    #if os(iOS)
-                        // Steps back for the floating bar of zoom levels (`LibraryBottomBar`, SPEC §17.5). While selecting
-                        // the selection bar takes its place.
-                        stack(.library).toolbar(tabBarVisibility, for: .tabBar)
-                    #else
-                        stack(.library)
-                    #endif
+                    stack(.library)
                 } label: {
                     Label(String(localized: AppDestination.library.title), systemImage: AppDestination.library.systemImage)
                 }
@@ -712,12 +726,7 @@ struct MainView: View {
 
                 if usesCollectionsTab {
                     Tab(value: AppDestination.collections) {
-                        #if os(iOS)
-                            // Favorites is a timeline too.
-                            collectionsStack.toolbar(tabBarVisibility, for: .tabBar)
-                        #else
-                            collectionsStack
-                        #endif
+                        collectionsStack
                     } label: {
                         Label(String(localized: AppDestination.collections.title), systemImage: AppDestination.collections.systemImage)
                     }
@@ -798,42 +807,24 @@ struct MainView: View {
             .sheet(isPresented: $showingSettings) { SettingsSheet() }
             #if os(iOS)
                 .mediaViewer($linkedPhoto)
-                // iPhone: the tab bar steps back while the content scrolls down, and the accessory above it shows what
-                // uploads, backs up or imports (SPEC §17.3). The Library replaces the native tab bar with its one bar
-                // of zoom levels and tabs (SPEC §17.5).
-                .tabBarMinimizeBehavior(minimizesTabBar ? .onScrollDown : .never)
-                .activityAccessory(isAvailable: usesCollectionsTab, onShownChange: { activityShown = $0 }) { kind in
+                // iPhone: the native tab bar minimizes while the grid scrolls away from its newest photos (the photos
+                // are oldest at the top: that is scrolling up); its accessory shows the Library's zoom levels and what
+                // uploads, backs up or imports (SPEC §17.3, §17.5, issue #46).
+                .tabBarMinimizeBehavior(minimizeTabBar ? .onScrollUp : .never)
+                .activityAccessory(
+                    isAvailable: usesCollectionsTab,
+                    zoom: showsZoomAccessory
+                        ? zoomChrome.model.map {
+                            ZoomAccessoryContent(
+                                model: $0, gridStep: zoomChrome.gridStep, onReturnToNewest: { showNewestInTimeline() })
+                        } : nil,
+                    onShownChange: { activityShown = $0 }
+                ) { kind in
                     openActivity(kind)
-                }
-                .safeAreaInset(edge: .bottom, spacing: 0) { floatingBar }
-                .task(id: wantedBar) {
-                    let wanted = wantedBar
-                    if allowsZoomInTabBar { try? await Task.sleep(for: LibraryBarHandover.delay(to: wanted)) }
-                    if !Task.isCancelled { barHandover.settle(on: wanted) }
                 }
                 .sheet(isPresented: $showingTransfers) { TransfersList() }
             #endif
         }
-
-        #if os(iOS)
-            /// The floating bar with the zoom levels, when it is its turn.
-            @ViewBuilder var floatingBar: some View {
-                let isShown: Bool = barHandover.showsLevels(wanted: wantedBar)
-                ZStack {
-                    if isShown, let model = zoomChrome.model {
-                        let inLibrary: Bool = tabSelection.wrappedValue == .library
-                        UnifiedLibraryBar(
-                            model: model, gridStep: zoomChrome.gridStep, otherTab: inLibrary ? .collections : .library,
-                            onTab: { (tab: AppDestination) in tabSelection.wrappedValue = tab }
-                        )
-                        .padding(.bottom, 2)
-                        .transition(.opacity)
-                    }
-                }
-                // Gone at once when another tab is chosen: its own tab bar is there already.
-                .animation(allowsZoomInTabBar ? .easeOut(duration: 0.12) : nil, value: isShown)
-            }
-        #endif
 
         /// A tab of the iPad's sidebar: a place with a row, or a niche one while it is shown (opened by a link), so the
         /// tab view has a tab to select (SPEC §20.4).
@@ -873,7 +864,7 @@ struct MainView: View {
                 set: { tab in
                     if tab == .library, selection == .library {
                         // The tab that is shown already: back to its start, the newest photos.
-                        if paths[.library]?.isEmpty ?? true { zoomChrome.showNewest() } else { paths[.library] = nil }
+                        if paths[.library]?.isEmpty ?? true { showNewestInTimeline() } else { paths[.library] = nil }
                         return
                     }
                     guard usesCollectionsTab, tab == .collections else {

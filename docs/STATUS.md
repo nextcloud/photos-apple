@@ -2187,6 +2187,42 @@ Pro, iPad Pro 13-inch) against 8089; shots and accessibility trees in `~/aloha-w
   scrolled floating bar, top bar. New screenshots: `screenshots-2026-12-25/native-tabbar-2026-12-26/` (ignored, not
   committed).
 
+## Native pass 2026-12-31 — Native tab bar with the zoom levels in its accessory (issue #46)
+- ✅ **The native tab bar stays; its accessory shows the zoom levels** (iPhone, SPEC §15.5, §17.5, issue #46):
+  `UnifiedLibraryBar` and the bar handover are gone — no bar of our own replaces the system's tab bar. The native tab
+  bar (Library · Collections · Search, Liquid Glass) minimizes natively while the grid scrolls away from the newest
+  photos (`tabBarMinimizeBehavior(.onScrollUp)`) and `tabViewBottomAccessory` shows `LibraryZoomAccessoryView` inline
+  between the open tab's circle and Search, as in Apple Photos. The accessory's glass is the one pill: the levels are
+  equal segments on it (`ZoomLevelSegments`), without a track of their own, the chosen one on a sliding capsule of the
+  system's Liquid Glass (`glassEffect`, `matchedGeometryEffect`) — white labels on the dark glass as in Apple Photos —
+  a SwiftUI `Picker(.segmented)` or `UISegmentedControl` inside the accessory drew a second capsule in the glass, a pill
+  in a pill, and was dropped (`LibraryZoomAccessoryView` now draws the segments, so a tap on the chosen All is heard by
+  the button itself; the window tap catcher `ZoomReselectCatcher` is gone). The bar has only Years · Months · All, as in
+  Apple Photos: no Days segment (`LibraryZoomLevel.pickerSegments`). The days come from a pinch or a tap on a month
+  card, and while they are shown All is the lit segment (`pickerSegment`); a tap on it goes to All Photos. The floating
+  capsule of iPad and Vision Pro has the same three segments. The accessory slot is shared with the
+  activity accessory: an upload, the backup or an import shows instead while it runs. `LibraryZoomAccessory.shows` decides when the picker is there: a timeline of the Library (also
+  Favorites), photos in the grid, nothing selected and either away from the pinned newest photos
+  (`GridBottomPin.isPinned`, reported through `GridTileLocator.isAtNewest`/`atNewestChanged`,
+  `LibraryZoomModel.gridIsAtNewest`) or on Years, Months and Days; while near the bottom the picker stays, so a
+  minimized tab bar never stands without it. A tap on All while All is shown already returns to the newest photos and
+  brings the native tab bar back by turning minimizing off for a moment (`MainView.minimizeTabBar`, `MainView.expandTabBar()`;
+  a second call restarts the moment); the same happens on a tap on the open Library tab or Go ▸ Newest Photos
+  (`showNewestInTimeline`). The selection still hides the native tab bar and shows the selection bar; the notices
+  under the newest photos keep `gridIsAtBottom` (`GridBottomPin.isNear`).
+- Checks: iOS Simulator build succeeds; `swift-format lint --strict` clean; `LibraryZoomAccessoryTests` and
+  `GridBottomPinTests` pass (20 tests). UI tours against `192.168.178.110` pass (`ChromeTourTests` all seven, one
+  skipped: no favorites on the test server; `AccessibilityAuditTests.testLibraryScrolled`, `LevelsTourTests.testLevelsMorph`,
+  `SmokeTests.testOneBottomBar`): native tabs at the newest photos; scrolling away minimizes the native tab bar and
+  the accessory shows only Years · Months · All on its glass (one glass pill, no track, a sliding glass capsule for the
+  chosen level; no Days segment, All lit while the days are shown); All while All is shown returns to the newest photos
+  with the tabs expanded; slow and fast scrolling back; All and the open tab of other timelines; selection bar,
+  activity accessory, upload accessory, other screens. Screenshots reviewed in light and dark mode: native tab bar at
+  the bottom, minimized tab bar with the three glass segments over photos (dark glass with white labels as in Apple
+  Photos), tabs back. The UI test `FeelTourTests.testZoomLevelsTour` failed once at a synthesized pinch into the days
+  that did not move (the picker stayed on Months); unrelated to the bar and not reproducible on reruns.
+  Unit test `LibraryZoomAccessoryTests.theBarHasOnlyYearsMonthsAndAll`.
+
 ## Frontend pass 2026-12-20 — Library picker and library scope (issues #46, #47)
 - ✅ **Compact view picker** (issue #46, #49): iPhone, iPad and Vision Pro show the Library's zoom levels as a
   compact capsule with short labels (Years · Months · Days · All) instead of the wide segmented control; the chosen

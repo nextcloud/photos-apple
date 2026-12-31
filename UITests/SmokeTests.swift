@@ -156,26 +156,29 @@ final class SmokeTests: XCTestCase {
             if confirm.waitForExistence(timeout: 3) { confirm.tap() }
         }
 
-        /// The iPhone's Library has two bottom bars that take turns, the tab bar and the floating bar with the zoom
-        /// levels: never both, and a freshly opened Library (at its newest photos) does not show the floating one, not
-        /// during the first sync either.
+        /// The iPhone's Library has the native tab bar with the zoom picker in its accessory (SPEC §17.5, issue #46):
+        /// the tabs Library, Collections and Search at its newest photos, and a freshly opened Library (at its newest
+        /// photos) does not show the zoom levels, not during the first sync either.
         func testOneBottomBar() throws {
             try XCTSkipUnless(isPhone, "The bars are the iPhone's.")
-            var seen = app.watchBottomBars(4, "at launch")
+            var seen = app.watchBottomBars(4)
             waitForTimeline()
-            seen.levels = app.watchBottomBars(4, "with the first photos").levels || seen.levels
+            seen.levels = app.watchBottomBars(4).levels || seen.levels
             XCTAssertFalse(seen.levels, "The zoom levels showed in a Library nobody has scrolled")
             XCTAssertTrue(app.bottomBarsShown.tabs, "No tab bar at the newest photos")
             shot("bars-opened")
-            // A library of a few photos has nowhere to go: the tab bar stays then.
+            // Scrolling away from the newest photos: the tab bar minimizes and the zoom levels show between its open
+            // tab and Search.
             app.collectionViews.firstMatch.swipeDown(velocity: .fast)
-            app.watchBottomBars(2, "scrolling away from the newest photos")
+            app.watchBottomBars(2)
             let scrolled = app.bottomBarsShown
-            XCTAssertNotEqual(scrolled.tabs, scrolled.levels, "Not exactly one bottom bar after scrolling")
+            XCTAssertTrue(scrolled.levels, "The zoom levels did not show after scrolling")
+            XCTAssertFalse(scrolled.tabs, "The tab bar did not minimize after scrolling")
             shot("bars-scrolled")
             for _ in 0..<3 { app.collectionViews.firstMatch.swipeUp(velocity: .fast) }
-            app.watchBottomBars(2, "back at the newest photos")
+            app.watchBottomBars(2)
             XCTAssertTrue(app.bottomBarsShown.tabs, "The tab bar did not come back")
+            XCTAssertFalse(app.bottomBarsShown.levels, "The zoom levels stayed at the bottom")
             shot("bars-back")
         }
 

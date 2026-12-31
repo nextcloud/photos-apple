@@ -65,11 +65,16 @@ import XCTest
             try launch()
             waitForTimeline()
             shot("chrome-01-library")
-            // Tiles in the middle of the screen, by name: a tap on one outside would scroll the grid to it.
+            // Tiles in the middle of the screen: a tap on one outside would scroll the grid to it. Photos of one moment
+            // share a label, so each tile is taken by its frame, not by its label.
             let middle = app.windows.firstMatch.frame.insetBy(dx: 0, dy: 200)
-            let labels = tiles.allElementsBoundByIndex.filter { middle.contains($0.frame) }.map(\.label)
-            XCTAssertGreaterThanOrEqual(labels.count, 4, "Too few photos on screen")
-            func tile(_ index: Int) -> XCUIElement { app.collectionViews.cells[labels[index]].firstMatch }
+            var seen = Set<String>()
+            let onScreen = tiles.allElementsBoundByIndex.filter { element in
+                let frame = element.frame
+                return middle.contains(frame) && seen.insert("\(Int(frame.minX)),\(Int(frame.minY))").inserted
+            }
+            XCTAssertGreaterThanOrEqual(onScreen.count, 4, "Too few photos on screen")
+            func tile(_ index: Int) -> XCUIElement { onScreen[index] }
             app.navigationBars.buttons["Select"].firstMatch.tap()
             // The tab bar turning into the bar, caught on the way.
             shot("chrome-02a-select-morphing")
@@ -100,9 +105,11 @@ import XCTest
             XCTAssertTrue(app.tabButton("Library").waitForExistence(timeout: 5), "The tab bar did not come back")
         }
 
-        /// The Library's floating bottom bar (SPEC §17.5): at the newest photos (the bottom) Library, Collections and
-        /// Search as the native tab bar; scrolling away from the bottom, the zoom levels Years · Months · All between
-        /// Collections and Search. A tap on All goes back to the newest photos. Needs more photos than two screens.
+        /// The Library's bottom bar (SPEC §17.5, issue #46), the native tab bar and its zoom accessory as in Apple
+        /// Photos: at the newest photos the tabs Library · Collections · Search in the system's Liquid Glass; scrolling
+        /// away from them, the native tab bar minimizes to the open tab and Search, and the accessory shows the zoom
+        /// levels Years · Months · All between them, on its glass with a sliding glass capsule for the chosen level.
+        /// Needs more photos than two screens.
         func testTabBarMinimizes() throws {
             try launch()
             waitForTimeline()
@@ -112,25 +119,28 @@ import XCTest
             XCTAssertTrue(app.tabButton("Search").isHittable, "No Search at the bottom")
             XCTAssertFalse(app.buttons["Years"].firstMatch.isHittable, "The zoom levels show at the bottom")
             shot("chrome-11-tabbar-back")
-            // The older photos are above, reached by dragging down: the zoom levels take the middle.
+            // The older photos are above, reached by dragging down: the tab bar minimizes and the zoom levels show.
             app.collectionViews.firstMatch.swipeDown(velocity: .slow)
-            app.watchBottomBars(1.5, "scrolling away")
-            XCTAssertTrue(app.tabButton("Collections").isHittable, "No Collections while scrolling")
-            XCTAssertFalse(app.tabButton("Library").exists, "The tab bar is under the floating bar")
+            XCTAssertTrue(app.buttons["Years"].firstMatch.waitForExistence(timeout: 5), "The zoom levels did not show")
+            pause(1)
+            XCTAssertTrue(app.tabButton("Library").isHittable, "No Library while scrolling")
+            XCTAssertFalse(app.tabButton("Collections").exists, "The tab bar did not minimize")
             XCTAssertTrue(app.buttons["Years"].firstMatch.isHittable, "The zoom levels left while scrolling")
             XCTAssertTrue(app.buttons["Months"].firstMatch.isHittable, "No Months while scrolling")
             XCTAssertTrue(app.buttons["All"].firstMatch.isHittable, "No All while scrolling")
-            XCTAssertFalse(app.buttons["Days"].firstMatch.isHittable, "Days shows in the bar")
+            XCTAssertFalse(app.buttons["Days"].firstMatch.exists, "Days shows in the bar")
             XCTAssertTrue(app.tabButton("Search").isHittable, "Search left while scrolling")
             shot("chrome-10-tabbar-minimized")
-            app.collectionViews.firstMatch.swipeUp(velocity: .slow)
-            app.watchBottomBars(1.5, "scrolling back")
-            XCTAssertTrue(app.tabButton("Library").isHittable, "The tabs did not come back at the bottom")
+            // Back at the newest photos the tab bar expands again and the zoom levels go.
+            for _ in 0..<3 { app.collectionViews.firstMatch.swipeUp(velocity: .fast) }
+            XCTAssertTrue(
+                app.tabButton("Collections").waitForExistence(timeout: 5), "The tab bar did not come back at the bottom")
             XCTAssertFalse(app.buttons["Years"].firstMatch.isHittable, "The zoom levels stayed at the bottom")
             shot("chrome-11-tabbar-back")
         }
 
-        /// All while All Photos is shown, and Library while the Library is shown, go to the newest photos.
+        /// All while All Photos is shown, and Library while the Library is shown, go to the newest photos; the native
+        /// tab bar expands again and the zoom levels go (SPEC §17.5).
         func testBackToTheNewestPhotos() throws {
             try launch()
             waitForTimeline()
@@ -140,10 +150,10 @@ import XCTest
             shot("chrome-12-scrolled-far")
             XCTAssertTrue(app.buttons["All"].firstMatch.isSelected)
             app.buttons["All"].firstMatch.tap()
-            app.watchBottomBars(2, "to the newest photos")
+            app.watchBottomBars(2)
             XCTAssertTrue(app.bottomBarsShown.tabs, "All did not go to the newest photos")
             shot("chrome-13-newest-by-all")
-            // A little away the tab bar is still there: Library goes the rest of the way.
+            // A little away the open tab is still there: Library goes the rest of the way.
             grid.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(
                 forDuration: 0.05, thenDragTo: grid.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.47)),
                 withVelocity: .slow, thenHoldForDuration: 0.3)
@@ -154,36 +164,40 @@ import XCTest
             pause(1.5)
             XCTAssertLessThan(newestEdge(), away - 10, "Library did not go to the newest photos")
             shot("chrome-14-newest-by-library")
-            // From the years as well, and Collections is one tap away from there.
+            // From the years as well. The minimized tab bar brings the open tab and Search; a tap on its tab expands
+            // the tabs, and Collections is one tap away from there.
             grid.swipeDown(velocity: .fast)
             pause(1.5)
             app.buttons["Years"].firstMatch.tap()
-            app.watchBottomBars(1.5, "to the years")
+            app.watchBottomBars(1.5)
             shot("chrome-15-years")
+            app.tabButton("Library").tap()
+            pause(1.5)
             app.tabButton("Collections").tap()
-            app.watchBottomBars(1.5, "to Collections")
-            XCTAssertTrue(app.buttons["collections-add"].firstMatch.exists, "The floating bar's Collections did not open it")
+            app.watchBottomBars(1.5)
+            XCTAssertTrue(app.buttons["collections-add"].firstMatch.exists, "Collections did not open")
             shot("chrome-16-collections")
             app.tabButton("Library").tap()
-            app.watchBottomBars(1.5, "back to the years")
+            app.watchBottomBars(1.5)
             app.buttons["All"].firstMatch.tap()
             pause(1.5)
         }
 
-        /// Favorites is a timeline inside the Collections tab: one bar there too, with the way back to the Library. Needs
-        /// favorites on the test server.
+        /// Favorites is a timeline inside the Collections tab: the zoom levels show in the tab bar's accessory there too,
+        /// while the tab bar minimizes to the Collections tab and Search. Needs favorites on the test server.
         func testFavoritesHaveOneBar() throws {
             try launch()
             waitForTimeline()
             app.openCollections()
             app.buttons["Favorites"].firstMatch.tap()
-            app.watchBottomBars(3, "in Favorites")
+            app.watchBottomBars(3)
             shot("chrome-17-favorites")
             try XCTSkipUnless(app.collectionViews.firstMatch.exists, "No favorites on this server.")
             app.collectionViews.firstMatch.swipeDown(velocity: .fast)
-            app.watchBottomBars(1.5, "scrolling Favorites")
+            app.watchBottomBars(1.5)
             let bars = app.bottomBarsShown
-            XCTAssertNotEqual(bars.tabs, bars.levels, "Not exactly one bottom bar in Favorites")
+            XCTAssertTrue(bars.levels, "No zoom levels in Favorites while scrolling")
+            XCTAssertFalse(bars.tabs, "The tab bar did not minimize in Favorites")
             shot("chrome-18-favorites-scrolled")
         }
 

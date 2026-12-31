@@ -46,7 +46,9 @@ final class FeelTourTests: XCTestCase {
         XCTAssertTrue(app.collectionViews.cells.firstMatch.waitForExistence(timeout: 60), "No photos in the timeline")
     }
 
-    func level(_ title: String) -> XCUIElement { app.buttons[title].firstMatch }
+    /// A zoom level in the picker, by its label alone: the subscript's identifier-or-label lookup can still match an
+    /// element of the level before a pinch while the picker changes.
+    func level(_ title: String) -> XCUIElement { app.buttons.matching(.label(title)).firstMatch }
 
     /// A card of the zoom level shown that is on screen (pinching the whole scroll view would start on the tab bar).
     func visibleCard() -> XCUIElement {
@@ -72,7 +74,7 @@ final class FeelTourTests: XCTestCase {
             sleep(2)
             shot("10-all-photos")
 
-            // Leave the newest photos so the zoom levels appear in the floating bar.
+            // Leave the newest photos so the zoom levels appear in the Library's bar.
             app.collectionViews.firstMatch.swipeDown(velocity: .slow)
             sleep(2)
             level("Years").tap()
@@ -86,15 +88,19 @@ final class FeelTourTests: XCTestCase {
             shot("12-months-after-tapping-a-year")
             XCTAssertTrue(level("Months").isSelected)
 
-            // Pinch in on the months: the days (the bar has a segment for them while they are shown).
+            // Pinch in on the months: the days. The bar has only Years · Months · All; All stays lit.
             visibleCard().pinch(withScale: 1.25, velocity: 1)
             sleep(2)
             shot("13-days-after-pinch")
-            XCTAssertTrue(level("Days").isSelected)
+            XCTAssertFalse(level("Days").exists, "Days shows in the bar")
+            XCTAssertTrue(level("All").isSelected)
 
             // Pinch out on a day in the middle (a pinch on the whole scroll view would start on the tab bar): the months.
-            visibleCard().pinch(withScale: 0.75, velocity: -1)
-            sleep(2)
+            // A synthesized pinch does not always land on the summary; then it is tried again.
+            for _ in 0..<3 where !level("Months").isSelected {
+                visibleCard().pinch(withScale: 0.75, velocity: -1)
+                sleep(2)
+            }
             shot("14-months-after-pinch-out")
             XCTAssertTrue(level("Months").isSelected)
 
@@ -106,7 +112,8 @@ final class FeelTourTests: XCTestCase {
             XCTAssertTrue(monthCard.waitForExistence(timeout: 10), "No month cards")
             monthCard.tap()
             sleep(2)
-            XCTAssertTrue(level("Days").isSelected)
+            XCTAssertFalse(level("Days").exists, "Days shows in the bar")
+            XCTAssertTrue(level("All").isSelected)
             // A tap on a day's photo opens All Photos at it.
             let dayPhoto = app.onScreen(app.scrollViews["librarySummary"].buttons.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")))
             if dayPhoto.waitForExistence(timeout: 5) {
@@ -131,7 +138,8 @@ final class FeelTourTests: XCTestCase {
                 return
             }
             shot("17-days-after-pinching-out-of-the-grid")
-            XCTAssertTrue(level("Days").isSelected)
+            XCTAssertFalse(level("Days").exists, "Days shows in the bar")
+            XCTAssertTrue(level("All").isSelected)
             level("All").tap()
             sleep(1)
         }

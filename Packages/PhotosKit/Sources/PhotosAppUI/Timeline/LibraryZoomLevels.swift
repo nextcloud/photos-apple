@@ -48,9 +48,12 @@ final class LibraryZoomModel {
     @ObservationIgnored var gridTopItem: @MainActor () -> FileID? = { nil }
     /// The grid is at its bottom, showing the newest photos (set by the grid's screen).
     @ObservationIgnored var gridAtBottom: @MainActor () -> Bool = { false }
-    /// The grid is at its bottom now (the newest photos): the native tab bar shows there and the zoom levels while
+    /// The grid is at its bottom now (the newest photos, as the notices under them count it): the zoom levels while
     /// scrolling (SPEC §17.5).
     var gridIsAtBottom = true
+    /// The grid is pinned at its bottom now: the tab bar's accessory hides its zoom picker there and the native tab bar
+    /// stands alone with its tabs (SPEC §17.5, issue #46).
+    var gridIsAtNewest = true
     /// Scrolls the grid to its newest photos, animated or at once (set by the grid's screen).
     @ObservationIgnored var scrollGridToNewest: @MainActor (Bool) -> Void = { _ in }
     /// Changes the grid's zoom step (set by the timeline screen).
@@ -385,9 +388,9 @@ extension EnvironmentValues {
     @Entry var libraryZoomChrome: LibraryZoomChrome? = nil
 }
 
-/// The Library's zoom picker when the iPhone's one bottom bar (`UnifiedLibraryBar`) hosts it: the timeline screen owns
-/// the zoom model and publishes it here; the bar in `MainView` reads it. Where that bar does not exist (iPad with a
-/// sidebar, Vision Pro) the picker stays a floating capsule over the grid.
+/// The Library's zoom picker when the iPhone's tab bar accessory hosts it (`LibraryZoomAccessoryView`): the timeline
+/// screen owns the zoom model and publishes it here; the accessory in `MainView` reads it. Where that accessory does not
+/// exist (iPad with a sidebar, Vision Pro) the picker stays a floating capsule over the grid.
 @MainActor
 @Observable
 final class LibraryZoomChrome {
@@ -407,7 +410,7 @@ final class LibraryZoomChrome {
     /// Photos are being selected in the timeline on screen: the selection's actions take the place of the bottom bars.
     var isSelecting = false
     /// The bottom bar hosts the picker, so the grid does not draw the floating capsule of its own.
-    var hostsInTabBar = false
+    var pickerInTabBar = false
 
     /// The newest photos of the timeline on screen, or of the next one that appears.
     func showNewest() {
@@ -464,7 +467,7 @@ struct LibraryZoomOverlay: ViewModifier {
     @State private var pickerHeight: CGFloat = 0
 
     /// There is a picker to show, and the bottom bar does not host it: the floating capsule is needed.
-    var showsFloatingPicker: Bool { !isSelecting && feed.model.hasTiles && !(chrome?.hostsInTabBar ?? false) }
+    var showsFloatingPicker: Bool { !isSelecting && feed.model.hasTiles && !(chrome?.pickerInTabBar ?? false) }
 
     func body(content: Content) -> some View {
         content
@@ -555,55 +558,43 @@ struct LibraryZoomOverlay: ViewModifier {
     }
 }
 
-/// The four zoom levels as one row of buttons: Years · Months · Days · All. The chosen one sits in a soft pill.
+extension LibraryZoomLevel {
+    /// The segments of the view picker, as in Apple Photos: Years · Months · All. The days are reached by a pinch or a
+    /// tap on a month card.
+    static let pickerSegments: [LibraryZoomLevel] = [.years, .months, .all]
+
+    /// The segment lit for the level shown: All while the days are shown (the days sit just before All Photos).
+    var pickerSegment: LibraryZoomLevel { self == .days ? .all : self }
+}
+
+/// The zoom levels as one row of buttons: Years · Months · All. The chosen one sits in a soft pill.
 struct LibraryZoomSegments: View {
     @Bindable var model: LibraryZoomModel
     var gridStep: Int
-    /// Tighter type and padding for the iPhone Library's bar (`UnifiedLibraryBar`).
-    var tight = false
-    /// The iPhone bar's form (SPEC §17.5): equal segments and a darker glass capsule on the chosen level, with the capsule
-    /// sliding between the segments, as in Apple Photos.
-    var bar = false
-    /// The bar's segments grow with it (`UnifiedLibraryBar`).
-    var barHeight: CGFloat = 42
-    /// Which levels the row offers; all four, unless the iPhone's bar leaves out the days (`barLevels`).
-    var levels: [LibraryZoomLevel] = LibraryZoomLevel.allCases
     @Namespace private var selectionSpace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    /// The segments of the iPhone's bar. The days have none, there is little room; while they are shown (a pinch leads
-    /// there) theirs is there too, so that the pill always says which level is on screen.
-    nonisolated static func barLevels(showing level: LibraryZoomLevel) -> [LibraryZoomLevel] {
-        level == .days ? LibraryZoomLevel.allCases : [.years, .months, .all]
-    }
 
     var body: some View {
-        HStack(spacing: bar ? 0 : 2) {
-            ForEach(levels, id: \.self) { (level: LibraryZoomLevel) in
-                let selected: Bool = model.level == level
+        HStack(spacing: 2) {
+            ForEach(LibraryZoomLevel.pickerSegments, id: \.self) { (level: LibraryZoomLevel) in
+                let selected: Bool = model.level.pickerSegment == level
                 Button {
                     model.select(level, currentStep: gridStep)
                 } label: {
                     Text(LibraryZoomPicker.title(level))
                         .font(.subheadline.weight(selected ? .semibold : .regular))
                         // Not a fixed white: on glass the system keeps `.primary` readable over dark and bright photos, and
-                        // it stays readable on the solid bar of Reduce Transparency and Increase Contrast.
+                        // it stays readable on the solid surface of Reduce Transparency and Increase Contrast.
                         .foregroundStyle(.primary)
                         .lineLimit(1)
-                        .minimumScaleFactor(bar ? 0.6 : 0.75)
-                        .frame(maxWidth: bar ? .infinity : nil)
-                        .padding(.horizontal, bar ? 4 : (tight ? 7 : 13))
-                        .padding(.vertical, bar ? 0 : 8)
-                        .frame(height: bar ? barHeight : nil)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 8)
                         .background {
                             if selected {
-                                if bar {
-                                    selectedCapsule.matchedGeometryEffect(id: "selected", in: selectionSpace)
-                                } else {
-                                    Capsule().fill(.primary.opacity(0.18))
-                                }
+                                Capsule()
+                                    .fill(.primary.opacity(0.18))
+                                    .matchedGeometryEffect(id: "selected", in: selectionSpace)
                             }
                         }
                         .contentShape(.capsule)
@@ -616,43 +607,12 @@ struct LibraryZoomSegments: View {
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: model.level)
     }
-
-    /// The darker, translucent glass capsule of the chosen level: a rim of light along its rounded edge and a soft
-    /// shadow, so it sits in the glass of the pill instead of on it.
-    @ViewBuilder var selectedCapsule: some View {
-        if reduceTransparency || contrast == .increased {
-            // The bar is a solid surface then: glass on it would hardly be seen.
-            Capsule().fill(.primary.opacity(0.18))
-        } else {
-            glassCapsule
-        }
-    }
-
-    var glassCapsule: some View {
-        capsuleGlass
-            .overlay {
-                Capsule().strokeBorder(
-                    LinearGradient(
-                        colors: [.white.opacity(0.55), .white.opacity(0.08), .white.opacity(0.25)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
-            }
-    }
-
-    /// Liquid Glass is not available on visionOS, which never shows the bar form: a plain fill keeps it compiling there.
-    @ViewBuilder var capsuleGlass: some View {
-        #if os(visionOS)
-            Capsule().fill(.primary.opacity(0.18))
-        #else
-            Color.clear
-                .glassEffect(.regular.interactive(), in: Capsule())
-                .glassEffectTransition(.matchedGeometry)
-        #endif
-    }
 }
 
-/// Years · Months · Days · All ("All Photos" is a view of the Library, SPEC §23). The Mac keeps the toolbar's segmented picker. On iPhone the levels are part of
-/// the one bottom bar that also holds the tabs (`UnifiedLibraryBar`); iPad with a sidebar and Vision Pro get a compact
-/// glass capsule with short labels over the grid (issue #46).
+/// Years · Months · All ("All Photos" is a view of the Library, SPEC §23; the days are reached by a pinch or a tap on a
+/// month card). The Mac keeps the toolbar's segmented picker with all four. On iPhone the levels are in the native tab
+/// bar's accessory (`LibraryZoomAccessoryView`); iPad with a sidebar and Vision Pro get a compact glass capsule with
+/// short labels over the grid (issue #46).
 struct LibraryZoomPicker: View {
     @Bindable var model: LibraryZoomModel
     var gridStep: Int
@@ -1100,9 +1060,11 @@ extension View {
             model.gridTopItem = { locator.topItem() }
             model.gridAtBottom = { locator.isAtBottom() }
             model.scrollGridToNewest = { locator.scrollToNewest($0) }
-            // The grid opens at the newest photos: the bar keeps its tabs until the grid reports a scroll away from them.
+            // The grid opens at the newest photos: the accessory keeps its picker hidden until the grid leaves them.
             model.gridIsAtBottom = locator.isNearBottom()
             locator.atBottomChanged = { [weak model] atBottom in model?.gridIsAtBottom = atBottom }
+            model.gridIsAtNewest = locator.isAtNewest()
+            locator.atNewestChanged = { [weak model] atNewest in model?.gridIsAtNewest = atNewest }
         }
     }
 }

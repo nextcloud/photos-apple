@@ -49,9 +49,15 @@
 
         func reportNearBottom() {
             let near = core.bottomPin.isNear
-            guard near != reportedNearBottom else { return }
-            reportedNearBottom = near
-            callbacks?.tileLocator?.atBottomChanged(near)
+            if near != reportedNearBottom {
+                reportedNearBottom = near
+                callbacks?.tileLocator?.atBottomChanged(near)
+            }
+            let atNewest = core.bottomPin.isPinned
+            if atNewest != reportedAtNewest {
+                reportedAtNewest = atNewest
+                callbacks?.tileLocator?.atNewestChanged(atNewest)
+            }
         }
 
         /// Moves the grid without this counting as a movement of the user's.

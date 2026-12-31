@@ -69,6 +69,7 @@
                     locator.topItem = { [weak self] in self?.topVisibleItem() }
                     locator.isAtBottom = { [weak self] in self?.isAtBottom ?? false }
                     locator.isNearBottom = { [weak self] in self?.core.bottomPin.isNear ?? true }
+                    locator.isAtNewest = { [weak self] in self?.core.bottomPin.isPinned ?? true }
                     locator.scrollToNewest = { [weak self] animated in self?.scrollToNewest(animated: animated) }
                     locator.coveredChanged = { [weak self] covered in self?.setCovered(covered) }
                     if isViewLoaded { setCovered(locator.isCovered) }
@@ -92,6 +93,8 @@
         var yearTicker = YearBoundaryTicker()
         /// What the bottom bar was last told (`GridBottomPin.isNear`).
         var reportedNearBottom = true
+        /// What the Library's bottom accessory was last told (`GridBottomPin.isPinned`).
+        var reportedAtNewest = true
         /// Above 0 while the grid itself moves its offset.
         var adjustingOffset = 0
         /// What SwiftUI handed over while the user scrolled; shown when the grid is at rest.

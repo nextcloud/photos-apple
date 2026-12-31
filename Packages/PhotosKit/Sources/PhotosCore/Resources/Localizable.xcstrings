@@ -13,7 +13,7 @@
       }
     },
     "%@ shared the album with you." : {
-      "comment" : "Notification body; the title is the album's title. %@ is the display name of the owner.",
+      "comment" : "Notification; the owner's name",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -84,26 +84,6 @@
             "value" : "%#@uploaded@, %#@remaining@."
           },
           "substitutions" : {
-            "uploaded" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg Objekt wurde gesichert"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg Objekte wurden gesichert"
-                    }
-                  }
-                }
-              }
-            },
             "remaining" : {
               "argNum" : 2,
               "formatSpecifier" : "lld",
@@ -123,6 +103,26 @@
                   }
                 }
               }
+            },
+            "uploaded" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Objekt wurde gesichert"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Objekte wurden gesichert"
+                    }
+                  }
+                }
+              }
             }
           }
         },
@@ -132,26 +132,6 @@
             "value" : "%#@uploaded@, %#@remaining@."
           },
           "substitutions" : {
-            "uploaded" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg item was backed up"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg items were backed up"
-                    }
-                  }
-                }
-              }
-            },
             "remaining" : {
               "argNum" : 2,
               "formatSpecifier" : "lld",
@@ -167,6 +147,26 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg are still waiting"
+                    }
+                  }
+                }
+              }
+            },
+            "uploaded" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg item was backed up"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg items were backed up"
                     }
                   }
                 }
@@ -259,7 +259,7 @@
       }
     },
     "%lld new photos" : {
-      "comment" : "Notification body about a shared album (its title is the title): how many photos others added.",
+      "comment" : "Notification about a shared album; a count",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -404,7 +404,7 @@
       }
     },
     "Add to Album" : {
-      "comment" : "Edit › Undo Add to Album (the undo action's name).",
+      "comment" : "Edit › Undo Add to Album.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -437,7 +437,7 @@
       }
     },
     "An album was shared with you." : {
-      "comment" : "Notification body; the title is the album's title.",
+      "comment" : "Notification",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -667,17 +667,6 @@
         }
       }
     },
-    "Backup stopped: free up space on this Mac." : {
-      "comment" : "Result of a backup run on the Mac that stopped because the disk is full (each photo is copied before it is uploaded).",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sicherung angehalten: Gib auf diesem Mac Speicherplatz frei."
-          }
-        }
-      }
-    },
     "Backup stopped: free up space on this device." : {
       "comment" : "Result of a backup run on iPhone or iPad that stopped because the device storage is full (each photo is copied before it is uploaded).",
       "localizations" : {
@@ -685,6 +674,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sicherung angehalten: Gib auf diesem Gerät Speicherplatz frei."
+          }
+        }
+      }
+    },
+    "Backup stopped: free up space on this Mac." : {
+      "comment" : "Result of a backup run on the Mac that stopped because the disk is full (each photo is copied before it is uploaded).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung angehalten: Gib auf diesem Mac Speicherplatz frei."
           }
         }
       }
@@ -811,7 +811,7 @@
       }
     },
     "Edit" : {
-      "comment" : "Edit › Undo Edit: the undo action's name for a photo edited in the editor.",
+      "comment" : "Edit › Undo Edit: a photo edited in the editor.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -843,17 +843,6 @@
         }
       }
     },
-    "Log in to Nextcloud Photos on your iPhone first." : {
-      "comment" : "TV set-up: the phone the user picked has no account in the app.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melde dich zuerst auf deinem iPhone in Nextcloud Photos an."
-          }
-        }
-      }
-    },
     "Log in to back up your photos." : {
       "comment" : "Result of the \"Back up now\" shortcut when no account is logged in.",
       "localizations" : {
@@ -861,6 +850,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Melde dich an, um deine Fotos zu sichern."
+          }
+        }
+      }
+    },
+    "Log in to Nextcloud Photos on your iPhone first." : {
+      "comment" : "TV set-up: the phone the user picked has no account in the app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich zuerst auf deinem iPhone in Nextcloud Photos an."
           }
         }
       }
@@ -1061,7 +1061,7 @@
       }
     },
     "Revert to Original" : {
-      "comment" : "Edit › Undo Revert to Original: the undo action's name for removing a photo's edits.",
+      "comment" : "Edit › Undo Revert to Original.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1072,7 +1072,7 @@
       }
     },
     "Rotate" : {
-      "comment" : "Edit › Undo Rotate: the undo action's name for Image › Rotate.",
+      "comment" : "Edit › Undo Rotate.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1438,7 +1438,7 @@
       }
     },
     "Your organization only allows logging in to %@." : {
-      "comment" : "Login refused by the device management. %@ is the server's host name.",
+      "comment" : "Login refused by the device management. The placeholder is the server's host name.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

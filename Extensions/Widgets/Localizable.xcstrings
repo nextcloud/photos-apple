@@ -138,7 +138,7 @@
       }
     },
     "Back Up Now" : {
-      "comment" : "Shortcuts/Control Center: title of the action that starts a photo backup.",
+      "comment" : "Control Center control: starts a photo backup.\nControl name in the controls gallery.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -225,17 +225,6 @@
         }
       }
     },
-    "Every 15 Minutes" : {
-      "comment" : "Photo frame widget setting \"Change Photo\".",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle 15 Minuten"
-          }
-        }
-      }
-    },
     "Every 3 Hours" : {
       "comment" : "Photo frame widget setting \"Change Photo\".",
       "localizations" : {
@@ -243,6 +232,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle 3 Stunden"
+          }
+        }
+      }
+    },
+    "Every 15 Minutes" : {
+      "comment" : "Photo frame widget setting \"Change Photo\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle 15 Minuten"
           }
         }
       }
@@ -369,7 +369,7 @@
       }
     },
     "Nextcloud Photos" : {
-      "comment" : "The app's name, shown in a widget that has no photo to show. Do not translate.",
+      "comment" : "Control Center control: opens the app.\nControl name in the controls gallery.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -543,6 +543,12 @@
           }
         }
       }
+    },
+    "Show ${source} ${album}, ${interval}" : {
+
+    },
+    "Show ${source}, ${interval}" : {
+
     },
     "Shuffle" : {
       "comment" : "Photo frame widget setting: the photos come in a random order.",
