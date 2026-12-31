@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: MIT
 """Render docs/media/store-scaling-2026-12-31.svg from ScaleBenchmarksTests JSON output.
 
 Examples:

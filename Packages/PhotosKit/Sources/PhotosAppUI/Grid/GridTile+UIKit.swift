@@ -248,7 +248,6 @@
         /// Shows the tile's row while its detailed metadata is read (lightweight timeline): id, shape and basic badges
         /// are there at once; `configure(item:)` adds the preview and full badges when the detail batch arrives.
         func prepare(row: TimelineRow, owner: PhotoGridController, tileSide: Double) {
-            let services = owner.services
             tilePicture.prepare(fileId: row.fileId)
             if square != owner.squareTiles || aspectRatio != row.aspectRatio {
                 square = owner.squareTiles
