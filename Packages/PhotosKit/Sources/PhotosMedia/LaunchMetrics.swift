@@ -42,6 +42,10 @@ public final class LaunchMetrics: Sendable {
         case mainView = "main view"
         /// The Library's grid received its first items from the store.
         case libraryData = "library data"
+        /// The Library timeline view appeared (its first visible timeline).
+        case timelineVisible = "first timeline"
+        /// The first synchronization started after the launch.
+        case backgroundSync = "background sync"
     }
 
     private struct State {

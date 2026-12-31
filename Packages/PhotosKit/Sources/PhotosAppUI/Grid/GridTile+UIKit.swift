@@ -245,6 +245,25 @@
                 source: GridTilePicture.Source(services: services))
         }
 
+        /// Shows the tile's row while its detailed metadata is read (lightweight timeline): id, shape and basic badges
+        /// are there at once; `configure(item:)` adds the preview and full badges when the detail batch arrives.
+        func prepare(row: TimelineRow, owner: PhotoGridController, tileSide: Double) {
+            let services = owner.services
+            tilePicture.prepare(fileId: row.fileId)
+            if square != owner.squareTiles || aspectRatio != row.aspectRatio {
+                square = owner.squareTiles
+                aspectRatio = row.aspectRatio
+                setNeedsLayout()
+            }
+            let placeholder = GridMedia(timelineRow: row)
+            updateBadges(placeholder, owner: owner)
+            let culling = CullingTileBadge(owner.culling.mark(row.fileId), tileSide: tileSide)
+            cullingBadge.show(culling)
+            isDimmed = culling.isDimmed
+            imageView.alpha = (isTileSelected ? GridSelectionLook.selectedAlpha : 1) * (isDimmed ? 0.4 : 1)
+            setNeedsUpdateConfiguration()
+        }
+
         /// A tile of the first sync's skeleton: grey, nothing on it, nothing to open.
         func showPlaceholder() {
             tilePicture.reset()

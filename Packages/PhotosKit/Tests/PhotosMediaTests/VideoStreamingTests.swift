@@ -115,6 +115,48 @@ final class FakeRangeServer: Sendable {
         #expect(server.requests.withLock { $0.count } == 1)
     }
 
+    /// The HTTP-client path streams responses to disk: a server ignoring `Range` writes one temporary file, later reads
+    /// are sliced from that file, and no request body is retained in memory.
+    @Test func downloadPathKeepsAnIgnoredRangeOnDisk() async throws {
+        let server = FakeRangeServer(size: 4000, honoursRanges: false)
+        let directory = FileManager.default.temporaryDirectory.appending(path: "video-stream-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let downloads = Mutex(0)
+        let source = MediaByteSource(
+            url: URL(string: "https://cloud.example/v")!, chunkSize: 1000,
+            download: { [body = server.body] _, _ in
+                downloads.withLock { $0 += 1 }
+                let file = directory.appending(path: UUID().uuidString)
+                try body.write(to: file)
+                return (file, HTTPResponse(status: 200, headers: ["content-type": "video/mp4"], data: Data()))
+            },
+            fetch: { _, _ in
+                Issue.record("the disk-backed path must not use the in-memory fetch")
+                return HTTPResponse(status: 500)
+            })
+        let (probe, infos) = try await collect(source, offset: 0, length: 2)
+        #expect(probe == server.body.prefix(2))
+        #expect(infos == [MediaByteSource.Info(contentLength: 4000, mimeType: "video/mp4", supportsByteRanges: false)])
+        let (slice, _) = try await collect(source, offset: 1000, length: 500)
+        #expect(slice == server.body.subdata(in: 1000..<1500))
+        #expect(downloads.withLock { $0 } == 1, "the whole file is downloaded once")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).count == 1)
+
+        // Reading to the end (length nil) must not pull the whole remaining file into one Data chunk.
+        var streamed = Data()
+        var pieceSizes: [Int] = []
+        try await source.read(offset: 1000, length: nil) { _ in
+        } onData: { piece in
+            pieceSizes.append(piece.count)
+            streamed.append(piece)
+        }
+        #expect(streamed == server.body.subdata(in: 1000..<4000))
+        #expect(!pieceSizes.isEmpty && pieceSizes.allSatisfy { $0 <= 1000 }, "disk reads stay bounded by the chunk size")
+        #expect(pieceSizes.count == 3)
+        #expect(downloads.withLock { $0 } == 1)
+    }
+
     @Test func httpErrorsAreThrown() async {
         await #expect(throws: NetworkError.notFound) {
             _ = try await collect(FakeRangeServer(size: 10, status: 404).source(chunkSize: 1000), offset: 0, length: 2)

@@ -81,13 +81,16 @@
             // One photo: a large preview above the menu. Several (a selection): UIKit shows the tiles themselves.
             var identifier: NSNumber?
             var preview: UIContextMenuContentPreviewProvider?
-            if ids.count == 1, let item = model[ids[0]] {
+            if ids.count == 1, let item = detail(for: ids[0]) {
                 identifier = NSNumber(value: item.fileId)
                 // A Live Photo's badge comes alive while it is held (SPEC §17.2).
                 if item.isLivePhoto { (collectionView.cellForItem(at: indexPaths[0]) as? PhotoCell)?.setLiveActive(true) }
                 let services = services
                 let shown = (collectionView.cellForItem(at: indexPaths[0]) as? PhotoCell)?.picture
                 preview = { GridMenuPreviewController(item: item, services: services, placeholder: shown) }
+            } else if ids.count == 1 {
+                identifier = NSNumber(value: ids[0])
+                requestDetails(ids) { [weak self] in self?.refreshVisibleTiles(only: Set(ids)) }
             }
             return UIContextMenuConfiguration(identifier: identifier, previewProvider: preview) { [weak self] _ in
                 UIMenu(children: self?.menuElements(actions, ids: ids, at: indexPaths[0]) ?? [])

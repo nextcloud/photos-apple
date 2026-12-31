@@ -3,6 +3,7 @@
 
 import Foundation
 import OSLog
+import PhotosMedia
 import PhotosModel
 import PhotosNetworking
 import PhotosStore
@@ -80,6 +81,10 @@ extension SessionModel {
         if previous?.logName != status.logName {
             Self.stateLogger.info("sync: \(previous?.logName ?? "-", privacy: .public) → \(status.logName, privacy: .public)")
         }
+        // When the first synchronization starts after launch (the background sync phase of progressive startup).
+        if status.isWorking, previous?.isWorking != true {
+            LaunchMetrics.shared.reached(.backgroundSync)
+        }
         // A sync that stopped (failed, offline, cancelled) may have stopped at the certificate; one that ran through got
         // answers, which ends the refusal (`HTTPClient` clears it on every response, also on a connection that was open).
         if !status.isWorking {
@@ -92,6 +97,23 @@ extension SessionModel {
         // The server answered this account: queued changes that waited for the login or the certificate go on.
         if case .idle(.some) = status, previous?.isWorking == true, let outbox = services?.outbox {
             Task { await outbox.accessRestored() }
+        }
+        // An interrupted initial sync (partial rows or a saved cursor) is resumed with a growing backoff; a working or
+        // completed sync clears the retry.
+        if status.isWorking {
+            cancelSyncRetry()
+        } else if case .idle(let last) = status {
+            if last != nil {
+                cancelSyncRetry(reset: true)
+            } else {
+                // A cancelled or stopped initial sync publishes idle without a last sync: resume it if partial rows or a
+                // checkpoint were saved.
+                scheduleSyncRetryIfNeeded()
+            }
+        } else if case .offline = status {
+            scheduleSyncRetryIfNeeded()
+        } else if case .failed = status {
+            scheduleSyncRetryIfNeeded()
         }
     }
 

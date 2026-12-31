@@ -258,17 +258,212 @@ Changes measured or made in this pass:
 scroll FPS/120 Hz at 1M; endurance (30 min); network profiles (LAN/Wi-Fi/mobile/poor/offline); video, upload and image
 pipeline benchmarks at scale. They need D8 on a device and the UI harness against a server.
 
-Remaining bottlenecks (with evidence):
+Remaining bottlenecks at the end of Round 13 (with evidence) and what Round 14 below changed for each:
 
-- The Library timeline in the app still uses `observeGrid` (`TimelineScreen.observe`) and keeps every `GridMedia` (five
-  heap strings each) in memory, rebuilding the whole array and grid model on one change. `timelineRows`/`observeTimeline`
-  plus `gridMedia(ids)` exist, are 4.7× faster at 1M (161 ms against 760 ms) and use about 40 bytes a row, but have no
-  production caller yet. This is the main 1M scalability item; not changed here.
-- A search matching every row returns the whole library (1.36 s and a 1M `GridMedia` array at 1M items); capping or
-  paging results would fix that.
-- `LibrarySummary` still holds a copy of all items while a summary level is shown; buckets with their key photos would
-  be enough.
-- `LibraryLaunchPrefetch` reads and builds the full library once and the first `observeGrid` does it again.
+- The Library timeline used `observeGrid` and kept every `GridMedia` in memory, rebuilding the array and model on one
+  change. **Round 14:** production uses `observeTimeline`/`TimelineRow` with incremental patches and a bounded detail LRU.
+- Search matching every row returned the whole library (1.36 s and a 1M `GridMedia` array). **Round 14:** cursor-paged
+  lightweight rows, bounded first page, progressive loading; the old unpaginated `search(_:)` remains for tests/legacy
+  callers and is still slow by design (1.43 s at 1M on the new dataset).
+- `LibrarySummary` and `LibraryLaunchPrefetch` kept full detailed items. **Round 14:** the summary has a lightweight
+  file-id path with on-demand details (`SummaryDetailProvider`); launch prefetch builds `TimelineRow` + `GridModel`.
+- Selection of very large sets still materializes `Set<FileID>` in the SwiftUI grid and items for actions; the store has
+  predicate-summary and chunked-ID summaries, but the UI is not fully predicate-based (partial, see Round 14 limits).
+
+### P0 historical distribution (2026-12-31): 200 000–1 000 000 items over ~125 years
+
+Same host and Release configuration as Round 13 (Apple M4 Pro, 24 GiB, macOS 27.0, one run per size). `SyntheticLibrary` was
+changed from 20 years to a realistic recent-skewed historical distribution: 45 % of events are in the last five years and the
+rest go back to ~1901 (126 calendar years, 125.0-year span), with 7.5 % of visible items in 2026 instead of the whole dataset.
+The scale test now asserts ≥ 100 years, > 100-year span, < 25 % current-year share and unique indexing, and prints the
+`historical validation` line. This is a new measurement on the new dataset, **not** a before/after comparison with Round 13
+(which used the old 20-year dataset; single runs, so small differences are not a speedup).
+
+| Metric | Round 13 target (20-year data) | 200 000 | 500 000 | 1 000 000 | |
+|---|---|---:|---:|---:|---|
+| Initial index (store only, 1 000-row pages) | ≤ 40 / 100 / 200 s | 15.6 s | 41.5 s | 87.3 s | ✅ |
+| Upsert of a 1 000-row page, first tenth | not grow with the index | 71.0 ms | 74.9 ms | 75.4 ms | ✅ |
+| Upsert of a 1 000-row page, last tenth | not grow with the index | 80.8 ms | 84.8 ms | 90.7 ms | ✅ |
+| Database bytes per asset (with search index) | ≤ 2 KiB | 686.8 B | 696.5 B | 691.9 B | ✅ |
+| Timeline, lightweight rows (`timelineRows(.all)`) | ≤ 100 / 150 / 200 ms | 31.0 ms | 75.6 ms | 164.1 ms | ✅ |
+| Timeline, full grid rows (`gridItems(.all)`, today's feed) | ≤ 100 / 150 / 200 ms | 126.8 ms | 331.3 ms | 695.0 ms | ❌ unchanged backlog |
+| Grid details of 200 tiles (`gridMedia`) | ≤ 30 / 40 / 50 ms | 0.2 ms | 0.2 ms | 0.2 ms | ✅ |
+| Search: text 'berlin' (indexed) | ≤ 100 / 150 / 250 ms | 2.4 ms | 6.1 ms | 13.0 ms | ✅ |
+| Search: one month (date range) | ≤ 50 / 75 / 100 ms | 0.9 ms | 2.2 ms | 4.6 ms | ✅ |
+| Search: favourites | ≤ 100 / 150 / 250 ms | 14.4 ms | 35.6 ms | 72.5 ms | ✅ |
+| Search: text 'photos' (matches every row) | ≤ 250 ms | 222.1 ms | 635.8 ms | 1 434.9 ms | ❌ worst case |
+| Memories (on this day, trips, year in review) | no budget | 176.3 ms | 434.9 ms | 869.2 ms | |
+| Select all: summary of the selection | no budget | 92.3 ms | 242.2 ms | 487.8 ms | |
+| Map cells: Europe | ≤ 200 ms a region change | 17.1 ms | 58.0 ms | 110.9 ms | ✅ |
+| Historical check: years / span / items in 2026 | ≥ 100 years, < 25 % current year | 126 / 125.0 y / 7.5 % | 126 / 125.0 y / 7.5 % | 126 / 125.0 y / 7.5 % | ✅ |
+| Eligible server items vs unique indexed items | must match | 198 974 = 198 974 | 497 477 = 497 477 | 995 012 = 995 012 | ✅ |
+
+Eligible server items and unique locally indexed items are equal at all three sizes. The gap to 200 000 / 500 000 / 1 000 000
+is by construction of the synthetic dataset, not a sync loss: the visible timeline and the unique-index assertion leave out
+archived items and the hidden Live Photo video halves (`SyntheticLibrary`). Historical items were spread over 126 years in
+the store. `ScaleBenchmarksTests.storeAtScale` asserts ≥100 years, a >100-year span, <25 % current-year share, unique visible
+assets equal to the unique indexed rows, `years()` covering ≥100 years and summing to the visible count, and historical
+results in text search/favourites plus non-empty map cells. The other queries in the table (timeline, month search,
+memories, select-all, grid details) are timed without per-query historical assertions. `PhotosStoreTests/HistoricalMediaTests.swift`
+asserts historical inclusion across timeline sections, years, month/day boundaries, search, favourites, albums, memories,
+map, and original-URL/preview availability with 1900–2026 fixtures, and covers capture/reconcile interruption (offline and
+HTTP 401) resume, including an engine restart. Those use a stubbed server, not a real Nextcloud library, and do not load
+real thumbnails or render UI.
+
+**NOT MEASURED / NOT VERIFIED in this pass:** real server sync of 200k/500k/1M historical items; thumbnails and original
+media for historical assets on a real server/device; app launch, grid rendering, memory and scrolling at scale with the
+historical dataset; device background/restart persistence; real Nextcloud (including Authentik SSO) authentication timings.
+This is the baseline on the broader historical dataset; the Round 14 measurements and changes follow below.
+
+### Round 14 (speed and reliability, 2026-12-31): production lightweight timeline, paged search, incremental updates
+
+Host and configuration: Apple M4 Pro (12 cores), 24 GiB RAM, macOS 27.0, Xcode 27.2, Release build
+(`swift test -c release -Xswiftc -enable-testing`), deterministic `SyntheticLibrary` (about 125 historical years,
+recent-skewed 45 % in the last five years, JPEG/HEIC/PNG/RAW, 8 % videos, 4 % Live Photos, screenshots, Unicode file
+names, 2 % missing metadata, varied aspect ratios, 3 % favourites, 50 % geotagged, 8 albums, 4 tags, deterministic
+fixed-width search markers; only marked rows have `isArchived` cleared so search targets have exact counts, while all
+other synthetic archived rows stay archived). One process per size; 5 runs per query (3 for batches ≥ 1 000; 1 for the
+initial index and complete traversals). JSON records minimum, median, maximum, population standard deviation and
+nearest-rank p95/p99 for every metric (`/tmp/r14-v2-{200k,500k,1m}.json` in this session, reproducible with the
+workflow and command below). **The dataset differs from Round 13** (125 years and collections instead of 20 years and
+no collections), so the Round 13 columns are context, not a controlled A/B speedup; the new database is larger per asset
+(763–791 B against 687–701 B) because of the collection rows.
+
+Round 13 against Round 14 at one million indexed assets (medians):
+
+| Metric at 1 000 000 assets | Round 13 (20-year data) | Round 14 (125-year data) | Target | Status |
+|---|---:|---:|---:|---|
+| Initial local store indexing | 92.3 s | 90.55 s | ≤ 200 s | ✅ |
+| Upsert of a 1 000-row page, last tenth | 97.2 ms | 115.39 ms | not grow with index | 🟡 slower; see below |
+| Database bytes per asset | 701 B | 763.48 B | ≤ 2 KiB | ✅ |
+| Lightweight timeline (`timelineRows(.all)`) | 161.0 ms | 167.76 ms | ≤ 200 ms | ✅ |
+| Full grid rows (`gridItems(.all)`, legacy API) | 760.2 ms | 710.01 ms | not used by production | legacy comparison only |
+| Grid details of 200 tiles (`gridMedia`) | 0.2 ms | 0.21 ms | ≤ 50 ms | ✅ |
+| Search: `berlin` (indexed text) | 12.4 ms | 13.50 ms | narrow ≤ 100 ms | ✅ |
+| Search: one month (date range) | 2.5 ms | 4.81 ms | narrow ≤ 100 ms | ✅ |
+| Search: favourites | 73.5 ms | 72.42 ms | narrow ≤ 100 ms | ✅ |
+| Search: `photos` (old unpaginated API) | 1 361.3 ms | 1 368.83 ms | replaced in production | ⬜ legacy API only |
+| Search first page, 1 match | not measured | 30.97 ms | ≤ 250 ms | ✅ |
+| Search first page, 100 matches | not measured | 30.07 ms | ≤ 250 ms | ✅ |
+| Search first page, 1 000 matches | not measured | 1.06 ms | ≤ 250 ms | ✅ |
+| Search first page, 10 000 matches | not measured | 1.22 ms | ≤ 250 ms | ✅ |
+| Search first page, 100 000 matches | not measured | 1.40 ms | ≤ 250 ms | ✅ |
+| Search first page, all 1 000 000 rows | not measured | 1.52 ms | ≤ 250 ms | ✅ |
+| Search count, all rows | not measured | 375.98 ms | practical | async, not first page |
+| Memories (on this day, trips, year in review) | 812.1 ms | 845.87 ms | no budget | 🟡 O(N), slightly slower on new data |
+| Select-all summary by IDs (chunked JSON) | 529.8 ms | 608.41 ms | no materialization | partial; see limits |
+| Select-all summary by predicate (store API) | not available | 305.92 ms | no materialization | ✅ store; UI partial |
+| Map cells: Europe | 121.5 ms | 112.18 ms | ≤ 200 ms | ✅ |
+| Process max RSS at end (benchmark harness) | not measured | 1.29 GiB | not a device budget | see memory note |
+
+First page against complete traversal (median, milliseconds; complete traversal is a single run and only checks that every
+match is reachable through the cursor):
+
+| Query | Assets matched | First page 200k / 500k / 1M | Complete traversal 200k / 500k / 1M | Count 200k / 500k / 1M |
+|---|---:|---:|---:|---:|
+| `r14m000001` | 1 | 30.60 / 31.60 / 30.97 | 30.91 / 31.50 / 30.26 | 0.36 / 0.36 / 0.39 |
+| `r14m000100` | 100 | 30.11 / 31.40 / 30.07 | 29.65 / 31.25 / 30.26 | 0.41 / 0.38 / 0.40 |
+| `r14m001000` | 1 000 | 1.05 / 1.06 / 1.06 | 27.28 / 28.54 / 28.30 | 0.59 / 0.59 / 0.61 |
+| `r14m010000` | 10 000 | 1.20 / 1.25 / 1.22 | 75.45 / 78.46 / 77.54 | 4.54 / 4.41 / 4.61 |
+| `r14m100000` | 100 000 | 1.43 / 1.43 / 1.40 | 725.30 / 734.69 / 739.27 | 48.68 / 48.39 / 49.26 |
+| `photos` | all rows | 1.55 / 1.52 / 1.52 | 1 662.94 / 6 923.15 / 23 217.24 | 73.22 / 184.91 / 375.98 |
+
+Complete traversal of all rows takes 23.22 s at 1M because each 1 000-row page fetches details for 1 000 rows and
+1 000 pages run sequentially; the first page is 1.52 ms and all results stay accessible. Narrow queries with fewer than
+201 newest matches fall back to the FTS path (about 30–32 ms); broad queries stop after 201 matches in the newest prefix
+scan.
+
+All sizes (medians; full min/max/sd/p95/p99 in the JSON files):
+
+| Metric | 200 000 | 500 000 | 1 000 000 |
+|---|---:|---:|---:|
+| Initial index (store only) | 15.90 s | 42.06 s | 90.55 s |
+| Upsert 1 000-row page, first tenth | 72.02 ms | 74.75 ms | 77.90 ms |
+| Upsert 1 000-row page, last tenth | 80.70 ms | 101.56 ms | 115.39 ms |
+| Seed 8 albums and 4 tags | 3.14 s | 7.70 s | 17.09 s |
+| Database bytes per asset | 791.00 B | 774.50 B | 763.48 B |
+| Grid details of 200 tiles | 0.21 ms | 0.21 ms | 0.21 ms |
+| Lightweight timeline rows (5-run median, sd) | 31.85 ms (0.75) | 79.48 ms (4.13) | 167.76 ms (5.40) |
+| Full grid rows (legacy API, 5-run median) | 129.78 ms | 335.97 ms | 710.01 ms |
+| Favourite change x1 / x10 / x100 / x1 000 / x10 000 | 1.66 / 1.59 / 1.64 / 1.77 / 3.12 ms | 4.11 / 4.06 / 4.03 / 4.25 / 5.93 ms | 8.78 / 8.71 / 8.76 / 8.91 / 11.38 ms |
+| Insert + remove one item | 32.80 ms | 77.92 ms | 161.94 ms |
+| Search first page, all rows | 1.55 ms | 1.52 ms | 1.52 ms |
+| Search count, all rows (3-run median) | 73.22 ms | 184.91 ms | 375.98 ms |
+| Memories | 176.05 ms | 418.50 ms | 845.87 ms |
+| Select-all summary by IDs / by predicate | 119.75 / 58.67 ms | 300.73 / 149.11 ms | 608.41 / 305.92 ms |
+| Map cells: Europe | 17.55 ms | 53.62 ms | 112.18 ms |
+| Process max RSS after indexing | 111.7 MiB | 172.9 MiB | 251.9 MiB |
+| Process max RSS at end of benchmark | 350.6 MiB | 730.3 MiB | 1.29 GiB |
+
+All assertions in `ScaleBenchmarksTests` passed for all three sizes, including exact counts for the six marker queries,
+199 504 / 498 007 / 995 542 visible eligible items equal to unique indexed rows (the rest are archived or hidden Live Photo
+video halves), 126 years over a 125.0-year span,
+7.5 % in 2026, and optimised-only first-page targets. Tests run at 200k and 500k use the same built binary, so the
+whole benchmark is deterministic; variance is shown in JSON and is not hidden by best-of-three.
+
+What changed in production (not only in the store):
+
+- **Timeline:** `GridFeed.observeTimeline` drives `TimelineScreen`; `GridModel` stores lightweight `TimelineRow` rows
+  with stable ids, sections and stack metadata; `detailCache` is a bounded LRU loaded in batches with `gridMedia(ids:)`
+  or `gridMediaForSearch(ids:)`. The device-layer merged path uses the legacy feed only when device photos are shown.
+  `LibraryLaunchPrefetch` reads lightweight rows; `LibrarySummary` has a file-id path with `SummaryDetailProvider` for
+  key/highlight details; zoom, stacking, show-in-timeline, selection and prefetch read `TimelineRow` or details on demand.
+  A `.structure` reload clears cached tile details. Stack plans are refreshed when rows are added, moved or removed, so
+  a new copy joins its stack and leaders do not keep stale members; ordinary favourite/content changes stay on the
+  incremental path without recomputing stacks.
+- **Incremental changes:** `observeTimelineUpdates` emits `.replace` or `.patch` (inserted/changed/removed rows);
+  `GridModel.applyingPatch` updates only affected rows/sections and preserves unrelated tiles and sections. The
+  production change observer keeps batches up to 20 000 rows incremental (a test covers 10 000 favourites arriving as
+  one patch); tests cover favourite, date metadata changes, insert, remove and a new stack copy; the benchmark measures
+  batches of 1, 10, 100, 1 000 and 10 000 favourite changes plus insert+remove. A single change does not rebuild the
+  model or timeline.
+- **Search:** `searchPage` uses cursor pagination over lightweight rows; the first page scans the 5 000 newest rows of
+  the timeline index joined with `searchIndex.text`, returns early when it already has enough matches, and falls back
+  to the full FTS query otherwise (so results are never truncated). `searchCount` is asynchronous; collection-only
+  album items are merged in via `albumOnlyMatches`; `SearchScreen`/the store load more on scroll and cancel obsolete
+  work; `loadMore` applies each page to the existing model with a patch instead of rebuilding all accumulated rows and
+  sections; a bounded detail cache holds `GridMedia` for visible results.
+- **Memories:** the trip query streams the timeline index in order and clusters on the fly; unqualified runs are
+  dropped without materializing them. It avoids a whole-library sort and temporary window table (a SQL window version
+  was 1.29 s at 500k and was replaced). On this dataset most items fall in qualifying runs, so the result is close to
+  Round 13 (O(N)); it is not a claimed speedup.
+- **Select all:** `selectionSummary(matching:)` counts permissions/favorites from one SQL predicate without loading
+  IDs or items; the ID path uses JSON chunks of 20 000 through `json_each` and one primary-key query per chunk instead
+  of thousands of bound literals. The SwiftUI grid still tracks selection as `Set<FileID>` and materializes items for
+  bulk actions, so the predicate path is verified at store level only and is not yet the production selection model.
+- **Video and memory pressure:** `VideoStreaming` uses the disk-backed `HTTPClient.download` path for range chunks and
+  for servers that ignore `Range`, keeping whole bodies in a temporary file and streaming disk reads in bounded chunks
+  (including reads to the end of the file) with cleanup instead of loading a whole video into memory. `PreviewCache.handleMemoryPressure(critical:)`
+  is shared by the notification handler and tested directly (the OS notification delivery itself is not injected).
+  `TileCache` keeps at most 64 month files open.
+- **Startup and launch metrics:** `LaunchMetrics` records `first timeline` (when the timeline appears) and
+  `background sync` (when sync starts); app memory, cold/warm device startup budgets, first thumbnail and first
+  interactive frame still need a device run.
+
+Honest scope of the numbers and what is not verified:
+
+- These are **synthetic database benchmarks**, not real media processing, network or UI benchmarks. No thumbnails are
+  decoded, no SwiftUI/UIKit/AppKit views render, no server is contacted and no real video plays.
+- **Memory:** the benchmark process keeps the legacy full `GridMedia` array (`gridItems(.all)`, one million objects)
+  alive for comparison, so its max RSS at end (1.29 GiB at 1M) is a harness high-water mark, not app memory and not the
+  lightweight timeline footprint. `TimelineRow` holds no strings and is much smaller than `GridMedia`; it does carry
+  stack metadata (`stack: [FileID]`, empty for ordinary tiles), and its exact footprint was not measured. Production RSS,
+  Swift heap allocations, decoded image buffers, FDs, startup/scroll/search/zoom/viewer/background-sync memory and leaks
+  were not measured with Instruments or on a device. Bounded caches (`detailCache`, tile cache months, preview cache
+  budgets) are verified by tests, not by a device memory trace.
+- **Startup/frame rate:** no cold/warm startup timings, FPS, frame-time percentiles, dropped frames, hitches or
+  main-thread stalls were measured; no 120 Hz or 60 Hz claim is made.
+- **Endurance:**   `UITests/EnduranceTests.swift` is a 30-minute harness (scroll with rapid reversals, zoom levels,
+  viewer open/close, play attempt and favourite toggle attempt, search, albums, pull-to-refresh) with XCTest
+  clock/memory/CPU metrics and cycle logs. It was **not built or run** (needs a signed iOS app, simulator/device and
+  real server login). It does not yet instrument network request counts/failures, cache-eviction counts or controlled
+  authentication-recovery steps.
+- **Network/real sync:** no LAN/Wi-Fi/mobile/offline profile, request-count, video startup/seeking latency or real
+  200k–1M server sync benchmark. Video streaming disk-path and large upload chunking are covered by unit tests with a
+  stubbed server only.
+- **Auth and historical media:** code-level fixes and stubbed-server tests exist (Round 14 P0 sections in
+  `STATUS.md`); the real ~2-minute logout, real Nextcloud/Authentik login, Keychain after device restart and real
+  historical thumbnails/rendering remain unconfirmed without infrastructure.
 
 ## Re-running
 

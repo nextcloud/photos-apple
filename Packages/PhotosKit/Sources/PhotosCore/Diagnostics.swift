@@ -185,7 +185,88 @@ public enum Diagnostics {
         context.state.append("Certificate refused: \(session.certificateProblem != nil)")
         context.state.append("Failed changes: \(session.failedOperations.count)")
         if let error = session.featureDetectionError { context.state.append("Feature detection error: \(error)") }
+        appendAuthState(to: &context, session: session)
+        appendSyncState(to: &context, session: session)
         return context
+    }
+
+    static func formatDate(_ date: Date?) -> String {
+        guard let date else { return "never" }
+        return date.formatted(Date.ISO8601FormatStyle())
+    }
+
+    /// Auth state and failure reasons without credentials, account names or addresses (P0.4).
+    @MainActor private static func appendAuthState(to context: inout Context, session: SessionModel) {
+        let auth = session.services?.authTelemetry.snapshot()
+        let state: String
+        if session.isLoginMissing {
+            state = "signed out (app password missing from keychain)"
+        } else if session.isSignedOut {
+            state = auth?.state == .signedOut ? "signed out (app password rejected)" : "signed out"
+        } else if let auth {
+            state = auth.state.rawValue
+        } else {
+            state = "unknown (no session telemetry)"
+        }
+        context.state.append("Auth state: \(state)")
+        context.state.append("Last auth failure: \(auth?.lastFailure ?? "none")")
+        context.state.append("Last successful authenticated request: \(formatDate(auth?.lastSuccess))")
+        context.state.append(
+            "Auth verifications: \(auth?.verifications ?? 0) (challenges: \(auth?.challenges ?? 0), recoveries: \(auth?.recoveries ?? 0))")
+    }
+
+    /// Initial sync, historical backfill progress, counters, date range, failures and retry state (P0.4).
+    @MainActor private static func appendSyncState(to context: inout Context, session: SessionModel) {
+        if let services = session.services {
+            if let sync = try? SyncDiagnostics.read(from: services.database) {
+                context.state.append("Initial sync complete: \(sync.initialComplete)")
+                let backfill: String
+                if sync.initialComplete {
+                    backfill = "complete"
+                } else if sync.reconcileWalk != nil {
+                    backfill = "active (reconcile walk)"
+                } else if sync.initialCaptureDone {
+                    backfill = "active (capture done, reconcile pending)"
+                } else {
+                    backfill = "active (capture paging)"
+                }
+                context.state.append("Historical backfill: \(backfill)")
+                let progress: String
+                if let checked = sync.reconcileChecked {
+                    progress = "checked \(checked) of \(sync.reconcileKnown ?? 0)"
+                } else {
+                    progress = "capture done \(sync.initialCaptureDone), no reconcile walk stored"
+                }
+                context.state.append("Backfill progress: \(progress)")
+                context.state.append("Sync cursor: \(sync.backfillCursor ?? "none")")
+                context.state.append(
+                    "Sync counters: retrieved \(sync.retrieved), persisted \(sync.persisted) (written or changed rows), skipped \(sync.skipped) (kept local changes)"
+                )
+                context.state.append("Indexed items: \(sync.indexedItems) visible")
+                context.state.append(
+                    "Indexed dates: oldest \(formatDate(sync.oldestIndexed)), newest \(formatDate(sync.newestIndexed))")
+                var failed = "Failed sync batches: \(sync.failedBatches)"
+                if let last = sync.lastFailure { failed += " (last: \(last))" }
+                context.state.append(failed)
+            } else {
+                context.state.append("Sync diagnostics: unavailable")
+            }
+        }
+        context.state.append(
+            "Pending changes: \(session.pendingOperationsCount) (outbox waiting for access: \(session.outboxWaitingForAccess))")
+        let retry: String
+        if session.isSignedOut {
+            retry = "waiting for login"
+        } else if session.syncStatus.isWorking {
+            retry = "in progress"
+        } else {
+            switch session.syncStatus {
+            case .offline: retry = "pending after offline"
+            case .failed: retry = "pending after failure"
+            default: retry = "idle"
+            }
+        }
+        context.state.append("Retry status: \(retry)")
     }
 
     /// Writes the report into a temporary file and returns it. Reading the log takes a moment: it runs off the main actor.

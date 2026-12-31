@@ -326,7 +326,19 @@ final class GridCore {
     }
 
     func fileId(at indexPath: IndexPath) -> FileID? {
-        model.item(section: indexPath.section, item: indexPath.item)?.fileId
+        model.fileId(section: indexPath.section, item: indexPath.item)
+    }
+
+    func row(section: Int, item: Int) -> TimelineRow? {
+        model.row(section: section, item: item)
+    }
+
+    func row(at indexPath: IndexPath) -> TimelineRow? {
+        model.row(section: indexPath.section, item: indexPath.item)
+    }
+
+    func rows(at indexPaths: [IndexPath]) -> [TimelineRow] {
+        indexPaths.compactMap(row(at:))
     }
 
     func indexPath(for id: FileID) -> IndexPath? {
@@ -361,7 +373,7 @@ final class GridCore {
         for section in start..<min(start + 2, headers.count) {
             let hidden = top + 1 - offsets[section] - geometry.side
             let row = max(0, Int((hidden / (geometry.side + geometry.spacing)).rounded(.up)))
-            if let item = model.item(section: section, item: row * geometry.columns) { return item.fileId }
+            if let id = model.fileId(section: section, item: row * geometry.columns) { return id }
         }
         return nil
     }
@@ -371,7 +383,7 @@ final class GridCore {
     func firstVisibleItem(top: Double, candidates: () -> [GridAnchor.Candidate]) -> FileID? {
         guard !model.isEmpty else { return nil }
         let first = GridAnchor.first(of: candidates(), top: top) { headerHeight(section: $0) }
-        return first.flatMap { model.item(section: $0.section, item: $0.item)?.fileId }
+        return first.flatMap { model.fileId(section: $0.section, item: $0.item) }
     }
 
     /// Scrolls `anchor` back to the top with `scroll`, now and once more when the layout pass is through (the
@@ -418,12 +430,16 @@ final class GridCore {
 
     // MARK: Previews
 
-    /// Requests for the tiles at `indexPaths` (prefetching).
+    /// Requests for the tiles at `indexPaths` (prefetching of detailed models and tests).
     func previewRequests(at indexPaths: [IndexPath], width: Double, scale: Double) -> [ImagePipeline.Request] {
+        previewRequests(for: indexPaths.compactMap { model.item(section: $0.section, item: $0.item) }, width: width, scale: scale)
+    }
+
+    /// Requests for detailed items of a lightweight timeline once their details arrived.
+    func previewRequests(for items: [GridMedia], width: Double, scale: Double) -> [ImagePipeline.Request] {
         let side = geometry(width: width).side
         let square = squareTiles
-        return indexPaths.compactMap { model.item(section: $0.section, item: $0.item) }
-            .map { makeRequest($0, side, scale, square) }
+        return items.map { makeRequest($0, side, scale, square) }
     }
 
     /// The request a tile of the grid makes for `item`.
@@ -452,6 +468,10 @@ struct GridTileBadges: Equatable {
     /// The symbol in the top trailing corner: the device photo's backup state, or the partner badge.
     var cornerSymbol: String? {
         deviceBadge?.systemImage ?? (showsPartner ? Self.partnerSymbol : nil)
+    }
+
+    init(row: TimelineRow, isPartner: Bool = false) {
+        self.init(item: GridMedia(timelineRow: row), isPartner: isPartner)
     }
 
     init(item: GridMedia, isPartner: Bool = false) {
@@ -586,6 +606,19 @@ final class GridTilePicture {
                 self.show(.placeholder(GridTileNoPicture(item: item, noPreview: source.noPreview(item))))
             }
         }
+    }
+
+    /// The tile is shown before its details arrived (lightweight timeline): keep its id for cell lookups without loading a
+    /// preview from incomplete metadata.
+    func prepare(fileId: FileID) {
+        guard self.fileId != fileId else { return }
+        task?.cancel()
+        task = nil
+        self.fileId = fileId
+        request = nil
+        hasPicture = false
+        isLoading = false
+        show(.clear)
     }
 
     /// The tile is reused for something else.

@@ -19,8 +19,14 @@ public enum MediaParser {
         guard let kind = MimeTypes.kind(of: mime) else { return nil }
         let etag = (resource.string(DAVProp.etag) ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "\""))
         let size = resource.int64(DAVProp.size) ?? resource.int64(DAVProp.contentLength) ?? 0
-        let modified = resource.httpDate(DAVProp.lastModified) ?? Date(timeIntervalSince1970: 0)
-        let captured = resource.unixDate(DAVProp.metadataOriginalDateTime)
+        // Date-selection policy (docs/reference/photos-server-api.md): capture, upload and modification times stay
+        // distinct. Only valid metadata is kept; an invalid capture time falls back to the modification time in the
+        // timeline (`MediaItem.timestamp`), never to a silent drop of the item.
+        let captured = validDate(resource.double(DAVProp.metadataOriginalDateTime))
+        let uploaded = validDate(resource.double(DAVProp.uploadTime)).flatMap { $0.timeIntervalSince1970 > 0 ? $0 : nil }
+        let modified =
+            resource.httpDate(DAVProp.lastModified).flatMap { validDate($0.timeIntervalSince1970) }
+            ?? uploaded ?? captured ?? Date(timeIntervalSince1970: 0)
         let (width, height) = dimensions(resource.node(DAVProp.metadataSize))
         let gps = coordinates(resource.node(DAVProp.metadataGPS))
         let isArchived = path.hasPrefix("/.archive/")
@@ -35,7 +41,7 @@ public enum MediaParser {
             size: size,
             etag: etag,
             modifiedAt: modified,
-            uploadedAt: resource.unixDate(DAVProp.uploadTime).flatMap { $0.timeIntervalSince1970 > 0 ? $0 : nil },
+            uploadedAt: uploaded,
             capturedAt: captured,
             width: width,
             height: height,
@@ -57,6 +63,16 @@ public enum MediaParser {
             isArchived: isArchived,
             duration: resource.double(DAVProp.metadataDuration)
         )
+    }
+
+    /// Oldest and newest Unix timestamps accepted as media dates (1800-01-01 to 9999-12-31). `NaN`, infinities,
+    /// zero-like sentinels outside this range and absurd values are invalid metadata, not dates.
+    static let earliestValidTimestamp: TimeInterval = -5_364_748_800
+    static let latestValidTimestamp: TimeInterval = 253_402_300_799
+
+    static func validDate(_ seconds: Double?) -> Date? {
+        guard let seconds, seconds.isFinite, (earliestValidTimestamp...latestValidTimestamp).contains(seconds) else { return nil }
+        return Date(timeIntervalSince1970: seconds)
     }
 
     /// `<width>…</width><height>…</height>` (no namespace).

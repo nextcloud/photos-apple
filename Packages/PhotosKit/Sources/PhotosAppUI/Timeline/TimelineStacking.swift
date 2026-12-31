@@ -52,6 +52,13 @@ enum TimelineStacking {
         return result
     }
 
+    /// The stacks of a lightweight timeline's rows by the id of the tile that stands for each.
+    static func stacks(in rows: [TimelineRow]) -> [FileID: [FileID]] {
+        var result: [FileID: [FileID]] = [:]
+        for row in rows where row.stack.count > 1 { result[row.fileId] = row.stack }
+        return result
+    }
+
     /// A grid query whose results are stacked, off the main actor.
     static func stacked(_ upstream: @escaping @Sendable () -> GridStream, evidence: (any BurstEvidence)? = nil)
         -> @Sendable () -> GridStream

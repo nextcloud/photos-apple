@@ -140,6 +140,17 @@
         }
 
         var model: GridModel { core.model }
+
+        /// Detailed metadata of a tile: the feed's bounded cache, or the model item for detailed feeds.
+        func detail(for id: FileID) -> GridMedia? {
+            callbacks?.detail(id) ?? model[id]
+        }
+
+        /// Asks the feed for tile details (lightweight timeline), coalesced into one batch query.
+        func requestDetails(_ ids: [FileID], then: @escaping @MainActor () -> Void) {
+            guard let request = callbacks?.requestDetails else { return }
+            request(ids, then)
+        }
         var squareTiles: Bool { core.squareTiles }
         var zoomStep: Int { core.zoomStep }
         var headerMetrics: GridHeaderMetrics { core.headerMetrics }

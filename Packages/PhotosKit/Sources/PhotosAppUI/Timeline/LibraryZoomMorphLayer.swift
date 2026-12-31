@@ -65,8 +65,16 @@ struct ZoomPhotoReporter {
     let level: LibraryZoomLevel
 }
 
+/// Resolves a summary card's key photo to its detailed `GridMedia` (the Library's lightweight timeline keeps only
+/// placeholders in `LibrarySummary`; the feed's bounded detail cache holds the loaded ones).
+struct SummaryDetailProvider {
+    let detail: @MainActor (FileID) -> GridMedia?
+    let request: @MainActor ([FileID], @escaping @MainActor () -> Void) -> Void
+}
+
 extension EnvironmentValues {
     @Entry var zoomPhotoReporter: ZoomPhotoReporter? = nil
+    @Entry var summaryDetail: SummaryDetailProvider? = nil
 }
 
 enum LibraryZoomSpace {

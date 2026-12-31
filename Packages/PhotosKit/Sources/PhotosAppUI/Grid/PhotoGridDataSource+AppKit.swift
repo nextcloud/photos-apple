@@ -22,8 +22,13 @@
 
         func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
             let tile = collectionView.makeItem(withIdentifier: PhotoItem.identifier, for: indexPath) as! PhotoItem
-            if let item = model.item(section: indexPath.section, item: indexPath.item) {
-                tile.configure(item: item, owner: self, tileSide: geometry.side, scale: backingScale)
+            if let row = model.row(section: indexPath.section, item: indexPath.item) {
+                if let item = detail(for: row.fileId) {
+                    tile.configure(item: item, owner: self, tileSide: geometry.side, scale: backingScale)
+                } else {
+                    tile.prepare(row: row, owner: self, tileSide: geometry.side)
+                    requestDetails([row.fileId]) { [weak self] in self?.refreshVisibleTiles(only: [row.fileId]) }
+                }
             } else {
                 // A photo the first sync has not loaded yet.
                 tile.showPlaceholder()
@@ -51,10 +56,13 @@
         func collectionView(_ collectionView: NSCollectionView, pasteboardWriterForItemAt indexPath: IndexPath) -> (
             any NSPasteboardWriting
         )? {
-            guard let item = model.item(section: indexPath.section, item: indexPath.item) else { return nil }
-            let type = UTType(mimeType: item.mimeType) ?? .data
+            guard let row = model.row(section: indexPath.section, item: indexPath.item) else { return nil }
+            let item = detail(for: row.fileId)
+            let mime = item?.mimeType ?? (row.isVideo ? "video/quicktime" : "image/jpeg")
+            let type = UTType(mimeType: mime) ?? .data
             let provider = NSFilePromiseProvider(fileType: type.identifier, delegate: promiseDelegate)
-            provider.userInfo = ["fileId": item.fileId, "name": item.name]
+            provider.userInfo = ["fileId": row.fileId, "name": item?.name ?? ""]
+            if item == nil { requestDetails([row.fileId]) { [weak self] in self?.refreshVisibleTiles(only: [row.fileId]) } }
             return provider
         }
 
@@ -74,18 +82,32 @@
         }
 
         func collectionView(_ collectionView: NSCollectionView, prefetchItemsAt indexPaths: [IndexPath]) {
-            let requests = previewRequests(at: indexPaths)
-            Task { await services.images.prefetch(requests) }
+            requestPrefetch(indexPaths)
         }
 
         /// The items left the prefetch window (the scroll turned round): their previews are not loaded unless shown.
         func collectionView(_ collectionView: NSCollectionView, cancelPrefetchingForItemsAt indexPaths: [IndexPath]) {
-            let requests = previewRequests(at: indexPaths)
-            Task { await services.images.cancelPrefetch(for: requests) }
+            cancelPrefetch(indexPaths)
         }
 
-        private func previewRequests(at indexPaths: [IndexPath]) -> [ImagePipeline.Request] {
-            core.previewRequests(at: indexPaths, width: gridWidth, scale: backingScale)
+        func requestPrefetch(_ indexPaths: [IndexPath]) {
+            let flat = indexPaths.compactMap { core.model.flatIndex(section: $0.section, item: $0.item) }
+            if let first = flat.min(), first < 24 { callbacks?.loadMore() }
+            let rows = core.rows(at: indexPaths)
+            let missing = rows.map(\.fileId).filter { detail(for: $0) == nil }
+            if !missing.isEmpty {
+                requestDetails(missing) { [weak self] in self?.requestPrefetch(indexPaths) }
+            }
+            let items = rows.compactMap { detail(for: $0.fileId) }
+            guard !items.isEmpty else { return }
+            Task { await services.images.prefetch(core.previewRequests(for: items, width: gridWidth, scale: backingScale)) }
+        }
+
+        func cancelPrefetch(_ indexPaths: [IndexPath]) {
+            let rows = core.rows(at: indexPaths)
+            let items = rows.compactMap { detail(for: $0.fileId) }
+            guard !items.isEmpty else { return }
+            Task { await services.images.cancelPrefetch(for: core.previewRequests(for: items, width: gridWidth, scale: backingScale)) }
         }
     }
 

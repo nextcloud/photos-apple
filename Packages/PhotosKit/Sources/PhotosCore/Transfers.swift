@@ -136,7 +136,7 @@ public final class TransferQueue {
                 }
                 // Show it immediately, before the next sync.
                 if let items = try? await services.api.items(fileIds: uploadedIds, properties: DAVProp.mediaIndex) {
-                    try? services.library.upsert(items)
+                    _ = try? services.library.upsert(items)
                     if let album, let item = items.first(where: { $0.fileId == still.fileId }) {
                         try? await services.api.addToAlbum(album, userPath: item.path)
                         try? await session.refreshAlbumContent(album, force: true)

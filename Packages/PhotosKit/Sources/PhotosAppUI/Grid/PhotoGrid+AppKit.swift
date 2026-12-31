@@ -117,6 +117,15 @@
         var pinchStepPending = false
 
         var model: GridModel { core.model }
+
+        func detail(for id: FileID) -> GridMedia? {
+            callbacks?.detail(id) ?? model[id]
+        }
+
+        func requestDetails(_ ids: [FileID], then: @escaping @MainActor () -> Void) {
+            guard let request = callbacks?.requestDetails else { return }
+            request(ids, then)
+        }
         var squareTiles: Bool { core.squareTiles }
         var zoomStep: Int { core.zoomStep }
         var headerMetrics: GridHeaderMetrics { core.headerMetrics }

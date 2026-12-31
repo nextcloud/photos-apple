@@ -35,7 +35,7 @@ extension MediaGridScreen {
                         withAnimation(ChromeMotion.morph(reduceMotion: reduceMotion)) { isSelecting = true }
                     }
                 }
-                .disabled(feed.items.isEmpty)
+                .disabled(feed.isEmpty)
             #endif
         }
         #if !os(macOS)

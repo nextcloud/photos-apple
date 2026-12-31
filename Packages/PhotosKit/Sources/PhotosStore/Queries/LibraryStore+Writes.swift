@@ -12,17 +12,25 @@ extension LibraryStore {
     /// Inserts or updates index rows. Rows that are already stored exactly like this are not written again: a sync that
     /// re-reads known items (recent uploads, the overlap of the delta window) then neither rewrites rows and indexes nor
     /// wakes the observers of the timeline.
-    public func upsert(_ items: [MediaItem]) throws {
-        guard !items.isEmpty else { return }
-        try database.writer.write { db in try Self.upsert(items, db: db) }
+    /// Inserts or updates rows; returns how many rows were actually written (new or changed).
+    @discardableResult
+    public func upsert(_ items: [MediaItem]) throws -> Int {
+        guard !items.isEmpty else { return 0 }
+        return try database.writer.write { db in try Self.upsert(items, db: db) }
     }
 
-    static func upsert(_ items: [MediaItem], db: Database) throws {
+    @discardableResult
+    static func upsert(_ items: [MediaItem], db: Database) throws -> Int {
+        var written = 0
         for chunk in items.chunked(1000) {
             var stored: [FileID: MediaItem] = [:]
             for item in try MediaItem.fetchAll(db, keys: chunk.map(\.fileId)) { stored[item.fileId] = item }
-            for item in chunk where stored[item.fileId] != item { try item.upsert(db) }
+            for item in chunk where stored[item.fileId] != item {
+                try item.upsert(db)
+                written += 1
+            }
         }
+        return written
     }
 
     public func delete(_ fileIds: [FileID]) throws {

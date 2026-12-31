@@ -89,6 +89,8 @@ final class StubServer: Sendable {
         var host: String
         var path: String
         var body: String
+        /// The Authorization header as sent, for auth persistence tests (never logged or exported).
+        var authorization: String?
 
         var line: String { "\(method) \(path)" }
     }
@@ -193,7 +195,8 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
         }
         let body = Self.body(of: request)
         let recorded = StubServer.Request(
-            method: request.httpMethod ?? "GET", host: host, path: url.path(percentEncoded: false), body: body)
+            method: request.httpMethod ?? "GET", host: host, path: url.path(percentEncoded: false), body: body,
+            authorization: request.value(forHTTPHeaderField: "Authorization"))
         let server = StubServer.registry.withLock { registry in
             registry[host] ?? registry.values.first { body.contains($0.host) }
         }

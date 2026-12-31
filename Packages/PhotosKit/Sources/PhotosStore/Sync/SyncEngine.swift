@@ -82,12 +82,16 @@ public actor SyncEngine {
     /// The shortest time between two looks at the late metadata of recent uploads (`recentUploadsToRefresh`).
     let recentUploadsCheckInterval: TimeInterval
     public static let defaultRecentUploadsCheckInterval: TimeInterval = 600
+    /// Page sizes for capture-time paging and the reconcile walk (tests use small pages).
+    let initialPageSize: Int
+    let reconcilePageSize: Int
 
     public init(
         api: PhotosAPI, database: AccountDatabase, features: ServerFeatures,
         reconcileInterval: TimeInterval = SyncEngine.defaultReconcileInterval,
         massDeleteConfirmationDelay: TimeInterval = SyncEngine.defaultMassDeleteConfirmationDelay,
-        recentUploadsCheckInterval: TimeInterval = SyncEngine.defaultRecentUploadsCheckInterval
+        recentUploadsCheckInterval: TimeInterval = SyncEngine.defaultRecentUploadsCheckInterval,
+        initialPageSize: Int = 1000, reconcilePageSize: Int = 2000
     ) {
         self.api = api
         self.library = LibraryStore(database: database)
@@ -96,6 +100,8 @@ public actor SyncEngine {
         self.reconcileInterval = reconcileInterval
         self.massDeleteConfirmationDelay = massDeleteConfirmationDelay
         self.recentUploadsCheckInterval = recentUploadsCheckInterval
+        self.initialPageSize = max(1, initialPageSize)
+        self.reconcilePageSize = max(1, reconcilePageSize)
     }
 
     var database: AccountDatabase { library.database }
@@ -125,7 +131,15 @@ public actor SyncEngine {
 
     enum Key {
         static let initialComplete = "initialComplete"
+        /// "1" once capture-time paging is through; the full reconcile that follows it completes the initial sync.
+        static let initialCaptureDone = "initialCaptureDone"
         static let initialCursor = "initialCursor"
+        static let retrievedCount = "syncRetrievedCount"
+        static let persistedCount = "syncPersistedCount"
+        static let skippedCount = "syncSkippedCount"
+        static let failedBatches = "syncFailedBatches"
+        static let lastFailureKind = "syncLastFailureKind"
+        static let lastFailureAt = "syncLastFailureAt"
         static let lastDeltaSync = "lastDeltaSync"
         static let lastReconcile = "lastReconcile"
         static let sourceFolders = "sourceFolders"
@@ -290,19 +304,72 @@ public actor SyncEngine {
             }
             try await noteMissingFolders(missing)
             // Only now: if the reconciliation was interrupted, the next sync must still see these roots as changed.
-            try storeRootETags(changedRoots)
+            if isInitial {
+                // Initial sync is complete only after the full reconcile that follows capture paging succeeded; the
+                // roots read before it are stored then, so a change during the reconcile is seen by the next delta sync.
+                if reconciled { try storeRootETags(roots) }
+            } else {
+                try storeRootETags(changedRoots)
+            }
             publish(.idle(lastSync: lastSyncDate))
         } catch let error as NetworkError where error == .offline || error == .timedOut {
+            recordSyncFailure(error == .offline ? "offline" : "timed out")
             publish(.offline(lastSync: lastSyncDate))
         } catch let error
             where error is CancellationError || (error as? NetworkError) == .cancelled || AccountDatabase.isInterruption(error)
         {
             publish(.idle(lastSync: lastSyncDate))
         } catch {
+            recordSyncFailure(Self.failureKind(error))
             DatabaseRecovery.noteFailure(error, of: database.url)
             logger.error("sync failed: \(error.localizedDescription, privacy: .public)")
             publish(.failed(message: error.localizedDescription, lastSync: lastSyncDate))
         }
+    }
+
+    /// A short, privacy-safe category of a failed sync or auth check (no server messages, paths or URLs).
+    static func failureKind(_ error: any Error) -> String {
+        guard let error = error as? NetworkError else {
+            if error is CancellationError { return "cancelled" }
+            if error is DecodingError { return "invalid response" }
+            if let error = error as? DatabaseError { return "database (\(error.resultCode.rawValue))" }
+            return String(describing: type(of: error))
+        }
+        switch error {
+        case .transport: return "network transport"
+        case .offline: return "offline"
+        case .timedOut: return "timed out"
+        case .cancelled: return "cancelled"
+        case .untrustedCertificate, .clientCertificateRequired: return "TLS failure"
+        case .redirected: return "redirected"
+        case .unauthorized: return "HTTP 401 unauthorized"
+        case .forbidden: return "HTTP 403 forbidden"
+        case .notFound: return "HTTP 404 not found"
+        case .conflict: return "HTTP 409 conflict"
+        case .preconditionFailed: return "HTTP 412 precondition failed"
+        case .locked: return "HTTP 423 locked"
+        case .insufficientStorage: return "HTTP 507 insufficient storage"
+        case .maintenance: return "maintenance mode"
+        case .rateLimited: return "HTTP 429 rate limited"
+        case .http(let status, _): return "HTTP \(status)"
+        case .ocs(let code, _): return "OCS \(code)"
+        case .invalidResponse: return "invalid response"
+        case .unsupportedServer: return "unsupported server"
+        }
+    }
+
+    private func recordSyncFailure(_ kind: String) {
+        try? database.writer.write { db in
+            try Self.bumpCounter(Key.failedBatches, by: 1, db: db)
+            try Self.setValues(
+                [Key.lastFailureKind: kind, Key.lastFailureAt: String(Date().timeIntervalSince1970)], db: db)
+        }
+    }
+
+    static func bumpCounter(_ key: String, by amount: Int, db: Database) throws {
+        guard amount != 0 else { return }
+        let current = try Int.fetchOne(db, sql: "SELECT value FROM syncState WHERE key = ?", arguments: [key]) ?? 0
+        try db.execute(sql: "INSERT OR REPLACE INTO syncState(key, value) VALUES (?, ?)", arguments: [key, String(current + amount)])
     }
 
     /// Whether a sync that was not told to reconcile at once (`.ifDue`, `.opened`, `.refresh`) walks through the library
@@ -370,31 +437,44 @@ public actor SyncEngine {
 
     // MARK: Initial sync
 
+    /// Capture-time paging, newest first. When it ends, `initialComplete` stays unset until the full reconcile that
+    /// follows it is through: that walk finds every item without a capture time (HEIC/PNG without EXIF, external
+    /// storage, metadata that arrives later) and resumes from its own cursor (`reconcileWalk`/`reconcileCursor`).
+    /// Restarting the app in between never marks a partial index as complete and never starts the capture paging over.
     func initialSync(_ roots: [Root]) async throws {
         let started = Date()
         let folders = roots.map(\.folder)
-        var cursor = try database.syncValue(Key.initialCursor).flatMap(Double.init)
         var fetched = try library.count()
-        publish(.initialSync(itemsFetched: fetched))
-        while true {
-            try Task.checkCancellation()
-            let asked = try changeMark()
-            let page = try await api.indexPage(
-                sourceFolders: folders, mimeTypes: mimeTypes, properties: indexProperties, order: .captureTime, before: cursor)
-            try upsertFromServer(page.items, askedAt: asked)
-            fetched += page.items.count
+        let captureDone = try database.syncValue(Key.initialCaptureDone) == "1"
+        if !captureDone {
+            var cursor = try database.syncValue(Key.initialCursor).flatMap(Double.init)
             publish(.initialSync(itemsFetched: fetched))
-            guard let next = page.next else { break }
-            cursor = next
-            try database.setSyncValue(Key.initialCursor, String(next))
+            while true {
+                try Task.checkCancellation()
+                let asked = try changeMark()
+                let page = try await api.indexPage(
+                    sourceFolders: folders, mimeTypes: mimeTypes, properties: indexProperties, order: .captureTime, before: cursor,
+                    limit: initialPageSize)
+                // The page is persisted before the cursor moves: an interruption stores either both or neither.
+                try upsertFromServer(page.items, askedAt: asked)
+                fetched += page.items.count
+                publish(.initialSync(itemsFetched: fetched))
+                guard let next = page.next else { break }
+                cursor = next
+                try database.setSyncValue(Key.initialCursor, String(next))
+            }
+            // Capture paging is through; items without a capture time need the reconcile that follows.
+            try await database.writer.write { db in
+                try Self.setValues(
+                    [
+                        Key.initialCaptureDone: "1", Key.initialCursor: nil, Key.lastDeltaSync: String(started.timeIntervalSince1970),
+                        Key.lastReconcile: "0",
+                    ], db: db)
+            }
+        } else {
+            // Resuming after capture paging finished: the reconcile walk continues from its checkpoint.
+            publish(.initialSync(itemsFetched: fetched))
         }
-        // The ETags from before the first page; whatever changed since is picked up by the next delta sync.
-        try storeRootETags(roots)
-        try database.setSyncValue(Key.initialComplete, "1")
-        try database.setSyncValue(Key.initialCursor, nil)
-        try database.setSyncValue(Key.lastDeltaSync, String(started.timeIntervalSince1970))
-        // Items without a capture time are not reachable by capture-time paging; reconcile soon.
-        try database.setSyncValue(Key.lastReconcile, "0")
     }
 
     // MARK: Incremental
@@ -475,7 +555,11 @@ public actor SyncEngine {
         guard !items.isEmpty else { return }
         try database.writer.write { db in
             let changed = try Outbox.pendingFileIds(db).union(FinishedOperations.fileIds(since: askedAt, db: db))
-            try LibraryStore.upsert(changed.isEmpty ? items : items.filter { !changed.contains($0.fileId) }, db: db)
+            let eligible = changed.isEmpty ? items : items.filter { !changed.contains($0.fileId) }
+            let written = try LibraryStore.upsert(eligible, db: db)
+            try Self.bumpCounter(Key.retrievedCount, by: items.count, db: db)
+            try Self.bumpCounter(Key.persistedCount, by: written, db: db)
+            try Self.bumpCounter(Key.skippedCount, by: items.count - eligible.count, db: db)
         }
         // What the server just listed exists: a reconciliation walk that is under way need not look for it any more (its
         // modification time may have moved past the walk's cursor).
@@ -585,7 +669,8 @@ public actor SyncEngine {
         while !finished && !folders.isEmpty {
             try Task.checkCancellation()
             let page = try await api.indexPage(
-                sourceFolders: folders, mimeTypes: mimeTypes, properties: properties, order: .modified, before: cursor, limit: 2000)
+                sourceFolders: folders, mimeTypes: mimeTypes, properties: properties, order: .modified, before: cursor,
+                limit: reconcilePageSize)
             var ids: [FileID] = []
             var items: [MediaItem] = []
             var seen: Set<FileID> = []
@@ -627,13 +712,23 @@ public actor SyncEngine {
         }
         let applied = try await applyRemovals(Set(removed), known: known, folders: folders)
         let finishedAt = Date().timeIntervalSince1970
+        // The initial sync is complete only when both capture paging and this full walk are through. Both keys are
+        // written in the walk's finishing transaction, so an interruption can never leave a partial index as complete.
+        let completesInitial = try database.syncValue(Key.initialComplete) != "1" && database.syncValue(Key.initialCaptureDone) == "1"
         try await database.writer.write { db in
             try db.execute(sql: "DELETE FROM reconcileUnseen")
-            try Self.setValues(
-                [
-                    Key.reconcileWalk: nil, Key.reconcileCursor: nil, Key.reconcileChecked: nil, Key.reconcileKnown: nil,
-                    Key.lastReconcile: String(finishedAt), Key.reconcileOwed: nil,
-                ], db: db)
+            var values: [String: String?] = [
+                Key.reconcileWalk: nil, Key.reconcileCursor: nil, Key.reconcileChecked: nil, Key.reconcileKnown: nil,
+                Key.lastReconcile: String(finishedAt), Key.reconcileOwed: nil,
+            ]
+            if completesInitial {
+                values[Key.initialComplete] = "1"
+                // `updateValue(nil, ...)` stores SQL NULL; `values[key] = nil` would remove the entry and leave the
+                // old checkpoint value in the database.
+                values.updateValue(nil, forKey: Key.initialCaptureDone)
+                values.updateValue(nil, forKey: Key.initialCursor)
+            }
+            try Self.setValues(values, db: db)
             try Self.finishFullWalk(walk: walk, now: finishedAt, db: db)
         }
         logger.info("reconciled: \(checked) items, \(applied) of \(removed.count) missing removed, \(refreshed) refreshed")

@@ -113,6 +113,12 @@ struct GridCallbacks {
     var openMoment: (@MainActor (String) -> Void)? = nil
     /// Heart bursts and the way removed tiles leave and come back (SPEC §17.2); nil: changes are not animated.
     var motion: GridActionMotion? = nil
+    /// The detailed item of a tile from the feed's bounded detail cache (detailed feeds return their model item).
+    var detail: @MainActor (FileID) -> GridMedia? = { _ in nil }
+    /// Loads details for tiles of a lightweight timeline; calls the completion on the main actor when they arrived.
+    var requestDetails: @MainActor ([FileID], @escaping @MainActor () -> Void) -> Void = { _, _ in }
+    /// The viewport is close to the older end of a paged result (search): asks for the next page.
+    var loadMore: @MainActor () -> Void = {}
 }
 
 /// Where a tile of the grid is on screen; the platform grid fills it in. The zoom transition into the viewer starts from

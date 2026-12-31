@@ -8,9 +8,11 @@ import Foundation
 
 /// A deterministic, plausible library for performance tests (SPEC §10: "synthetic 100k index").
 ///
-/// The rows look like a real index: twenty years of photos in `/Photos/<year>/<month>`, taken in events of 40, with
-/// camera-style file names, 8 % videos, 3 % favourites, half of the items geotagged around forty places, some captions,
-/// a few Live Photos with their hidden video halves, and a few archived items.
+/// The rows look like a real index: about 125 years of historical photos in `/Photos/<year>/<month>`, taken in events of
+/// 40. 45 % of the events are in the last five years (a realistic recent-skewed distribution; the current year is only
+/// a small share) and the rest reach back to about 1901. Camera-style file names, 8 % videos, 3 % favourites, half of the
+/// items geotagged around forty places, some captions, a few Live Photos with their hidden video halves, and a few
+/// archived items.
 enum SyntheticLibrary {
     static let places: [(name: String, country: String, latitude: Double, longitude: Double)] = [
         ("Berlin", "Germany", 52.52, 13.40), ("Stuttgart", "Germany", 48.78, 9.18), ("München", "Germany", 48.14, 11.58),
@@ -34,8 +36,12 @@ enum SyntheticLibrary {
         "Christmas market", "Street food", "Old town at night", "Sailing trip",
     ]
 
-    /// Newest capture time of the synthetic library (2026-11-01 12:00 UTC); items go back about twenty years from here.
+    /// Newest capture time of the synthetic library (2026-11-01 12:00 UTC); items go back about 125 years from here.
     static let newest: Double = 1_793_534_400
+    /// Share of the events in the last five years; the rest spread over the 120 years before them.
+    static let recentShare = 0.45
+    static let recentSpan: Double = 5 * 365.25 * 86_400
+    static let historicalSpan: Double = 120 * 365.25 * 86_400
 
     /// A small deterministic generator (SplitMix64), so every run produces the same library.
     struct Generator {
@@ -53,12 +59,19 @@ enum SyntheticLibrary {
 
     /// Item number `index` (0 = newest) of a library of `count` items. File ids start at 1000.
     static func item(_ index: Int, of count: Int, generator: inout Generator) -> MediaItem {
-        let span: Double = 20 * 365.25 * 86_400
-        // Newest first, in events of 40 items (a day out, a trip) that start evenly spread over the years; within an
-        // event the items are about 20 minutes apart. With 100 000 items an event starts every 2.9 days.
+        // Newest first, in events of 40 items (a day out, a trip). 45 % of the events are in the last five years and the
+        // rest spread over the 120 years before them; within an event the items are about 20 minutes apart. With
+        // 100 000 items an event in the recent years starts about every 3.3 days, one in the older decades every 27 days.
         let event = index / 40
         let events = max((count + 39) / 40, 1)
-        let captured = newest - span * Double(event) / Double(events) - Double(index % 40) * 1200 - Double(generator.int(600))
+        let fraction = Double(event) / Double(events)
+        let start: Double
+        if fraction < recentShare {
+            start = newest - recentSpan * (fraction / recentShare)
+        } else {
+            start = newest - recentSpan - historicalSpan * ((fraction - recentShare) / (1 - recentShare))
+        }
+        let captured = start - Double(index % 40) * 1200 - Double(generator.int(600))
         let date = Date(timeIntervalSince1970: captured)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
@@ -75,7 +88,7 @@ enum SyntheticLibrary {
         let placeIndex = (index / 40 * 7919) % (places.count * 2)
         let place = placeIndex < places.count ? places[placeIndex] : nil
         let fileId = FileID(1000 + index * 2)
-        return MediaItem(
+        var item = MediaItem(
             fileId: fileId, path: path, mimeType: isVideo ? "video/mp4" : (name.hasSuffix("HEIC") ? "image/heic" : "image/jpeg"),
             size: Int64(1_500_000 + generator.int(4_000_000)), etag: String(format: "%016llx", generator.next()),
             modifiedAt: Date(timeIntervalSince1970: captured + 5),
@@ -95,6 +108,126 @@ enum SyntheticLibrary {
             caption: generator.int(50) == 0 ? captions[generator.int(captions.count)] : nil,
             isArchived: isArchived,
             duration: isVideo ? Double(5 + generator.int(120)) : nil)
+
+        // Realistic format, screenshot, Unicode, aspect-ratio and missing-metadata distribution. These choices come
+        // after every random value above, so places, favourites, captions and dates stay as before.
+        if !isVideo && !isLive {
+            let folderPath = (item.path as NSString).deletingLastPathComponent
+            let base = (item.name as NSString).deletingPathExtension
+            switch generator.int(100) {
+            case 0..<3:
+                item.name = "Screenshot \(stamp).png"
+                item.mimeType = "image/png"
+                item.path = folderPath + "/" + item.name
+                item.width = 1170
+                item.height = 2532
+            case 3..<6:
+                item.name = base + ".png"
+                item.mimeType = "image/png"
+                item.path = folderPath + "/" + item.name
+            case 6..<11:
+                item.name = base + ".dng"
+                item.mimeType = "image/x-adobe-dng"
+                item.path = folderPath + "/" + item.name
+                item.size = 18_000_000 + Int64(generator.int(20_000_000))
+            default:
+                break
+            }
+            let aspect = generator.int(5)
+            switch aspect {
+            case 0:
+                item.width = 3024
+                item.height = 4032
+            case 1:
+                item.width = 4032
+                item.height = 3024
+            case 2:
+                item.width = 2048
+                item.height = 2048
+            case 3:
+                item.width = 6000
+                item.height = 2000
+            default:
+                item.width = 4032
+                item.height = 3024
+            }
+            if generator.int(100) < 2 {
+                item.name = "IMG_Ümlaut_東京_\(stamp)." + (item.name as NSString).pathExtension
+                item.path = folderPath + "/" + item.name
+            }
+        }
+        if generator.int(100) < 2 {
+            // Missing metadata: no capture time (timestamp falls back to modification time), no dimensions or place.
+            item.capturedAt = nil
+            item.captureOffset = nil
+            item.width = nil
+            item.height = nil
+            item.latitude = nil
+            item.longitude = nil
+            item.altitude = nil
+            item.place = nil
+            item.placeCountry = nil
+            item.caption = nil
+        }
+        // Deterministic search markers for the benchmark search matrix (only in large benchmark datasets). Fixed-width
+        // tokens do not overlap as trigram substrings. Only marked rows are made visible so each target is an exact
+        // count; archived state stays realistic for all other rows.
+        if count >= 200_000 {
+            if index == 0 { item.caption = "r14m000001" }
+            if index < 100 { item.caption = item.caption.map { $0 + " r14m000100" } ?? "r14m000100" }
+            if index < 1_000 { item.caption = item.caption.map { $0 + " r14m001000" } ?? "r14m001000" }
+            if index < 10_000 { item.caption = item.caption.map { $0 + " r14m010000" } ?? "r14m010000" }
+            if index < 100_000 {
+                item.caption = item.caption.map { $0 + " r14m100000" } ?? "r14m100000"
+                item.isArchived = false
+            }
+        }
+        return item
+    }
+
+    /// Adds albums and tags over about a quarter of the library, as a real account has them (benchmark datasets only).
+    @discardableResult
+    static func seedCollections(_ database: AccountDatabase, count: Int) throws -> Double {
+        let began = ContinuousClock.now
+        try database.writer.write { db in
+            let albumCount = 8
+            let tagCount = 4
+            for album in 0..<albumCount {
+                let id = "own:benchmark-\(album)"
+                try db.execute(
+                    sql: "INSERT OR IGNORE INTO album(id, kind, name, title, itemCount) VALUES (?, 'own', ?, ?, ?)",
+                    arguments: [id, "benchmark-\(album)", "Benchmark \(album)", count / 10])
+            }
+            for tag in 0..<tagCount {
+                try db.execute(
+                    sql:
+                        "INSERT OR IGNORE INTO tag(id, name, itemCount, isUserVisible, isUserAssignable, canAssign) VALUES (?, ?, ?, 1, 1, 1)",
+                    arguments: [tag + 1, "tag-\(tag)", count / 10])
+            }
+            // Album every tenth item (round-robin over the 8 albums), tags every seventh item on two tags. Batch the
+            // inserts in one transaction so seeding does not dominate the run at one million items.
+            let batch = 1_000
+            var start = 0
+            while start < count {
+                let end = min(start + batch, count)
+                for index in start..<end {
+                    let fileId = 1000 + index * 2
+                    if index % 10 == 0 {
+                        let album = index / 10 % albumCount
+                        try db.execute(
+                            sql: "INSERT OR IGNORE INTO albumItem(albumId, fileId, childName, position) VALUES (?, ?, ?, ?)",
+                            arguments: ["own:benchmark-\(album)", fileId, "IMG_\(fileId).jpg", index / 10])
+                    }
+                    if index % 7 == 0 {
+                        let tag = index / 7 % tagCount + 1
+                        try db.execute(
+                            sql: "INSERT OR IGNORE INTO tagItem(tagId, fileId) VALUES (?, ?)", arguments: [tag, fileId])
+                    }
+                }
+                start = end
+            }
+        }
+        return (ContinuousClock.now - began).seconds
     }
 
     /// The hidden video half of a Live Photo.

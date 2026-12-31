@@ -140,6 +140,30 @@ import Testing
         #expect(cache.memoryImage(fileId: 1, etag: "e", bucket: 1024) == nil)
     }
 
+    /// The dispatch-source notification handler itself: warning keeps the viewer's photo and the tiles on screen,
+    /// critical gives the viewer's decodes back too.
+    @Test func memoryPressureNotificationHandlerRelievesDecodes() {
+        let cache = PreviewCache(directory: directory, memoryLimitBytes: 100_000_000)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let large = image(1024)
+        let tile = image(64)
+        cache.remember(large, key: PreviewCache.key(fileId: 1, etag: "e", bucket: 1024), maxPixelSize: 1024)
+        cache.remember(large, key: PreviewCache.key(fileId: 2, etag: "e", bucket: 1024), maxPixelSize: 1024)
+        cache.remember(large, key: PreviewCache.key(fileId: 7, etag: "e", bucket: 1024), maxPixelSize: 1024)
+        cache.remember(tile, key: PreviewCache.key(fileId: FileID(10), etag: "e", bucket: 256), maxPixelSize: 256)
+        cache.setViewerFocus(current: 1, neighbours: [2])
+        cache.handleMemoryPressure(critical: false)
+        #expect(cache.memoryImage(fileId: 1, etag: "e", bucket: 1024) != nil)
+        #expect(cache.memoryImage(fileId: 2, etag: "e", bucket: 1024) != nil)
+        #expect(cache.memoryImage(fileId: 7, etag: "e", bucket: 1024) == nil)
+        #expect(cache.memoryImage(fileId: 10, etag: "e", bucket: 256) != nil)
+        // The viewer closed: its 1024 px decode is an ordinary large decode again on critical pressure.
+        cache.clearViewerFocus(ifCurrent: 1)
+        cache.handleMemoryPressure(critical: true)
+        #expect(cache.memoryImage(fileId: 1, etag: "e", bucket: 1024) == nil)
+        #expect(cache.memoryImage(fileId: 10, etag: "e", bucket: 256) != nil)
+    }
+
     // MARK: Limits
 
     @Test func theDefaultLimitFollowsTheFreeSpace() {

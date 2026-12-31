@@ -63,13 +63,21 @@ final class LibraryLaunchPrefetch: Sendable {
         let showsMemories =
             TimelineScreen.hasMemoriesStrip
             && UserDefaults.standard.object(forKey: TimelineDisplay.showsMemoriesKey) as? Bool ?? true
-        let items: @Sendable () async throws -> [GridMedia] = {
-            try await library.fetchGridItems(.all, excludedFolders: key.excludedFolders)
+        // Lightweight rows: the first frame never materializes the whole library as GridMedia.
+        let rows: @Sendable () async throws -> [TimelineRow] = {
+            try await library.fetchTimelineRows(.all, excludedFolders: key.excludedFolders)
         }
         let memories: @Sendable () async -> [Memory] = { await Self.memoryCards(services, library: library) }
         // The same burst evidence as the Library's own observation, so the seeded grid stacks alike (SPEC §21.4).
         let evidence = SimilarIndexing.isEnabled() ? StoredBurstEvidence(database: services.database) : nil
-        start(key, items: items, memories: showsMemories ? memories : nil, evidence: evidence)
+        let stackPlan: (@Sendable () async -> TimelineStackPlan?)? =
+            key.stacksCopies
+            ? {
+                @Sendable in
+                try? await library.timelineStackPlan(
+                    filter: .all, excludedFolders: key.excludedFolders, evidence: evidence)
+            } : nil
+        start(key, rows: rows, stackPlan: stackPlan, memories: showsMemories ? memories : nil)
     }
 
     /// The memories strip's cards, as `MemoriesStrip.load` makes them, without the main actor.
@@ -79,6 +87,29 @@ final class LibraryLaunchPrefetch: Sendable {
         // As the strip's own load does: memory covers rank higher for the caches (SPEC §18.2).
         await services.noteCacheRole(.memoryCover, fileIds: Set(cards.map(\.cover)))
         return cards
+    }
+
+    /// Starts reading lightweight timeline rows (and stack plan, memories) for `key`, once per instance.
+    func start(
+        _ key: Key, rows: @escaping @Sendable () async throws -> [TimelineRow],
+        stackPlan: (@Sendable () async -> TimelineStackPlan?)? = nil, memories: (@Sendable () async -> [Memory])? = nil
+    ) {
+        let isFirst: Bool = state.withLock { state in
+            guard !state.started else { return false }
+            state.started = true
+            state.key = key
+            return true
+        }
+        guard isFirst else { return }
+        let gridRead = Task.detached(priority: .userInitiated) { [self] in
+            guard let rows = try? await rows(), !rows.isEmpty else { return }
+            let tiles = await stackPlan?().map { $0.apply(to: rows) } ?? rows
+            let model = GridModel(rows: tiles, sectioning: GridFeed.librarySectioning)
+            state.withLock { state in
+                if !state.tookModel { state.model = model }
+            }
+        }
+        finishStarting([gridRead], memories: memories)
     }
 
     /// Starts reading with `items` (and `memories`) for `key`, once per instance.
@@ -101,7 +132,11 @@ final class LibraryLaunchPrefetch: Sendable {
                 if !state.tookModel { state.model = model }
             }
         }
-        var started = [gridRead]
+        finishStarting([gridRead], memories: memories)
+    }
+
+    private func finishStarting(_ gridReads: [Task<Void, Never>], memories: (@Sendable () async -> [Memory])?) {
+        var started = gridReads
         if let memories {
             started.append(
                 Task.detached(priority: .userInitiated) { [self] in

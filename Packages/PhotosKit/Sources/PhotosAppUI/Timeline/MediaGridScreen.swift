@@ -235,13 +235,14 @@ struct MediaGridScreen<Accessory: View>: View {
                 // After a moment: on the Mac the Library's first grid is replaced by another one right after launch, and
                 // a viewer (or Compare) asked for by the first was lost with it while the request, once per process, was
                 // used up. A grid that goes away within the moment cancels its task before it asks.
-                .task(id: feed.items.isEmpty) {
-                    guard !feed.items.isEmpty, (try? await Task.sleep(for: .milliseconds(800))) != nil else { return }
-                    if viewerStart == nil { viewerStart = ViewerStart.debugStart(ids: feed.items.map(\.fileId)) }
-                    if compareRequest == nil { compareRequest = CompareRequest.debugStart(ids: feed.items.map(\.fileId)) }
-                    if loupeRequest == nil { loupeRequest = LoupeRequest.debugStart(ids: feed.items.map(\.fileId)) }
+                .task(id: feed.isEmpty) {
+                    guard !feed.isEmpty, (try? await Task.sleep(for: .milliseconds(800))) != nil else { return }
+                    let ids = feed.model.ids
+                    if viewerStart == nil { viewerStart = ViewerStart.debugStart(ids: ids) }
+                    if compareRequest == nil { compareRequest = CompareRequest.debugStart(ids: ids) }
+                    if loupeRequest == nil { loupeRequest = LoupeRequest.debugStart(ids: ids) }
                     #if os(macOS)
-                        ExternalEditCenter.debugStart(ids: feed.items.map(\.fileId), session: session)
+                        ExternalEditCenter.debugStart(ids: ids, session: session)
                     #endif
                 }
             #endif
@@ -295,7 +296,10 @@ struct MediaGridScreen<Accessory: View>: View {
                     compare: { (ids: [FileID]) in compare(ids) },
                     zoomPastEnd: zoomPastEnd,
                     openMoment: momentOpener,
-                    motion: motion
+                    motion: motion,
+                    detail: { [weak feed] id in feed?.detail(for: id) },
+                    requestDetails: { [weak feed] ids, completion in feed?.requestDetails(for: ids, completion: completion) },
+                    loadMore: { [weak feed] in feed?.loadMore() }
                 ),
                 hero: gridHero,
                 opensAtNewest: opensAtNewest

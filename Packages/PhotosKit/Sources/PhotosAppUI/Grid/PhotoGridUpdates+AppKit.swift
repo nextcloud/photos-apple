@@ -141,8 +141,13 @@
             let side = geometry.side
             let scale = backingScale
             for case let tile as PhotoItem in collectionView.visibleItems() {
-                guard let id = tile.fileId, ids?.contains(id) ?? true, let item = model[id] else { continue }
-                tile.configure(item: item, owner: self, tileSide: side, scale: scale)
+                guard let id = tile.fileId, ids?.contains(id) ?? true else { continue }
+                if let item = detail(for: id) {
+                    tile.configure(item: item, owner: self, tileSide: side, scale: scale)
+                } else if let row = model.row(id: id) {
+                    tile.prepare(row: row, owner: self, tileSide: side)
+                    requestDetails([id]) { [weak self] in self?.refreshVisibleTiles(only: [id]) }
+                }
             }
         }
 

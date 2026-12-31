@@ -200,17 +200,33 @@ struct EmptyMyPhotos {
 final class LibraryScopePosition {
     private var top: (id: FileID, date: Date)?
 
-    /// The view is switched; `items` are still those of the old one. Nothing to do at the newest photos: the grid stays there.
+    /// The view is switched; the model is still that of the old one. Nothing to do at the newest photos: the grid stays there.
     func leave(top id: FileID?, isAtNewest: Bool, model: GridModel) {
-        top = isAtNewest ? nil : id.flatMap { id in model[id].map { (id, $0.timestamp) } }
+        top = isAtNewest ? nil : id.flatMap { id in model.row(id: id).map { (id, $0.timestamp) } }
     }
 
     /// The photo to go to in the new view: nil while nothing was left, or when the grid is at the right one already.
     func arrive(in model: GridModel) -> FileID? {
-        guard let top, !model.items.isEmpty else { return nil }
+        guard let top, !model.isEmpty else { return nil }
         self.top = nil
-        guard model[top.id] == nil else { return nil }
-        return Self.nearest(to: top.date, in: model.items)
+        guard model.index(of: top.id) == nil else { return nil }
+        return Self.nearest(to: top.date, in: model)
+    }
+
+    /// The photo closest in time in a lightweight or detailed model; items are in the grid's order, oldest first.
+    nonisolated static func nearest(to date: Date, in model: GridModel) -> FileID? {
+        let count = model.count
+        guard count > 0 else { return nil }
+        func timestamp(_ index: Int) -> Date { model.row(at: index)?.timestamp ?? .distantPast }
+        var (low, high) = (0, count)
+        while low < high {
+            let middle = (low + high) / 2
+            if timestamp(middle) < date { low = middle + 1 } else { high = middle }
+        }
+        let after = min(low, count - 1)
+        let before = max(after - 1, 0)
+        let isBeforeCloser = abs(timestamp(before).timeIntervalSince(date)) <= abs(timestamp(after).timeIntervalSince(date))
+        return model.fileId(at: isBeforeCloser ? before : after)
     }
 
     /// The photo closest in time; `items` are in the grid's order, oldest first.

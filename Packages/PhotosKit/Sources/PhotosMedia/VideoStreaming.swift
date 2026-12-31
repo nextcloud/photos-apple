@@ -15,6 +15,9 @@ import UniformTypeIdentifiers
 public final class MediaByteSource: Sendable {
     /// Performs one GET with the given headers (normally `HTTPClient.send`).
     public typealias Fetch = @Sendable (_ url: URL, _ headers: [String: String]) async throws -> HTTPResponse
+    /// Streams one GET to a temporary file (normally `HTTPClient.download`), so a response is never held in memory as
+    /// a whole; the caller owns the returned file and removes it.
+    public typealias Download = @Sendable (_ url: URL, _ headers: [String: String]) async throws -> (file: URL, response: HTTPResponse)
 
     public struct Info: Sendable, Equatable {
         /// Length of the whole resource, when the server told us.
@@ -28,19 +31,40 @@ public final class MediaByteSource: Sendable {
     /// Bytes requested per HTTP request.
     public let chunkSize: Int64
     let fetch: Fetch
-    /// The complete body, kept when a server ignores `Range` and answers 200, so it is downloaded only once.
-    private let wholeBody = Mutex<Data?>(nil)
+    let download: Download?
+    private enum WholeBody {
+        case memory(Data)
+        case file(URL)
+    }
+    /// The complete body, kept when a server ignores `Range` and answers 200, so it is downloaded only once. The HTTP
+    /// client's path streams it to a temporary file, so a large video is not held in memory.
+    private let wholeBody = Mutex<WholeBody?>(nil)
 
-    public init(url: URL, headers: [String: String] = [:], chunkSize: Int64 = 1 << 20, fetch: @escaping Fetch) {
+    public init(
+        url: URL, headers: [String: String] = [:], chunkSize: Int64 = 1 << 20, download: Download? = nil,
+        fetch: @escaping Fetch
+    ) {
         self.url = url
         self.headers = headers
         self.chunkSize = max(1, chunkSize)
+        self.download = download
         self.fetch = fetch
     }
 
     public convenience init(url: URL, headers: [String: String] = [:], http: HTTPClient) {
-        self.init(url: url, headers: headers) { url, headers in
-            try await http.send(HTTPRequest(url: url, headers: headers, timeout: 120))
+        self.init(
+            url: url, headers: headers,
+            download: { url, headers in
+                try await http.download(HTTPRequest(url: url, headers: headers, timeout: 120))
+            },
+            fetch: { url, headers in
+                try await http.send(HTTPRequest(url: url, headers: headers, timeout: 120))
+            })
+    }
+
+    deinit {
+        if let body = wholeBody.withLock({ $0 }), case .file(let url) = body {
+            try? FileManager.default.removeItem(at: url)
         }
     }
 
@@ -71,8 +95,16 @@ public final class MediaByteSource: Sendable {
         var end: Int64? = length.map { offset + $0 }
         var toldInfo = false
         if let body = wholeBody.withLock({ $0 }) {
-            onInfo(Info(contentLength: Int64(body.count), mimeType: nil, supportsByteRanges: false))
-            onData(Self.slice(body, from: offset, to: end))
+            switch body {
+            case .memory(let data):
+                onInfo(Info(contentLength: Int64(data.count), mimeType: nil, supportsByteRanges: false))
+                onData(Self.slice(data, from: offset, to: end))
+            case .file(let file):
+                let length = Self.fileLength(file) ?? 0
+                onInfo(Info(contentLength: length, mimeType: nil, supportsByteRanges: false))
+                // Stream in bounded chunks: an unbounded request (`length == nil`) must not read the whole video into one Data.
+                try Self.streamFile(file, from: offset, to: end, chunkSize: chunkSize, onData: onData)
+            }
             return
         }
         while end.map({ position < $0 }) ?? true {
@@ -80,6 +112,57 @@ public final class MediaByteSource: Sendable {
             let want = min(chunkSize, end.map { $0 - position } ?? chunkSize)
             var requestHeaders = headers
             requestHeaders["Range"] = Self.rangeHeader(offset: position, length: want)
+            if let download {
+                let (file, response) = try await download(url, requestHeaders)
+                var cached = false
+                do {
+                    try Task.checkCancellation()
+                    switch response.status {
+                    case 206:
+                        let total = Self.totalLength(contentRange: response.header("Content-Range"))
+                        if !toldInfo {
+                            onInfo(Info(contentLength: total, mimeType: Self.mimeType(of: response), supportsByteRanges: true))
+                            toldInfo = true
+                        }
+                        // `want` is bounded by `chunkSize`, so this slice is bounded too.
+                        let data = try Self.fileSlice(file, from: 0, to: want)
+                        try? FileManager.default.removeItem(at: file)
+                        if data.isEmpty { return }
+                        onData(data)
+                        position += Int64(data.count)
+                        if let total {
+                            if position >= total { return }
+                            end = min(end ?? total, total)
+                        }
+                    case 200:
+                        // The server ignored the range: stream the whole file to disk, keep it for later ranges, and
+                        // hand out the requested range in bounded chunks from it.
+                        let bodyLength = Self.fileLength(file) ?? 0
+                        let kept = wholeBody.withLock { existing -> Bool in
+                            guard existing == nil else { return false }
+                            existing = .file(file)
+                            return true
+                        }
+                        cached = kept
+                        if !toldInfo {
+                            onInfo(Info(contentLength: bodyLength, mimeType: Self.mimeType(of: response), supportsByteRanges: false))
+                        }
+                        try Self.streamFile(file, from: position, to: end, chunkSize: chunkSize, onData: onData)
+                        if !kept { try? FileManager.default.removeItem(at: file) }
+                        return
+                    case 416 where position > offset:
+                        try? FileManager.default.removeItem(at: file)
+                        return  // read past the end of a resource of unknown length
+                    default:
+                        try? FileManager.default.removeItem(at: file)
+                        throw Self.error(status: response.status)
+                    }
+                } catch {
+                    if !cached { try? FileManager.default.removeItem(at: file) }
+                    throw error
+                }
+                continue
+            }
             let response = try await fetch(url, requestHeaders)
             try Task.checkCancellation()
             switch response.status {
@@ -101,7 +184,7 @@ public final class MediaByteSource: Sendable {
             case 200:
                 // The server ignored the range and sent everything.
                 let body = response.data
-                wholeBody.withLock { $0 = body }
+                wholeBody.withLock { $0 = .memory(body) }
                 if !toldInfo {
                     onInfo(Info(contentLength: Int64(body.count), mimeType: Self.mimeType(of: response), supportsByteRanges: false))
                 }
@@ -130,6 +213,49 @@ public final class MediaByteSource: Sendable {
         let lower = min(max(0, from), count)
         let upper = min(max(lower, to ?? count), count)
         return body.subdata(in: Int(lower)..<Int(upper))
+    }
+
+    static func fileLength(_ url: URL) -> Int64? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))[.size] as? NSNumber)?.int64Value
+    }
+
+    /// Reads a bounded slice of a downloaded file; callers keep `to - from` within one chunk.
+    static func fileSlice(_ url: URL, from: Int64, to: Int64?) throws -> Data {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        let count = handle.seekToEndOfFile()
+        let lower = min(max(0, from), Int64(count))
+        let upper = min(max(lower, to ?? Int64(count)), Int64(count))
+        guard upper > lower else { return Data() }
+        try handle.seek(toOffset: UInt64(lower))
+        return try handle.read(upToCount: Int(upper - lower)) ?? Data()
+    }
+
+    /// Streams a range of a downloaded file in pieces of at most `chunkSize`; memory stays bounded even when reading to
+    /// the end of a large video. Returns the number of bytes handed to `onData`.
+    @discardableResult
+    static func streamFile(
+        _ url: URL, from: Int64, to: Int64?, chunkSize: Int64, onData: (Data) -> Void
+    ) throws -> Int64 {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        let count = handle.seekToEndOfFile()
+        let lower = min(max(0, from), Int64(count))
+        let upper = min(max(lower, to ?? Int64(count)), Int64(count))
+        guard upper > lower else { return 0 }
+        try handle.seek(toOffset: UInt64(lower))
+        let step = max(1, chunkSize)
+        var remaining = upper - lower
+        var delivered: Int64 = 0
+        while remaining > 0 {
+            try Task.checkCancellation()
+            let want = Int(min(step, remaining))
+            guard let data = try handle.read(upToCount: want), !data.isEmpty else { break }
+            onData(data)
+            remaining -= Int64(data.count)
+            delivered += Int64(data.count)
+        }
+        return delivered
     }
 }
 

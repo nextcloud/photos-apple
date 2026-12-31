@@ -102,16 +102,22 @@ final class LibraryZoomModel {
     /// Where `id` is in `summary.items`: from the grid's index when it agrees with the summary, else searched for
     /// (the grid may have a newer item list while the summary is rebuilt).
     private func summaryIndex(of id: FileID) -> Int? {
-        if let index = gridIndex(id), index < summary.items.count, summary.items[index].fileId == id { return index }
+        if let index = gridIndex(id), index < summary.count, summary.fileId(at: index) == id { return index }
         return summary.index(of: id)
     }
 
     // MARK: Summary
 
     /// What the grid shows now, if the summary is not of it yet.
-    private struct Unbuilt {
-        var items: [GridMedia]
-        var services: AccountServices?
+    private enum Unbuilt {
+        case items([GridMedia], AccountServices?)
+        case rows([TimelineRow], AccountServices?)
+
+        var services: AccountServices? {
+            switch self {
+            case .items(_, let services), .rows(_, let services): services
+            }
+        }
     }
 
     /// The grid shows other items. The summary of them (a pass over the whole library, with the aesthetics scores this
@@ -120,8 +126,16 @@ final class LibraryZoomModel {
     func update(items: [GridMedia], revision: Int, services: AccountServices?) {
         guard revision != builtRevision else { return }
         builtRevision = revision
-        unbuilt = Unbuilt(items: items, services: services)
-        if level != .all { build(after: summary.items.isEmpty ? nil : .milliseconds(600)) }
+        unbuilt = .items(items, services)
+        if level != .all { build(after: summary.count == 0 ? nil : .milliseconds(600)) }
+    }
+
+    /// The Library's lightweight timeline: the summary keeps only file ids and bucket keys, no `GridMedia` library copy.
+    func update(rows: [TimelineRow], revision: Int, services: AccountServices?) {
+        guard revision != builtRevision else { return }
+        builtRevision = revision
+        unbuilt = .rows(rows, services)
+        if level != .all { build(after: summary.count == 0 ? nil : .milliseconds(600)) }
     }
 
     /// Builds the summary of `unbuilt` off the main actor.
@@ -135,7 +149,10 @@ final class LibraryZoomModel {
             let database = next.services?.database
             let built = await Task.detached(priority: .userInitiated) { () -> LibrarySummary in
                 let quality = (database.flatMap { try? SimilarityStore(database: $0).qualities() }) ?? [:]
-                return LibrarySummary(items: next.items, quality: quality)
+                switch next {
+                case .items(let items, _): return LibrarySummary(items: items, quality: quality)
+                case .rows(let rows, _): return LibrarySummary(rows: rows, quality: quality)
+                }
             }.value
             guard !Task.isCancelled, let self else { return }
             self.summary = built
@@ -189,7 +206,7 @@ final class LibraryZoomModel {
         zoomedIn = steps > 0
         heroSource = photo.flatMap { photoFrames.items[$0] } ?? bucket?.key
         if case .grid = target {
-            let first = bucket.map { summary.items[$0.range.lowerBound] }
+            let first = bucket.flatMap { item(for: $0.range.lowerBound, bucket: $0) }
             heroDestination = photo.flatMap { photoFrames.items[$0] } ?? first
             enterGrid(at: photo ?? first?.fileId, fraction: point.y)
             return
@@ -214,9 +231,26 @@ final class LibraryZoomModel {
         let index = fileId.flatMap { summaryIndex(of: $0) }
         let day = index.flatMap { summary.bucket(.days, containing: $0) }
         focus[.days] = day?.id
-        heroSource = index.map { summary.items[$0] }
+        heroSource = index.flatMap { item(for: $0, bucket: day) }
         heroDestination = day?.key
         set(.days)
+    }
+
+    /// The item at a summary index: detailed items, or a lightweight placeholder with the right id (resolved on demand).
+    private func item(for index: Int, bucket: LibrarySummary.Bucket?) -> GridMedia? {
+        if !summary.items.isEmpty { return summary.items.indices.contains(index) ? summary.items[index] : nil }
+        guard let id = summary.fileId(at: index) else { return nil }
+        guard var item = bucket?.key else { return nil }
+        if item.fileId != id {
+            item.fileId = id
+            item.etag = ""
+            item.name = ""
+            item.directory = ""
+            item.blurhash = nil
+            item.stack = []
+            item.stackIsBurst = false
+        }
+        return item
     }
 
     /// The picker, a menu command or a key: straight to `level`, at what is on screen now.
@@ -254,7 +288,7 @@ final class LibraryZoomModel {
             lastGridStep = currentStep == ladder.densestGrid.map(Self.step(of:)) ? GridColumns.default : currentStep
         }
         if target == .all {
-            enterGrid(at: topIndex.map { summary.items[$0].fileId }, fraction: 0)
+            enterGrid(at: topIndex.flatMap { summary.fileId(at: $0) }, fraction: 0)
             return
         }
         // nil for a grid at its bottom: the summary level opens at its newest cards.
@@ -482,6 +516,12 @@ struct LibraryZoomOverlay: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.libraryZoom, model)
+            .environment(
+                \.summaryDetail,
+                SummaryDetailProvider(
+                    detail: { [weak feed] id in feed?.detail(for: id) },
+                    request: { [weak feed] ids, completion in feed?.requestDetails(for: ids, completion: completion) })
+            )
             #if !os(macOS)
                 .environment(\.floatingBottomInset, showsFloatingPicker && pickerHeight > 0 ? pickerHeight + 12 + 8 : 0)
             #endif
@@ -517,7 +557,7 @@ struct LibraryZoomOverlay: ViewModifier {
             } action: { frame in
                 model.viewport = frame
             }
-            .onAppear {
+            .onAppear { [feed] in
                 model.decodedImage = { [session] item in
                     guard let images = session.services?.images else { return nil }
                     let etag = images.displayedEtag(fileId: item.fileId, etag: item.etag)
@@ -541,7 +581,11 @@ struct LibraryZoomOverlay: ViewModifier {
             #endif
             .photosHaptic(.impact(weight: .light), trigger: model.snaps)
             .task(id: feed.update.revision) {
-                model.update(items: feed.items, revision: feed.update.revision, services: session.services)
+                if feed.model.isLightweight {
+                    model.update(rows: feed.model.rows, revision: feed.update.revision, services: session.services)
+                } else {
+                    model.update(items: feed.items, revision: feed.update.revision, services: session.services)
+                }
             }
             // Photos the Library shows are indexed for "Show Similar" and key photos, a little at a time.
             .task(id: session.account.id) {
@@ -1022,13 +1066,26 @@ struct DayMosaic: View {
 struct SummaryPhoto: View {
     let item: GridMedia
     let bucket: Int
+    @Environment(\.summaryDetail) private var summaryDetail
 
     var body: some View {
-        PreviewImage(
-            fileId: item.fileId, etag: item.etag, bucket: bucket, blurhash: item.blurhash, hasPreview: item.hasPreview,
-            mimeType: item.mimeType, path: item.directory.hasPrefix("/") ? Self.path(item) : nil
-        )
-        .zoomMorphPhoto(item)
+        let resolved = summaryDetail?.detail(item.fileId) ?? item
+        Group {
+            if resolved.etag.isEmpty && resolved.name.isEmpty {
+                // A lightweight summary key whose details are still being read: no preview request with empty metadata.
+                Rectangle().fill(.quaternary)
+            } else {
+                PreviewImage(
+                    fileId: resolved.fileId, etag: resolved.etag, bucket: bucket, blurhash: resolved.blurhash,
+                    hasPreview: resolved.hasPreview, mimeType: resolved.mimeType,
+                    path: resolved.directory.hasPrefix("/") ? Self.path(resolved) : nil)
+            }
+        }
+        .zoomMorphPhoto(resolved)
+        .task(id: item.fileId) {
+            guard let summaryDetail, summaryDetail.detail(item.fileId) == nil else { return }
+            summaryDetail.request([item.fileId]) {}
+        }
     }
 
     static func path(_ item: GridMedia) -> String {

@@ -79,11 +79,7 @@ public final class PreviewCache: @unchecked Sendable {
         // is on screen stays (SPEC §18.2): the large decodes go first.
         pressure.setEventHandler { [weak self] in
             guard let self else { return }
-            let critical = memoryPressure.data.contains(.critical)
-            memory.relieve(critical ? .critical : .warning)
-            // Under critical pressure the open tile month files go too (their indexes and mappings; the next lookup
-            // opens a file again, it is not a decode the app has to wait for long).
-            if critical { tiles.closeOpenMonths() }
+            self.handleMemoryPressure(critical: memoryPressure.data.contains(.critical))
         }
         pressure.activate()
     }
@@ -212,6 +208,15 @@ public final class PreviewCache: @unchecked Sendable {
     public func clearMemory() { memory.removeAll() }
 
     // MARK: Memory pressure (SPEC §18.2)
+
+    /// The memory-pressure notification path (the handler of the dispatch source): warning keeps the tiles on screen
+    /// and the viewer's photo, critical also closes the open tile month files.
+    func handleMemoryPressure(critical: Bool) {
+        memory.relieve(critical ? .critical : .warning)
+        // Under critical pressure the open tile month files go too (their indexes and mappings; the next lookup opens
+        // a file again, it is not a decode the app has to wait for long).
+        if critical { tiles.closeOpenMonths() }
+    }
 
     /// Gives decoded previews back as if the system had sent a memory warning of this level. Returns the bytes freed.
     @discardableResult

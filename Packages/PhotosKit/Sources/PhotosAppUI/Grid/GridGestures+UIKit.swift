@@ -16,6 +16,8 @@
         var gestureIsSelecting: Bool { get }
         var services: AccountServices { get }
         var squareTiles: Bool { get }
+        func detail(for id: FileID) -> GridMedia?
+        func requestDetails(_ ids: [FileID], then: @escaping @MainActor () -> Void)
         /// The selection as the grid has it now.
         func currentSelection() -> Set<FileID>
         /// Selects or deselects tiles by flat index, and tells the screen.
@@ -30,7 +32,7 @@
         }
 
         func fileId(ofIndex index: Int) -> FileID? {
-            model.items.indices.contains(index) ? model.items[index].fileId : nil
+            model.fileId(at: index)
         }
 
         func indexPath(ofIndex index: Int) -> IndexPath? {
@@ -267,8 +269,13 @@
         /// The tile at a point when there is something to peek into.
         private func peekable(at point: CGPoint) -> (indexPath: IndexPath, item: GridMedia, kind: GridPeekKind)? {
             guard let host, let indexPath = host.gestureCollectionView.indexPathForItem(at: point),
-                let item = host.model.item(section: indexPath.section, item: indexPath.item), let kind = GridPeekKind(item)
+                let row = host.model.row(section: indexPath.section, item: indexPath.item)
             else { return nil }
+            guard let item = host.detail(for: row.fileId) else {
+                host.requestDetails([row.fileId]) {}
+                return nil
+            }
+            guard let kind = GridPeekKind(item) else { return nil }
             return (indexPath, item, kind)
         }
 
