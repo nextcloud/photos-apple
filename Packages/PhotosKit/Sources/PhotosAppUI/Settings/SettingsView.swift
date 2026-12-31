@@ -265,8 +265,12 @@ public struct SettingsView: View {
             Text("Notifications", bundle: .module)
         } footer: {
             #if !os(visionOS)
-                if session.features.has(.notifications) {
+                if session.features.has(.photosPush) {
                     Text("Notifications are delivered through Nextcloud's push service.", bundle: .module)
+                } else if session.features.has(.notifications) {
+                    Text(
+                        "This server can't send notifications to this app yet. That needs a newer version of Nextcloud.",
+                        bundle: .module)
                 } else {
                     Text(
                         "Notifications are delivered through Nextcloud's push service. This server has no Notifications app, so it doesn't send any.",

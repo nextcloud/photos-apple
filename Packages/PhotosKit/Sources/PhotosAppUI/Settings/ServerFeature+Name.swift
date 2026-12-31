@@ -15,6 +15,7 @@ extension ServerFeature {
         case .systemtags: String(localized: "Tags", bundle: .module)
         case .trashbin: String(localized: "Trash bin", bundle: .module)
         case .notifications: String(localized: "Notifications", bundle: .module)
+        case .photosPush: String(localized: "Push notifications for Photos", bundle: .module)
         case .comments: String(localized: "Comments", bundle: .module)
         case .publicLinks: String(localized: "Public links", bundle: .module)
         case .metadataEdit: String(localized: "Edit date and location", bundle: .module)

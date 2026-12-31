@@ -541,7 +541,7 @@ memories ✅, search and smart albums 🟡 (Return searches, recent searches, er
   never by their name in the user's root folder ✅ parsing unit-tested.
 - Push: permission is asked after login (on iPhone/iPad after the backup offer) or when the Notifications switch is turned on, not at first launch; the switch unregisters
   and registers; the notification extension only shows `photos` notifications and handles delete pushes. All ⬜ device D5: hiding the others
-  needs the `com.apple.developer.usernotifications.filtering` entitlement (or the server-side routing of §S5). Silent delete
+  is the server's part (nextcloud/notifications#3804), and the app registers only on servers with it (SPEC §7.21). Silent delete
   pushes reach `AppModel.handleBackgroundPush` through the app delegates (`remote-notification` background mode).
 - Folders and Shared with you show a folder's photos in the app's photo grid (selection, context menu, share, favourite,
   delete, keyboard, viewer), subfolders in a strip above it ✅ Mac. Like the other server-loaded lists (places, tags) the grid

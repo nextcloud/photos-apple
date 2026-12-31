@@ -114,10 +114,18 @@ import UserNotifications
         return (app, account, defaults)
     }
 
+    /// What the Notifications app of the server says it can do.
+    func setPushCapabilities(_ names: [String]) {
+        let list = names.map { "\"\($0)\"" }.joined(separator: ",")
+        let answer = StubServer.ocs(#"{"version":{"string":"36.0.0"},"capabilities":{"notifications":{"push":[\#(list)]}}}"#)
+        server.set { $0.downloads["/ocs/v2.php/cloud/capabilities"] = answer }
+    }
+
     func pushRequests() -> [String] { server.lines(containing: "notifications/api/v2/push", "/devices") }
 
     @Test func tokenRegistersAccountsAndTurningOffUnregistersThem() async throws {
         defer { sandbox.remove() }
+        setPushCapabilities(["devices", "object-data", "delete", "photos"])
         let (app, account, defaults) = try makeApp()
         #expect(app.pushEnabled)
 
@@ -148,6 +156,65 @@ import UserNotifications
         #expect(await eventually { PushNotifications.isRegistered(account.id, keychain: sandbox.keychain) })
         #expect(pushRequests().suffix(2) == ["POST /ocs/v2.php/apps/notifications/api/v2/push", "POST /devices"])
         await app.session?.shutdown(closeDatabase: true)
+    }
+
+    func register(_ account: Account) async throws {
+        try await PushNotifications.register(
+            deviceToken: Data([0xAB, 0xCD]), account: account, appPassword: "password", http: server.http(), userAgent: "Tests",
+            keychain: sandbox.keychain)
+    }
+
+    /// Leaves the registration version 1.0 made: the same device token, without a word about Photos.
+    func registerLikeVersion1(_ account: Account) async throws {
+        setPushCapabilities(["devices", "object-data", "delete", "photos"])
+        try await register(account)
+        let key = Keychain.pushRegistrationKey(account.id.rawValue)
+        var registration = try JSONDecoder().decode(
+            PushNotifications.Registration.self, from: try #require(sandbox.keychain.data(for: key)))
+        #expect(registration.photosOnly == true)
+        registration.photosOnly = nil
+        try sandbox.keychain.set(try JSONEncoder().encode(registration), for: key)
+        server.set { $0.requests = [] }
+    }
+
+    @Test func aServerThatSendsEverythingGetsNoRegistration() async throws {
+        defer { sandbox.remove() }
+        let account = makeAccount("alice", server: server.url.absoluteString)
+        setPushCapabilities(["devices", "object-data", "delete"])
+        try await register(account)
+        #expect(pushRequests().isEmpty)
+        #expect(!PushNotifications.isRegistered(account.id, keychain: sandbox.keychain))
+    }
+
+    @Test func aRegistrationOfVersion1IsRemovedWhereTheServerSendsEverything() async throws {
+        defer { sandbox.remove() }
+        let account = makeAccount("alice", server: server.url.absoluteString)
+        try await registerLikeVersion1(account)
+        setPushCapabilities(["devices", "object-data", "delete"])
+        try await register(account)
+        #expect(pushRequests() == ["DELETE /ocs/v2.php/apps/notifications/api/v2/push", "DELETE /devices"])
+        #expect(!PushNotifications.isRegistered(account.id, keychain: sandbox.keychain))
+    }
+
+    @Test func aRegistrationOfVersion1IsRenewedOnceTheServerKnowsPhotos() async throws {
+        defer { sandbox.remove() }
+        let account = makeAccount("alice", server: server.url.absoluteString)
+        try await registerLikeVersion1(account)
+        try await register(account)
+        #expect(pushRequests() == ["POST /ocs/v2.php/apps/notifications/api/v2/push", "POST /devices"])
+        // From then on it stays.
+        try await register(account)
+        #expect(pushRequests().count == 2)
+    }
+
+    @Test func aServerThatDoesNotAnswerChangesNothing() async throws {
+        defer { sandbox.remove() }
+        let account = makeAccount("alice", server: server.url.absoluteString)
+        try await registerLikeVersion1(account)
+        server.set { $0.downloads["/ocs/v2.php/cloud/capabilities"] = nil }
+        await #expect(throws: (any Error).self) { try await register(account) }
+        #expect(pushRequests().isEmpty)
+        #expect(PushNotifications.isRegistered(account.id, keychain: sandbox.keychain))
     }
 
     @Test func theSwitchIsRememberedAcrossLaunches() async throws {

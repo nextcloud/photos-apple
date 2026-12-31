@@ -221,8 +221,7 @@ import Testing
         #expect(model.level == .years)
         let items = [media(9, date(2020, 1, 1))]
         model.update(items: items, revision: 1, services: nil)
-        let deadline = ContinuousClock.now + .seconds(20)
-        while model.summary.items != items, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+        await model.summaryBuilt()
         #expect(model.summary.years.map(\.id) == [2020])
     }
 

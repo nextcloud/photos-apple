@@ -150,6 +150,9 @@ final class LibraryZoomModel {
     /// Waits for a level that opens as soon as its summary is there (tests).
     func opened() async { await opening?.value }
 
+    /// Waits until the summary asked for last is built (tests).
+    func summaryBuilt() async { await building?.value }
+
     // MARK: Moves
 
     func stop(for level: LibraryZoomLevel, gridStep: Int) -> LibraryZoomStop {
