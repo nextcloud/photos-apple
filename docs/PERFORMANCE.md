@@ -205,9 +205,10 @@ uploaded to 8093, their server previews at 1024 and 4096 px; HEIC quality 0.7):
 
 Apple M4 Pro (12 cores), 24 GiB RAM, macOS 27.0 (26A428), Xcode 27.2, Release build, synthetic deterministic library
 (`SyntheticLibrary`: 20 years, 8 % videos, 4 % Live Photos, 3 % favourites, 1 000-row pages), no network, no app UI.
-One run per size; the values are the best of three runs for queries. Two test files did not compile optimised
-(`ImagePipelineTests` captured its `URLProtocol` in a `Task`; `MissingLoginTests` used a debug-only `Keychain` helper)
-and were fixed in this pass, so `swift test -c release -Xswiftc -enable-testing` runs again.
+One run of the suite per size: the initial index, the page costs and the database size are single measurements; most
+queries are the best of three runs; the all-match search, memories and select-all are single runs. Two test files did not
+compile optimised (`ImagePipelineTests` captured its `URLProtocol` in a `Task`; `MissingLoginTests` used a debug-only
+`Keychain` helper) and were fixed in this pass, so `swift test -c release -Xswiftc -enable-testing` runs again.
 
 | Metric | Target at 1M items | 200 000 | 500 000 | 1 000 000 | |
 |---|---|---:|---:|---:|---|
@@ -225,20 +226,23 @@ and were fixed in this pass, so `swift test -c release -Xswiftc -enable-testing`
 | Select all: summary of the selection | no budget | 97.6 ms | 252.5 ms | 529.8 ms | |
 | Map cells: Europe | ≤ 200 ms a region change | 18.3 ms | 59.4 ms | 121.5 ms | ✅ |
 
-Scaling from 200 000 to 1 000 000 items (5× data): initial index 5.66×, full grid rows 5.39×, lightweight rows 4.82×,
-search 'berlin' 5.12×, favourites 4.89×, bytes per asset +1.9 % — linear within noise. The slight growth of the
-1 000-row page (89.3 → 97.2 ms) is the initial index's small superlinear part.
+Scaling from 200 000 to 1 000 000 items (5× data): initial index 5.65×, full grid rows 5.39×, lightweight rows 4.83×,
+search 'berlin' 5.10×, favourites 4.89×, bytes per asset +1.9 % — close to the 5× data growth (single runs per size, so
+this shows scaling, not variance). The slight growth of the 1 000-row page (89.3 → 97.2 ms) is the initial index's small
+superlinear part.
 
 Chart: [store-scaling-2026-12-31.svg](media/store-scaling-2026-12-31.svg) (initial index, lightweight and full grid rows,
-zoom summary before/after).
+zoom summary before/after), rendered by `scripts/render-perf-chart.py` from the `PHOTOS_PERF_JSON` files and the summary
+log.
 
 Changes measured or made in this pass:
 
 - **Tile cache month files stay bounded** (`TileCache`): at most 64 month files stay open (least recently used close and
   reopen on their next lookup); critical memory pressure closes them all (`PreviewCache`). Before, every month file
   opened while scrolling stayed mapped with its index dictionary until reset, so memory grew with the months browsed.
-  Test: `TileCacheTests.openMonthFilesAreBounded` (74 months; ≤ 64 open; an evicted month opens again; closed under
-  pressure). RSS was not measured.
+  Test: `TileCacheTests.openMonthFilesAreBounded` (74 months; ≤ 64 open; an evicted month opens again; `closeOpenMonths()`
+  empties it; the critical memory-pressure handler in `PreviewCache` calls it but has no test of its own). RSS was not
+  measured.
 - **Zoom summary without a whole-library map** (`LibrarySummary`): the eager `places: [FileID: Int]` dictionary (one entry
   per photo) is gone. A zoom that starts from the grid finds the photo with the grid model's existing index (O(1),
   `GridModel.index(of:)`, given to the zoom model as `LibraryZoomModel.gridIndex`); `LibrarySummary.index(of:)` scans only

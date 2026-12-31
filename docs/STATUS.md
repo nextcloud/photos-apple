@@ -2233,11 +2233,14 @@ database 687 / 698 / 701 bytes per asset (≤ 2 KiB ✅); timeline lightweight r
 full grid rows (today's feed) 141.1 / 333.6 / 760.2 ms ❌ over the same budget; search text 'berlin' 2.4 / 6.4 / 12.4 ms,
 one month 0.6 / 1.3 / 2.5 ms, favourites 15.0 / 38.9 / 73.5 ms (✅), a text matching every row 242.4 / 643.1 /
 1 361.3 ms ❌; grid details of 200 tiles 0.2 ms; memories 158.9 / 397.7 / 812.1 ms; select-all summary 97.6 / 252.5 /
-529.8 ms; map cells Europe 18.3 / 59.4 / 121.5 ms. Scaling 200k → 1M (5×) is linear within noise (initial index
-5.66×, grid rows 5.39×, lightweight rows 4.82×, search 5.12×, favourites 4.89×; bytes per asset +1.9 %).
+529.8 ms; map cells Europe 18.3 / 59.4 / 121.5 ms. Scaling 200k → 1M (5×) is close to linear (initial index 5.65×,
+grid rows 5.39×, lightweight rows 4.83×, search 5.10×, favourites 4.89×; bytes per asset +1.9 %). One run of the suite
+per size: index, page costs and database size are single measurements, most queries the best of 3, and the all-match
+search, memories and select-all single runs.
 - ✅ **Bounded tile cache** (`TileCache`): at most 64 month files stay open (LRU; older close and reopen on their next
 lookup); critical memory pressure closes them all (`PreviewCache`). Before, every month file opened while scrolling
-stayed mapped with its index until reset. Test `TileCacheTests.openMonthFilesAreBounded`. RSS not measured.
+stayed mapped with its index until reset. Test `TileCacheTests.openMonthFilesAreBounded` (`closeOpenMonths()` called
+directly; the `PreviewCache` critical memory-pressure handler that calls it has no test of its own). RSS not measured.
 - ✅ **Zoom summary without the whole-library map** (`LibrarySummary`): the eager `places: [FileID: Int]` dictionary is gone.
 A zoom that starts from the grid finds the photo by the grid model's existing index (`GridModel.index(of:)`, given to the
 zoom model as `gridIndex`); the summary's `index(of:)` scan is the fallback without a grid. Build of 100 000 items
