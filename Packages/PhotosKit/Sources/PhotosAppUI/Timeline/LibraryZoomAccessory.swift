@@ -55,7 +55,7 @@ enum LibraryZoomAccessory {
         let onReturnToNewest: () -> Void
 
         var body: some View {
-            ZoomLevelSegments(levels: LibraryZoomLevel.pickerSegments, chosen: model.level.pickerSegment, choose: choose)
+            ZoomLevelSegments(chosen: model.level.pickerSegment, choose: choose)
         }
 
         private func choose(_ level: LibraryZoomLevel) {
@@ -70,7 +70,6 @@ enum LibraryZoomAccessory {
     /// The levels as equal segments on the accessory's glass: the chosen one on a sliding capsule of the system's Liquid
     /// Glass, the others plain labels. No track of its own, so the accessory's glass stays the one pill.
     private struct ZoomLevelSegments: View {
-        let levels: [LibraryZoomLevel]
         let chosen: LibraryZoomLevel
         let choose: (LibraryZoomLevel) -> Void
 
@@ -78,7 +77,7 @@ enum LibraryZoomAccessory {
 
         var body: some View {
             HStack(spacing: 0) {
-                ForEach(levels, id: \.self) { level in
+                ForEach(LibraryZoomLevel.pickerSegments, id: \.self) { level in
                     let selected = level == chosen
                     Button {
                         choose(level)
@@ -93,6 +92,9 @@ enum LibraryZoomAccessory {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    // The labels stop growing at some size, as a tab bar's do, so that they never clip in the fixed-height
+                    // segments; a long press shows them large.
+                    .accessibilityShowsLargeContentViewer { Text(LibraryZoomPicker.title(level)) }
                     .background {
                         if selected {
                             Color.clear
@@ -106,6 +108,7 @@ enum LibraryZoomAccessory {
                 }
             }
             .frame(maxWidth: .infinity)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .animation(.snappy(duration: 0.28), value: chosen)
         }
     }

@@ -2441,7 +2441,8 @@ cross-fade: the photos shown on both levels travel and scale from where they wer
   level sits on a sliding capsule of the system's Liquid Glass (`glassEffect`, `matchedGeometryEffect`). The bar has
   only Years · Months · All, as in Apple Photos (issue #46 follow-up); there is no Days segment. The days are reached
   by a pinch or a tap on a month card, and while they are shown All is the lit segment (`LibraryZoomLevel.pickerSegments`,
-  `pickerSegment`). `LibraryZoomAccessory.shows` decides when the picker has the accessory: on a timeline of the Library
+  `pickerSegment`). A tap on All while the days are shown opens All Photos at that day; a tap on All while All is
+  shown returns to the newest photos. `LibraryZoomAccessory.shows` decides when the picker has the accessory: on a timeline of the Library
   or Favorites, with tiles in the grid (photos or the cards of the zoom levels), nothing selected, no activity in the
   accessory, and either away from the newest photos (the grid not pinned at its bottom,
   `GridBottomPin.isPinned`) or on Years, Months and Days. While the grid is only near the newest photos the picker

@@ -33,8 +33,6 @@ public struct LibrarySummary: Sendable {
     public private(set) var years: [Bucket] = []
     public private(set) var months: [Bucket] = []
     public private(set) var days: [Bucket] = []
-    /// Where each item is in `items`.
-    private let places: [FileID: Int]
 
     public static let empty = LibrarySummary(items: [])
 
@@ -48,7 +46,6 @@ public struct LibrarySummary: Sendable {
         items: [GridMedia], quality: [FileID: (quality: Float, isUtility: Bool)] = [:], calendar: Calendar = .current
     ) {
         self.items = items
-        places = Dictionary(items.enumerated().map { ($0.element.fileId, $0.offset) }, uniquingKeysWith: { first, _ in first })
         guard !items.isEmpty else { return }
         var scores = [Float](repeating: 0, count: items.count)
         for (index, item) in items.enumerated() {
@@ -110,8 +107,9 @@ public struct LibrarySummary: Sendable {
         self.bucket(level, containing: bucket.range.lowerBound)
     }
 
-    /// The flat index of an item.
+    /// The flat index of an item. Found by a scan of the items: it is asked once when a zoom starts from the grid, not on
+    /// the scrolling path, and a map of every item's place in memory would cost dozens of megabytes in a large library.
     public func index(of id: FileID) -> Int? {
-        places[id]
+        items.firstIndex { $0.fileId == id }
     }
 }

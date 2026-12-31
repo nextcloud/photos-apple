@@ -13,8 +13,9 @@ import Synchronization
 /// A tile is what a grid cell shows before (or instead of) its preview: in the first frame after a launch, while
 /// flinging through 100 000 photos, and as the final picture at the small zoom steps (Months, Years). Looking one up is a
 /// dictionary lookup in an index that is already in memory and a decode of about 9 KB of JPEG from mapped memory
-/// (0.14 ms on an M-class Mac), with no file opened per photo and nothing waiting for the image pipeline. The month's
-/// file is opened once and stays mapped (the system pages it in and out; it is not app memory).
+/// (0.14 ms on an M-class Mac), with no file opened per photo and nothing waiting for the image pipeline. A month's
+/// file is opened on demand and mapped (the system pages it in and out; it is not app memory); up to 64 stay open, the
+/// least recently used close again (`openMonthLimit`), so a large library's browsing keeps a bounded set.
 ///
 /// Built in the background from the previews in the disk cache (`TileCacheBuilder`); a tile is valid for the ETag it
 /// was made from (with an edit, the edited version's), so a changed photo just misses until the next build.
@@ -27,10 +28,22 @@ public final class TileCache: Sendable {
     /// The bucket decoded tiles are remembered under in the preview cache's memory (`PreviewCache.tileImage`).
     public static let memoryBucket = 128
 
+    /// How many month files stay open at once. Browsing a large library opens month files on demand; the least recently
+    /// used close again, so the mapped files and their indexes stay bounded however large the library is.
+    static let openMonthLimit = 64
+
     public let directory: URL
-    private let blocks = Mutex<[String: Block]>([:])
-    /// Months known to have no file (looked for once until the builder writes one).
-    private let absent = Mutex<Set<String>>([])
+    /// The open month files (least recently used first), the months known to have no file, and a counter per month
+    /// bumped when its file changes: one lock for all of it, so a lookup that missed a file before it was rewritten does
+    /// not mark the new one absent.
+    private struct OpenMonths {
+        var blocks: [String: Block] = [:]
+        var order: [String] = []
+        var absent: Set<String> = []
+        var versions: [String: Int] = [:]
+        var generation = 0
+    }
+    private let months = Mutex(OpenMonths())
 
     public init(directory: URL) {
         self.directory = directory
@@ -105,14 +118,53 @@ public final class TileCache: Sendable {
     }
 
     func block(_ month: String) -> Block? {
-        if let block = blocks.withLock({ $0[month] }) { return block }
-        if absent.withLock({ $0.contains(month) }) { return nil }
+        let (cached, stamp) = months.withLock { state -> (Block?, (generation: Int, version: Int)) in
+            let stamp = (state.generation, state.versions[month] ?? 0)
+            if let block = state.blocks[month] {
+                Self.touch(month, in: &state)
+                return (block, stamp)
+            }
+            return (nil, stamp)
+        }
+        if let cached { return cached }
+        let isAbsent = months.withLock { state in
+            (state.generation, state.versions[month] ?? 0) == stamp && state.absent.contains(month)
+        }
+        if isAbsent { return nil }
         guard let data = try? Data(contentsOf: fileURL(month: month), options: .alwaysMapped), let block = Self.parse(data) else {
-            absent.withLock { _ = $0.insert(month) }
+            months.withLock { state in
+                if (state.generation, state.versions[month] ?? 0) == stamp { state.absent.insert(month) }
+            }
             return nil
         }
-        blocks.withLock { $0[month] = block }
+        months.withLock { state in
+            // A month file rewritten while it was being read is not cached under the old contents.
+            guard (state.generation, state.versions[month] ?? 0) == stamp else { return }
+            state.blocks[month] = block
+            state.absent.remove(month)
+            Self.touch(month, in: &state)
+            while state.order.count > Self.openMonthLimit {
+                state.blocks.removeValue(forKey: state.order.removeFirst())
+            }
+        }
         return block
+    }
+
+    /// Moves `month` to the most recently used end of the order.
+    private static func touch(_ month: String, in state: inout OpenMonths) {
+        state.order.removeAll { $0 == month }
+        state.order.append(month)
+    }
+
+    /// How many month files are open now (tests).
+    var openMonthCount: Int { months.withLock { $0.blocks.count } }
+
+    /// Closes every open month file; the next lookup opens it again. Called under critical memory pressure.
+    func closeOpenMonths() {
+        months.withLock { state in
+            state.blocks = [:]
+            state.order = []
+        }
     }
 
     /// The index of a month's file, for the builder.
@@ -120,14 +172,23 @@ public final class TileCache: Sendable {
 
     /// The month's file changed or went: the next lookup opens it again.
     func invalidate(_ month: String) {
-        blocks.withLock { $0[month] = nil }
-        absent.withLock { _ = $0.remove(month) }
+        months.withLock { state in
+            state.blocks[month] = nil
+            state.order.removeAll { $0 == month }
+            state.absent.remove(month)
+            state.versions[month, default: 0] += 1
+        }
     }
 
     /// Everything goes (the preview cache was cleared).
     public func reset() {
-        blocks.withLock { $0 = [:] }
-        absent.withLock { $0 = [] }
+        months.withLock { state in
+            state.blocks = [:]
+            state.order = []
+            state.absent = []
+            state.versions = [:]
+            state.generation += 1
+        }
     }
 
     /// Months that have a file, and how large it is.

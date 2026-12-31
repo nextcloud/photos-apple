@@ -1,8 +1,9 @@
 # Performance: how it is measured, baselines
 
 SPEC §10 sets the budgets on devices (iPhone 15, M1 iPad Air, M1 MacBook Air, 100 000 photos). Until someone runs
-DEVICE-TEST-PLAN D8 on hardware, these are the numbers we have: the store on a synthetic 100 000-item library (unit
-tests), and the app itself in the iPhone simulator and on the Mac against the local test server (504 photos). Simulator
+DEVICE-TEST-PLAN D8 on hardware, these are the numbers we have: the store on synthetic 100 000-item and
+200 000–1 000 000-item libraries (unit tests), and the app itself in the iPhone simulator and on the Mac against the
+local test server (504 photos). Simulator
 numbers are **indicative only**: it runs on the Mac's CPU and GPU, has no 120 Hz display and no memory limit like a
 phone's. A regression of a baseline matters more than its distance to the budget.
 
@@ -11,6 +12,7 @@ phone's. A regression of a baseline matters more than its distance to the budget
 | What | Where | Tool |
 |---|---|---|
 | Store queries, search, map clustering, sync bookkeeping at 100 000 items | `LargeLibraryPerformanceTests` (unit tests, `PERF` lines) | Swift Testing, wall clock |
+| Store at 200 000, 500 000 and 1 000 000 items (initial index, timeline, search, selection, map) | `ScaleBenchmarksTests` (`PERF` lines; JSON with `PHOTOS_PERF_JSON`) | Swift Testing, wall clock; Release build |
 | Launch, scrolling, viewer paging, memory (iPhone, iPad) | `UITests/PerformanceTests` via `scripts/measure-performance.sh ios <udid>` | `XCTApplicationLaunchMetric`, `XCTOSSignpostMetric.scrollDecelerationMetric` / `scrollDraggingMetric` (hitch time ratio, frame rate), `XCTMemoryMetric`, `XCTClockMetric` |
 | Launch → first pictures (every platform) | `LaunchMetrics` (PhotosMedia): log lines "Launch: first picture / first screen after N ms", time since the **process start** (kernel) | `log show`, collected by the script |
 | Tile and viewer time to show | `CacheMetrics` (SPEC §18.1.3): Settings › Server › Cache performance, written to `Library/Caches/cache-metrics.json` | collected by the script |
@@ -199,9 +201,79 @@ uploaded to 8093, their server previews at 1024 and 4096 px; HEIC quality 0.7):
 | Decode at 1024 px, 4096 px file | 16.5–51.4 ms | 26.9–52.5 ms | ±, faster for the largest |
 | Decode, all 24 | 403 ms | 551 ms | |
 
+### Round 13 (speed, 2026-12-31): large libraries (200 000–1 000 000 items), bounded tile cache
+
+Apple M4 Pro (12 cores), 24 GiB RAM, macOS 27.0 (26A428), Xcode 27.2, Release build, synthetic deterministic library
+(`SyntheticLibrary`: 20 years, 8 % videos, 4 % Live Photos, 3 % favourites, 1 000-row pages), no network, no app UI.
+One run per size; the values are the best of three runs for queries. Two test files did not compile optimised
+(`ImagePipelineTests` captured its `URLProtocol` in a `Task`; `MissingLoginTests` used a debug-only `Keychain` helper)
+and were fixed in this pass, so `swift test -c release -Xswiftc -enable-testing` runs again.
+
+| Metric | Target at 1M items | 200 000 | 500 000 | 1 000 000 | |
+|---|---|---:|---:|---:|---|
+| Initial index (store only, 1 000-row pages) | ≤ 40 / 100 / 200 s | 16.3 s | 43.6 s | 92.3 s | ✅ |
+| Upsert of a 1 000-row page, last tenth | not grow with the index | 89.3 ms | 94.0 ms | 97.2 ms | ✅ (first tenth 73.4 / 76.7 / 79.2 ms) |
+| Database bytes per asset (with search index) | ≤ 2 KiB | 687 B | 698 B | 701 B | ✅ |
+| Timeline, lightweight rows (`timelineRows(.all)`) | ≤ 100 / 150 / 200 ms | 33.4 ms | 79.4 ms | 161.0 ms | ✅ |
+| Timeline, full grid rows (`gridItems(.all)`, today's feed) | ≤ 100 / 150 / 200 ms | 141.1 ms | 333.6 ms | 760.2 ms | ❌ |
+| Grid details of 200 tiles (`gridMedia`) | ≤ 30 / 40 / 50 ms | 0.2 ms | 0.2 ms | 0.2 ms | ✅ |
+| Search: text 'berlin' (indexed) | ≤ 100 / 150 / 250 ms | 2.4 ms | 6.4 ms | 12.4 ms | ✅ |
+| Search: one month (date range) | ≤ 50 / 75 / 100 ms | 0.6 ms | 1.3 ms | 2.5 ms | ✅ |
+| Search: favourites | ≤ 100 / 150 / 250 ms | 15.0 ms | 38.9 ms | 73.5 ms | ✅ |
+| Search: text 'photos' (matches every row) | ≤ 250 ms | 242.4 ms | 643.1 ms | 1 361.3 ms | ❌ worst case |
+| Memories (on this day, trips, year in review) | no budget | 158.9 ms | 397.7 ms | 812.1 ms | |
+| Select all: summary of the selection | no budget | 97.6 ms | 252.5 ms | 529.8 ms | |
+| Map cells: Europe | ≤ 200 ms a region change | 18.3 ms | 59.4 ms | 121.5 ms | ✅ |
+
+Scaling from 200 000 to 1 000 000 items (5× data): initial index 5.66×, full grid rows 5.39×, lightweight rows 4.82×,
+search 'berlin' 5.12×, favourites 4.89×, bytes per asset +1.9 % — linear within noise. The slight growth of the
+1 000-row page (89.3 → 97.2 ms) is the initial index's small superlinear part.
+
+Chart: [store-scaling-2026-12-31.svg](media/store-scaling-2026-12-31.svg) (initial index, lightweight and full grid rows,
+zoom summary before/after).
+
+Changes measured or made in this pass:
+
+- **Tile cache month files stay bounded** (`TileCache`): at most 64 month files stay open (least recently used close and
+  reopen on their next lookup); critical memory pressure closes them all (`PreviewCache`). Before, every month file
+  opened while scrolling stayed mapped with its index dictionary until reset, so memory grew with the months browsed.
+  Test: `TileCacheTests.openMonthFilesAreBounded` (74 months; ≤ 64 open; an evicted month opens again; closed under
+  pressure). RSS was not measured.
+- **Zoom summary without a whole-library map** (`LibrarySummary`): the eager `places: [FileID: Int]` dictionary (one entry
+  per photo) is gone. A zoom that starts from the grid finds the photo with the grid model's existing index (O(1),
+  `GridModel.index(of:)`, given to the zoom model as `LibraryZoomModel.gridIndex`); `LibrarySummary.index(of:)` scans only
+  as a fallback when there is no grid (tests). Build of 100 000 items (Release, best of 3): 41.2 → 34.7 ms (−16 %); the
+  O(N) dictionary memory (a million entries at 1M items) is no longer allocated. RSS was not measured.
+- **Prefetch trimming in one step** (`ImagePipeline.prefetch`): a batch is trimmed with one `removeFirst(excess)`, not
+  one `removeFirst()` per key (quadratic before). Logic covered by `ImagePipelineTests`, no benchmark of its own.
+- **Benchmarks at scale**: `ScaleBenchmarksTests` (synthetic 200k/500k/1M; `PERF` lines and JSON via `PHOTOS_PERF_JSON`).
+- Store suite at 100 000 items re-run after the changes: unchanged within noise (initial index 7.96 s, full grid rows
+  65.5 ms, lightweight rows 15.2 ms, one favourite 7.8 ms; baseline 7.99 s, 64.7 ms, 15.4 ms, 6.1 ms).
+
+**NOT MEASURED** in this pass: app launch (cold/warm) and first pictures at scale; app memory (steady-state and peak) and
+scroll FPS/120 Hz at 1M; endurance (30 min); network profiles (LAN/Wi-Fi/mobile/poor/offline); video, upload and image
+pipeline benchmarks at scale. They need D8 on a device and the UI harness against a server.
+
+Remaining bottlenecks (with evidence):
+
+- The Library timeline in the app still uses `observeGrid` (`TimelineScreen.observe`) and keeps every `GridMedia` (five
+  heap strings each) in memory, rebuilding the whole array and grid model on one change. `timelineRows`/`observeTimeline`
+  plus `gridMedia(ids)` exist, are 4.7× faster at 1M (161 ms against 760 ms) and use about 40 bytes a row, but have no
+  production caller yet. This is the main 1M scalability item; not changed here.
+- A search matching every row returns the whole library (1.36 s and a 1M `GridMedia` array at 1M items); capping or
+  paging results would fix that.
+- `LibrarySummary` still holds a copy of all items while a summary level is shown; buckets with their key photos would
+  be enough.
+- `LibraryLaunchPrefetch` reads and builds the full library once and the first `observeGrid` does it again.
+
 ## Re-running
 
 ```sh
+cd Packages/PhotosKit
+PHOTOS_PERFORMANCE_ITEMS=1000000 PHOTOS_PERF_JSON=/tmp/scale-1m.json \
+  swift test -c release -Xswiftc -enable-testing --filter ScaleBenchmarksTests
+swift test -c release -Xswiftc -enable-testing --filter "LargeLibraryPerformanceTests|StoreHotPathPerformanceTests"
+cd ../..
 xcodegen generate
 scripts/measure-performance.sh ios <simulator udid> /tmp/perf-ios      # about 20 minutes on an idle Mac
 xcodebuild -scheme NextcloudPhotos -destination 'platform=macOS' CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \

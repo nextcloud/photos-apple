@@ -91,6 +91,12 @@ final class PreviewStubServer: Sendable {
     }
 }
 
+/// Carries a URLProtocol into a sending closure: URLProtocol is not Sendable and the SDK isolates it, but the stub only
+/// talks to its thread-safe `client` while a request is being answered.
+private struct UncheckedStub: @unchecked Sendable {
+    let stub: PreviewStubProtocol
+}
+
 final class PreviewStubProtocol: URLProtocol, @unchecked Sendable {
     static let servers = Mutex<[String: PreviewStubServer]>([:])
     /// Guards the one-time end of a request (answered or cancelled).
@@ -106,19 +112,22 @@ final class PreviewStubProtocol: URLProtocol, @unchecked Sendable {
             client?.urlProtocol(self, didFailWithError: URLError(.badURL))
             return
         }
+        // The Task runs off URLSession's queue; `self` (URLProtocol) travels in an unchecked-Sendable box, as the SDK's
+        // URLProtocol is not Sendable and regions reject its capture in optimised builds.
+        let box = UncheckedStub(stub: self)
         Task {
             await server.begin(fileId)
             // A small delay keeps answers from arriving before the test has looked at the queue.
             try? await Task.sleep(for: .milliseconds(5))
-            guard finish() else { return }
+            guard box.stub.finish() else { return }
             server.end(fileId, cancelled: false)
             let missing: Bool = server.state.withLock { $0.missing.contains(fileId) }
             let response = HTTPURLResponse(
                 url: url, statusCode: missing ? 404 : 200, httpVersion: "HTTP/1.1",
                 headerFields: ["Content-Type": missing ? "application/json" : "image/jpeg"])!
-            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            client?.urlProtocol(self, didLoad: missing ? Data("[]".utf8) : server.image)
-            client?.urlProtocolDidFinishLoading(self)
+            box.stub.client?.urlProtocol(box.stub, didReceive: response, cacheStoragePolicy: .notAllowed)
+            box.stub.client?.urlProtocol(box.stub, didLoad: missing ? Data("[]".utf8) : server.image)
+            box.stub.client?.urlProtocolDidFinishLoading(box.stub)
         }
     }
 

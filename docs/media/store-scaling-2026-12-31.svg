@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="616" viewBox="0 0 960 616" role="img" aria-label="Store benchmarks at 200 000, 500 000 and 1 000 000 items">
+<rect width="960" height="616" rx="18" fill="#ffffff" stroke="#dfe5ec"/>
+<text x="30" y="46" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="24" font-weight="800" fill="#1c2530">Store at scale: 200 000 / 500 000 / 1 000 000 items</text>
+<text x="30" y="72" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" fill="#5a6675">Nextcloud Photos Apple · synthetic library (20 years, 8 % videos, 3 % favourites) · best of 3 runs</text>
+<text x="30" y="91" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" fill="#5a6675">Release build · Apple M4 Pro · macOS 27.0 · Xcode 27.2 · measured 2026-12-31</text>
+<rect x="26" y="110" width="446" height="210" rx="14" fill="#f7f9fb" stroke="#dfe5ec"/>
+<text x="46" y="138" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1c2530">Initial index (store only)</text>
+<text x="46" y="156" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#5a6675">seconds · 1 000-row pages</text>
+<line x1="80" y1="180.0" x2="446" y2="180.0" stroke="#dfe5ec" stroke-width="1"/>
+<text x="72" y="184.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">200</text>
+<line x1="80" y1="207.3" x2="446" y2="207.3" stroke="#dfe5ec" stroke-width="1"/>
+<text x="72" y="211.3" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">133</text>
+<line x1="80" y1="234.7" x2="446" y2="234.7" stroke="#dfe5ec" stroke-width="1"/>
+<text x="72" y="238.7" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">67</text>
+<line x1="80" y1="262.0" x2="446" y2="262.0" stroke="#dfe5ec" stroke-width="1"/>
+<text x="72" y="266.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">0</text>
+<rect x="110.5" y="255.3" width="61.0" height="6.7" rx="5" fill="#2e8b57"/>
+<text x="141.0" y="248.3" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1c2530">16.3 s</text>
+<text x="141.0" y="282.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#1c2530">200k</text>
+<rect x="232.5" y="244.1" width="61.0" height="17.9" rx="5" fill="#2e8b57"/>
+<text x="263.0" y="237.1" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1c2530">43.6 s</text>
+<text x="263.0" y="282.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#1c2530">500k</text>
+<rect x="354.5" y="224.2" width="61.0" height="37.8" rx="5" fill="#2e8b57"/>
+<text x="385.0" y="217.2" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1c2530">92.3 s</text>
+<text x="385.0" y="282.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#1c2530">1M</text>
+<text x="46" y="306" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11" fill="#5a6675">Budget 40 / 100 / 200 s — all pass ✅</text>
+<rect x="488" y="110" width="446" height="210" rx="14" fill="#f7f9fb" stroke="#dfe5ec"/>
+<text x="508" y="138" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1c2530">Timeline: lightweight rows</text>
+<text x="508" y="156" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#5a6675">milliseconds · timelineRows(.all)</text>
+<line x1="542" y1="180.0" x2="908" y2="180.0" stroke="#dfe5ec" stroke-width="1"/>
+<text x="534" y="184.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">200</text>
+<line x1="542" y1="207.3" x2="908" y2="207.3" stroke="#dfe5ec" stroke-width="1"/>
+<text x="534" y="211.3" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">133</text>
+<line x1="542" y1="234.7" x2="908" y2="234.7" stroke="#dfe5ec" stroke-width="1"/>
+<text x="534" y="238.7" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">67</text>
+<line x1="542" y1="262.0" x2="908" y2="262.0" stroke="#dfe5ec" stroke-width="1"/>
+<text x="534" y="266.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">0</text>
+<rect x="572.5" y="248.3" width="61.0" height="13.7" rx="5" fill="#2e8b57"/>
+<text x="603.0" y="241.3" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1c2530">33.4 ms</text>
+<text x="603.0" y="282.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#1c2530">200k</text>
+<rect x="694.5" y="229.4" width="61.0" height="32.6" rx="5" fill="#2e8b57"/>
+<text x="725.0" y="222.4" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1c2530">79.4 ms</text>
+<text x="725.0" y="282.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#1c2530">500k</text>
+<rect x="816.5" y="196.0" width="61.0" height="66.0" rx="5" fill="#2e8b57"/>
+<text x="847.0" y="189.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1c2530">161.1 ms</text>
+<text x="847.0" y="282.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#1c2530">1M</text>
+<text x="508" y="306" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11" fill="#5a6675">Budget 100 / 150 / 200 ms — all pass ✅</text>
+<rect x="26" y="332" width="446" height="210" rx="14" fill="#f7f9fb" stroke="#dfe5ec"/>
+<text x="46" y="360" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1c2530">Timeline: full grid rows (today's feed)</text>
+<text x="46" y="378" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#5a6675">milliseconds · gridItems(.all), all strings in memory</text>
+<line x1="80" y1="402.0" x2="446" y2="402.0" stroke="#dfe5ec" stroke-width="1"/>
+<text x="72" y="406.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">800</text>
+<line x1="80" y1="429.3" x2="446" y2="429.3" stroke="#dfe5ec" stroke-width="1"/>
+<text x="72" y="433.3" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">533</text>
+<line x1="80" y1="456.7" x2="446" y2="456.7" stroke="#dfe5ec" stroke-width="1"/>
+<text x="72" y="460.7" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">267</text>
+<line x1="80" y1="484.0" x2="446" y2="484.0" stroke="#dfe5ec" stroke-width="1"/>
+<text x="72" y="488.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">0</text>
+<rect x="110.5" y="469.5" width="61.0" height="14.5" rx="5" fill="#c93a3a"/>
+<text x="141.0" y="462.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1c2530">141.1 ms</text>
+<text x="141.0" y="504.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#1c2530">200k</text>
+<rect x="232.5" y="449.8" width="61.0" height="34.2" rx="5" fill="#c93a3a"/>
+<text x="263.0" y="442.8" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1c2530">333.6 ms</text>
+<text x="263.0" y="504.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#1c2530">500k</text>
+<rect x="354.5" y="406.1" width="61.0" height="77.9" rx="5" fill="#c93a3a"/>
+<text x="385.0" y="399.1" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1c2530">760.2 ms</text>
+<text x="385.0" y="504.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#1c2530">1M</text>
+<text x="46" y="528" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11" fill="#5a6675">Budget 100 / 150 / 200 ms — over budget ❌ (4.7× slower)</text>
+<rect x="488" y="332" width="446" height="210" rx="14" fill="#f7f9fb" stroke="#dfe5ec"/>
+<text x="508" y="360" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1c2530">Zoom summary build (100 000 items)</text>
+<text x="508" y="378" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#5a6675">milliseconds · before / after removing the map</text>
+<line x1="542" y1="402.0" x2="908" y2="402.0" stroke="#dfe5ec" stroke-width="1"/>
+<text x="534" y="406.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">50</text>
+<line x1="542" y1="429.3" x2="908" y2="429.3" stroke="#dfe5ec" stroke-width="1"/>
+<text x="534" y="433.3" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">33</text>
+<line x1="542" y1="456.7" x2="908" y2="456.7" stroke="#dfe5ec" stroke-width="1"/>
+<text x="534" y="460.7" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">17</text>
+<line x1="542" y1="484.0" x2="908" y2="484.0" stroke="#dfe5ec" stroke-width="1"/>
+<text x="534" y="488.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" fill="#5a6675">0</text>
+<rect x="594.5" y="416.4" width="78.0" height="67.6" rx="5" fill="#8a97a6"/>
+<text x="633.5" y="409.4" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1c2530">41.2 ms</text>
+<text x="633.5" y="504.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#1c2530">before</text>
+<rect x="777.5" y="427.2" width="78.0" height="56.8" rx="5" fill="#2e8b57"/>
+<text x="816.5" y="420.2" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1c2530">34.6 ms</text>
+<text x="816.5" y="504.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#1c2530">after</text>
+<text x="508" y="528" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11" fill="#5a6675">Best of 3 · −16 % · no 1M-entry index map ✅</text>
+<text x="30" y="584" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#5a6675">Source: docs/PERFORMANCE.md (Round 13) · database 687 / 698 / 701 bytes per asset (budget ≤ 2 KiB)</text>
+<text x="30" y="602" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11.5" fill="#5a6675">Scaling 200k → 1M (5× data): 5.66× index, 4.82× lightweight rows — linear within run-to-run noise</text>
+</svg>

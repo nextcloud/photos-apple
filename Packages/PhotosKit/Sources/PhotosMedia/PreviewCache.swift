@@ -79,7 +79,11 @@ public final class PreviewCache: @unchecked Sendable {
         // is on screen stays (SPEC §18.2): the large decodes go first.
         pressure.setEventHandler { [weak self] in
             guard let self else { return }
-            memory.relieve(memoryPressure.data.contains(.critical) ? .critical : .warning)
+            let critical = memoryPressure.data.contains(.critical)
+            memory.relieve(critical ? .critical : .warning)
+            // Under critical pressure the open tile month files go too (their indexes and mappings; the next lookup
+            // opens a file again, it is not a decode the app has to wait for long).
+            if critical { tiles.closeOpenMonths() }
         }
         pressure.activate()
     }

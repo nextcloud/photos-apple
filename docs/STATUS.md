@@ -2199,8 +2199,10 @@ Pro, iPad Pro 13-inch) against 8089; shots and accessibility trees in `~/aloha-w
   in a pill, and was dropped (`LibraryZoomAccessoryView` now draws the segments, so a tap on the chosen All is heard by
   the button itself; the window tap catcher `ZoomReselectCatcher` is gone). The bar has only Years · Months · All, as in
   Apple Photos: no Days segment (`LibraryZoomLevel.pickerSegments`). The days come from a pinch or a tap on a month
-  card, and while they are shown All is the lit segment (`pickerSegment`); a tap on it goes to All Photos. The floating
-  capsule of iPad and Vision Pro has the same three segments. The accessory slot is shared with the
+  card, and while they are shown All is the lit segment (`pickerSegment`); a tap on it opens All Photos at that day, while
+  a tap on All on All Photos goes to the newest photos. The segments stop growing at XXX Large text size and show their
+  labels large on a long press, so they never clip in the fixed-height accessory. The floating capsule of iPad and Vision
+  Pro has the same three segments. The accessory slot is shared with the
   activity accessory: an upload, the backup or an import shows instead while it runs. `LibraryZoomAccessory.shows` decides when the picker is there: a timeline of the Library (also
   Favorites), photos in the grid, nothing selected and either away from the pinned newest photos
   (`GridBottomPin.isPinned`, reported through `GridTileLocator.isAtNewest`/`atNewestChanged`,
@@ -2222,6 +2224,33 @@ Pro, iPad Pro 13-inch) against 8089; shots and accessibility trees in `~/aloha-w
   Photos), tabs back. The UI test `FeelTourTests.testZoomLevelsTour` failed once at a synthesized pinch into the days
   that did not move (the picker stayed on Months); unrelated to the bar and not reproducible on reruns.
   Unit test `LibraryZoomAccessoryTests.theBarHasOnlyYearsMonthsAndAll`.
+
+## Performance pass 2026-12-31 — Large libraries (200k–1M items): measured store, bounded tile cache, smaller zoom summary
+- ✅ **Measured on synthetic 200 000, 500 000 and 1 000 000 items** (`ScaleBenchmarksTests`, Release build, Apple M4 Pro,
+macOS 27.0, Xcode 27.2, deterministic `SyntheticLibrary`, best of 3 runs; full table: `docs/PERFORMANCE.md`, Round 13):
+initial index (store only) 16.3 / 43.6 / 92.3 s (budget 40 / 100 / 200 s ✅); 1 000-row page 89.3 / 94.0 / 97.2 ms;
+database 687 / 698 / 701 bytes per asset (≤ 2 KiB ✅); timeline lightweight rows 33.4 / 79.4 / 161.0 ms (≤ 100 / 150 / 200 ✅);
+full grid rows (today's feed) 141.1 / 333.6 / 760.2 ms ❌ over the same budget; search text 'berlin' 2.4 / 6.4 / 12.4 ms,
+one month 0.6 / 1.3 / 2.5 ms, favourites 15.0 / 38.9 / 73.5 ms (✅), a text matching every row 242.4 / 643.1 /
+1 361.3 ms ❌; grid details of 200 tiles 0.2 ms; memories 158.9 / 397.7 / 812.1 ms; select-all summary 97.6 / 252.5 /
+529.8 ms; map cells Europe 18.3 / 59.4 / 121.5 ms. Scaling 200k → 1M (5×) is linear within noise (initial index
+5.66×, grid rows 5.39×, lightweight rows 4.82×, search 5.12×, favourites 4.89×; bytes per asset +1.9 %).
+- ✅ **Bounded tile cache** (`TileCache`): at most 64 month files stay open (LRU; older close and reopen on their next
+lookup); critical memory pressure closes them all (`PreviewCache`). Before, every month file opened while scrolling
+stayed mapped with its index until reset. Test `TileCacheTests.openMonthFilesAreBounded`. RSS not measured.
+- ✅ **Zoom summary without the whole-library map** (`LibrarySummary`): the eager `places: [FileID: Int]` dictionary is gone.
+A zoom that starts from the grid finds the photo by the grid model's existing index (`GridModel.index(of:)`, given to the
+zoom model as `gridIndex`); the summary's `index(of:)` scan is the fallback without a grid. Build of 100 000 items
+(Release, best of 3): 41.2 → 34.7 ms (−16 %); the O(N) dictionary memory is no longer allocated (RSS not measured).
+- ✅ **Prefetch trimming in one step** (`ImagePipeline.prefetch`); optimised benchmarks build again (`ImagePipelineTests`
+and `MissingLoginTests` release-compile fixes, test-only).
+- Checks: `swift-format lint --strict` clean on changed files; Release store suite at 100 000 items passes
+(`LargeLibraryPerformanceTests` + `StoreHotPathPerformanceTests`, unchanged within noise: 7.96 s initial index, 65.5 ms
+full grid rows, 15.2 ms lightweight rows, 7.8 ms one favourite); `ScaleBenchmarksTests` passes at 200 000, 500 000 and
+1 000 000 items; `TileCacheTests`, `LibrarySummaryTests`, `ImagePipelineTests` (25 tests) pass in Debug. 🟡 NOT MEASURED
+in this pass: app launch, memory, FPS and endurance at scale, network profiles, video/upload — these need device D8 and
+the UI harness. Remaining main bottleneck: the app's Library feed still uses `observeGrid` and holds every `GridMedia`
+in memory; `timelineRows`/`observeTimeline` + `gridMedia(ids)` are 4.7× faster and far lighter but unused in production.
 
 ## Frontend pass 2026-12-20 — Library picker and library scope (issues #46, #47)
 - ✅ **Compact view picker** (issue #46, #49): iPhone, iPad and Vision Pro show the Library's zoom levels as a

@@ -225,6 +225,11 @@ public struct GridModel: Sendable {
         indexById[id].flatMap(position(ofIndex:))
     }
 
+    /// The item's flat index in `items` (display order), nil when it is not in the grid.
+    public func index(of id: FileID) -> Int? {
+        indexById[id]
+    }
+
     public func flatIndex(section: Int, item: Int) -> Int? {
         guard sections.indices.contains(section) else { return nil }
         let section = sections[section]

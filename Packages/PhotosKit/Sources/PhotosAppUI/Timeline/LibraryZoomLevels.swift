@@ -46,6 +46,9 @@ final class LibraryZoomModel {
     var lastGridStep = GridColumns.default
     /// The photo at the top of the grid (set by the grid's screen).
     @ObservationIgnored var gridTopItem: @MainActor () -> FileID? = { nil }
+    /// The grid's flat index of a photo (set by the grid's screen). The summary holds the same items in the same order,
+    /// so a zoom finds its photo with the grid's index instead of scanning the summary's items.
+    @ObservationIgnored var gridIndex: @MainActor (FileID) -> Int? = { _ in nil }
     /// The grid is at its bottom, showing the newest photos (set by the grid's screen).
     @ObservationIgnored var gridAtBottom: @MainActor () -> Bool = { false }
     /// The grid is at its bottom now (the newest photos, as the notices under them count it): the zoom levels while
@@ -94,6 +97,13 @@ final class LibraryZoomModel {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         level = LibraryZoomLevel(rawValue: defaults.string(forKey: LibraryZoomLevel.storageKey) ?? "") ?? .all
+    }
+
+    /// Where `id` is in `summary.items`: from the grid's index when it agrees with the summary, else searched for
+    /// (the grid may have a newer item list while the summary is rebuilt).
+    private func summaryIndex(of id: FileID) -> Int? {
+        if let index = gridIndex(id), index < summary.items.count, summary.items[index].fileId == id { return index }
+        return summary.index(of: id)
     }
 
     // MARK: Summary
@@ -201,7 +211,7 @@ final class LibraryZoomModel {
         lastGridStep = currentStep == ladder.densestGrid.map(Self.step(of:)) ? GridColumns.default : currentStep
         anchor = point
         zoomedIn = false
-        let index = fileId.flatMap { summary.index(of: $0) }
+        let index = fileId.flatMap { summaryIndex(of: $0) }
         let day = index.flatMap { summary.bucket(.days, containing: $0) }
         focus[.days] = day?.id
         heroSource = index.map { summary.items[$0] }
@@ -233,7 +243,7 @@ final class LibraryZoomModel {
         // bottom of the grid (the newest photos) the target opens at its bottom too, like the grid itself.
         let topIndex: Int?
         if level == .all {
-            topIndex = gridAtBottom() ? nil : gridTopItem().flatMap { summary.index(of: $0) }
+            topIndex = gridAtBottom() ? nil : gridTopItem().flatMap { summaryIndex(of: $0) }
         } else {
             let bucket =
                 visible[level].flatMap { id in summary.buckets(level).first { $0.id == id } }
@@ -513,6 +523,7 @@ struct LibraryZoomOverlay: ViewModifier {
                     let etag = images.displayedEtag(fileId: item.fileId, etag: item.etag)
                     return images.cache.bestMemoryImage(fileId: item.fileId, etag: etag, upTo: 1024)
                 }
+                model.gridIndex = { [weak feed] id in feed?.model.index(of: id) }
             }
             #if !os(macOS)
                 .overlay(alignment: .bottom) {

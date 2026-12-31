@@ -335,10 +335,12 @@ public actor ImagePipeline {
             queuedPrefetches[lane, default: []].append(key)
         }
         for lane in [Lane.local, .network] {
-            while queuedPrefetches[lane, default: []].count > limits.queuedPrefetches {
-                let key = queuedPrefetches[lane, default: []].removeFirst()
-                if loads[key]?.waiters.isEmpty == true { loads[key] = nil }
-            }
+            // Trim in one step: removing one key at a time from the front of a large batch was quadratic.
+            let excess = (queuedPrefetches[lane]?.count ?? 0) - limits.queuedPrefetches
+            guard excess > 0, var queue = queuedPrefetches[lane] else { continue }
+            for key in queue.prefix(excess) where loads[key]?.waiters.isEmpty == true { loads[key] = nil }
+            queue.removeFirst(excess)
+            queuedPrefetches[lane] = queue
         }
         startLoads()
     }
