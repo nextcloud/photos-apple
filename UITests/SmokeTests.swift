@@ -101,14 +101,30 @@ final class SmokeTests: XCTestCase {
         shot("library")
     }
 
-    func testOpeningAndClosingTheViewer() {
+    /// The collection view may keep off-screen cells in its accessibility tree. Existence alone does not mean that
+    /// a tile is visible or tappable, especially when the Library opens at the newest photos (the bottom of the grid).
+    private func waitForHittableTile() -> XCUIElement? {
+        let deadline = Date().addingTimeInterval(Self.wait)
+        repeat {
+            let visible = tiles.allElementsBoundByIndex.filter(\.isHittable)
+            if !visible.isEmpty { return visible[visible.count / 2] }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while Date() < deadline
+        return nil
+    }
+
+    func testOpeningAndClosingTheViewer() throws {
         waitForTimeline()
-        let first = tiles.firstMatch
-        #if os(macOS)
-            first.click()
-        #else
-            first.tap()
-        #endif
+        let tile = try XCTUnwrap(waitForHittableTile(), "No photo tile became hittable")
+        XCTAssertTrue(tile.isHittable, "No visible photo to open")
+        XCTContext.runActivity(named: "Open visible tile: \(tile.label)") { _ in
+            shot("viewer-source")
+            #if os(macOS)
+                tile.click()
+            #else
+                tile.tap()
+            #endif
+        }
         // The viewer's toolbar has an Info button; the grid has none.
         let info = app.buttons["Info"].firstMatch
         XCTAssertTrue(info.waitForExistence(timeout: Self.wait), "The viewer did not open")
