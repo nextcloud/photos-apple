@@ -181,10 +181,12 @@ public struct LibraryStore: Sendable {
     /// Live updates of the timeline as lightweight rows; cheap enough to follow a running sync (see `observeGrid` for
     /// what `interval` does). Pair it with `gridMedia(_:)` for the tiles on screen.
     public func observeTimeline(
-        _ filter: MediaFilter = .all, excludedFolders: [String] = [], coalescing interval: Duration = .milliseconds(300)
+        _ filter: MediaFilter = .all, excludedFolders: [String] = [], culling: CullingFilter = .all,
+        coalescing interval: Duration = .milliseconds(300)
     ) -> AsyncThrowingStream<[TimelineRow], any Error> {
         observeCoalesced(interval: interval) { [scope] among in
-            Self.sql(for: filter, excludedPrefixes: excludedFolders, columns: Self.timelineColumns, among: among, scope: scope)
+            Self.sql(
+                for: filter, excludedPrefixes: excludedFolders, columns: Self.timelineColumns, culling: culling, among: among, scope: scope)
         } fetch: { db, sql, arguments in
             try Self.fetchTimeline(db, sql: sql, arguments: arguments)
         }

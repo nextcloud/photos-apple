@@ -611,7 +611,7 @@ struct PhotosImportRemote: ImportRemote {
 
     func didUpload(_ uploaded: UploadedFile, metadata: ImportMetadata, comment: Bool) async {
         guard let item = try? await api.items(fileIds: [uploaded.fileId], properties: DAVProp.mediaIndex).first else { return }
-        try? library.upsert([item])
+        _ = try? library.upsert([item])
         if metadataEditing, !item.hasLocation, let latitude = metadata.latitude, let longitude = metadata.longitude {
             try? await api.setMetadata(userPath: item.path, latitude: latitude, longitude: longitude)
         }

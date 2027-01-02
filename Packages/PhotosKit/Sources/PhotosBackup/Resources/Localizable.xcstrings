@@ -1,6 +1,28 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "- Not reached yet (the import was stopped; resume it to continue): %lld" : {
+      "comment" : "Import report line.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Noch nicht erreicht (der Import wurde angehalten; setze ihn fort, um weiterzumachen): %lld"
+          }
+        }
+      }
+    },
+    "“%@” in the ZIP archive is damaged." : {
+      "comment" : "Google Takeout import: one file inside the ZIP archive failed its checksum. The argument is its name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ im ZIP-Archiv ist beschädigt."
+          }
+        }
+      }
+    },
     "%@: the copy on the server differs from the card." : {
       "comment" : "Card import failure: the file name. The file is not deleted from the card.",
       "localizations" : {
@@ -13,7 +35,7 @@
       }
     },
     "%lld albums" : {
-      "comment" : "Import summary: number of albums. Has plural forms.",
+      "comment" : "Import summary: number of albums.",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -54,7 +76,7 @@
       }
     },
     "%lld items were not imported (see below)." : {
-      "comment" : "Import report: some photos did not arrive. Has plural forms.",
+      "comment" : "Import report: some photos did not arrive.",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -95,7 +117,7 @@
       }
     },
     "%lld photos and videos" : {
-      "comment" : "Import summary: how many photos and videos are now on the server. Has plural forms.",
+      "comment" : "Import summary: how many photos and videos are now on the server.",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -131,17 +153,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "- Not reached yet (the import was stopped; resume it to continue): %lld" : {
-      "comment" : "Import report line.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "- Noch nicht erreicht (der Import wurde angehalten; setze ihn fort, um weiterzumachen): %lld"
           }
         }
       }
@@ -234,6 +245,28 @@
         }
       }
     },
+    "from %@" : {
+      "comment" : "Import summary: the year of the photos.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aus %@"
+          }
+        }
+      }
+    },
+    "from %@ to %@" : {
+      "comment" : "Import summary: the years of the oldest and newest photo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "von %@ bis %@"
+          }
+        }
+      }
+    },
     "Google Photos" : {
       "comment" : "An import source: the Google service.",
       "localizations" : {
@@ -252,6 +285,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ausgeblendete Fotos, ins Archiv gelegt: %lld"
+          }
+        }
+      }
+    },
+    "iCloud Photos" : {
+      "comment" : "An import source: Apple's service.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-Fotos"
           }
         }
       }
@@ -421,17 +465,6 @@
         }
       }
     },
-    "Photos Library" : {
-      "comment" : "An import source: the Photos app's library on this Mac.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fotomediathek"
-          }
-        }
-      }
-    },
     "Photos given back their date, place or caption: %lld" : {
       "comment" : "Import report line: the import wrote the capture date, location or caption into these files.",
       "localizations" : {
@@ -439,6 +472,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fotos, die Datum, Ort oder Bildunterschrift zurückbekommen haben: %lld"
+          }
+        }
+      }
+    },
+    "Photos Library" : {
+      "comment" : "An import source: the Photos app's library on this Mac.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotomediathek"
           }
         }
       }
@@ -461,28 +505,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quellen"
-          }
-        }
-      }
-    },
-    "The ZIP archive is encrypted." : {
-      "comment" : "Google Takeout import: a ZIP file that is protected by a password cannot be read.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das ZIP-Archiv ist verschlüsselt."
-          }
-        }
-      }
-    },
-    "The ZIP archive uses a compression this app cannot read." : {
-      "comment" : "Google Takeout import: a ZIP file uses an unknown compression method.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das ZIP-Archiv verwendet eine Komprimierung, die diese App nicht lesen kann."
           }
         }
       }
@@ -531,13 +553,24 @@
         }
       }
     },
-    "There is not enough free space on this Mac to prepare the upload." : {
-      "comment" : "Why a photo or video could not be backed up (Mac): the app copies each photo before uploading it and the Mac's disk has no room for the copy.",
+    "The ZIP archive is encrypted." : {
+      "comment" : "Google Takeout import: a ZIP file that is protected by a password cannot be read.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auf diesem Mac ist nicht genug Speicherplatz frei, um das Hochladen vorzubereiten."
+            "value" : "Das ZIP-Archiv ist verschlüsselt."
+          }
+        }
+      }
+    },
+    "The ZIP archive uses a compression this app cannot read." : {
+      "comment" : "Google Takeout import: a ZIP file uses an unknown compression method.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ZIP-Archiv verwendet eine Komprimierung, die diese App nicht lesen kann."
           }
         }
       }
@@ -560,6 +593,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf diesem Gerät ist nicht genug Speicherplatz frei, um das Hochladen vorzubereiten."
+          }
+        }
+      }
+    },
+    "There is not enough free space on this Mac to prepare the upload." : {
+      "comment" : "Why a photo or video could not be backed up (Mac): the app copies each photo before uploading it and the Mac's disk has no room for the copy.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Mac ist nicht genug Speicherplatz frei, um das Hochladen vorzubereiten."
           }
         }
       }
@@ -597,6 +641,17 @@
         }
       }
     },
+    "Waiting for a network connection" : {
+      "comment" : "Backup status: the device is offline.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten auf eine Netzwerkverbindung"
+          }
+        }
+      }
+    },
     "Waiting for Wi-Fi" : {
       "comment" : "Backup status: the backup is set to Wi-Fi only and the device is on another kind of network.",
       "localizations" : {
@@ -615,61 +670,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Warten auf WLAN, um Originale aus iCloud zu laden"
-          }
-        }
-      }
-    },
-    "Waiting for a network connection" : {
-      "comment" : "Backup status: the device is offline.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Warten auf eine Netzwerkverbindung"
-          }
-        }
-      }
-    },
-    "from %@" : {
-      "comment" : "Import summary: the year of the photos.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "aus %@"
-          }
-        }
-      }
-    },
-    "from %@ to %@" : {
-      "comment" : "Import summary: the years of the oldest and newest photo.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "von %@ bis %@"
-          }
-        }
-      }
-    },
-    "iCloud Photos" : {
-      "comment" : "An import source: Apple's service.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud-Fotos"
-          }
-        }
-      }
-    },
-    "“%@” in the ZIP archive is damaged." : {
-      "comment" : "Google Takeout import: one file inside the ZIP archive failed its checksum. The argument is its name.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ im ZIP-Archiv ist beschädigt."
           }
         }
       }

@@ -57,7 +57,11 @@ extension MediaGridScreen {
 
     /// The viewer over this grid's photos, at `id`; stacked copies can be opened in it.
     func viewerStart(at id: FileID) -> ViewerStart {
-        ViewerStart(ids: feed.model.ids, startId: id, stacks: TimelineStacking.stacks(in: feed.items), fromLibrary: isLibrary)
+        let model = feed.model
+        let stacks =
+            model.isLightweight
+            ? TimelineStacking.stacks(in: model.rows) : TimelineStacking.stacks(in: model.items)
+        return ViewerStart(ids: model.ids, startId: id, stacks: stacks, fromLibrary: isLibrary)
     }
 
     struct RevealKey: Equatable {
@@ -68,12 +72,14 @@ extension MediaGridScreen {
     /// "Show in library": once the grid has its photos, scrolls to the photo (or, when the Library does not show it, to
     /// the photo closest in time) and marks it — selected on the Mac, a short ring elsewhere.
     func carryOutReveal() async {
-        guard let center = reveal, let request = center.pending, feed.loaded, !feed.items.isEmpty else { return }
+        guard let center = reveal, let request = center.pending, feed.loaded, !feed.isEmpty else { return }
         // The grid lays out the model it was just given first; a newer one starts this again.
         try? await Task.sleep(for: .milliseconds(150))
-        guard !Task.isCancelled, center.pending == request,
-            let target = TimelineRevealCenter.target(of: request, in: feed.items)
-        else { return }
+        let model = feed.model
+        let target: TimelineReveal.Target<FileID>? =
+            model.isLightweight
+            ? TimelineRevealCenter.target(of: request, in: model.rows) : TimelineRevealCenter.target(of: request, in: model.items)
+        guard !Task.isCancelled, center.pending == request, let target else { return }
         center.pending = nil
         endSelection()
         tileLocator.reveal(target.id)
@@ -153,7 +159,7 @@ extension MediaGridScreen {
     /// it (SPEC TL-6).
     func withStacks(_ ids: [FileID]) -> [FileID] {
         let model = feed.model
-        return StackedSelection.members(of: ids) { model[$0]?.stack ?? [] }
+        return StackedSelection.members(of: ids) { model.row(id: $0)?.stack ?? [] }
     }
 
     /// Asks before deleting the tiles `ids` and the photos stacked behind them.

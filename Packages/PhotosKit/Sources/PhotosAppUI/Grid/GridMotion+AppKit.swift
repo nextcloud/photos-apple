@@ -51,10 +51,11 @@
             let indexPath = host.collectionView.indexPathForItem(at: point)
             // Over the picture only: in the aspect ratio grid the rest of the tile is empty.
             let target = indexPath.flatMap { indexPath -> (IndexPath, NSView, CGRect)? in
-                guard let item = host.model.item(section: indexPath.section, item: indexPath.item),
+                guard let row = host.model.row(section: indexPath.section, item: indexPath.item),
                     let view = host.collectionView.item(at: indexPath)?.view
                 else { return nil }
-                let picture = GridTile.pictureFrame(in: view.bounds, aspectRatio: item.aspectRatio, square: host.squareTiles)
+                let aspect = host.detail(for: row.fileId)?.aspectRatio ?? row.aspectRatio
+                let picture = GridTile.pictureFrame(in: view.bounds, aspectRatio: aspect, square: host.squareTiles)
                 return picture.contains(view.convert(point, from: host.collectionView)) ? (indexPath, view, picture) : nil
             }
             guard target?.0 != liftedPath || liftedView == nil else { return }

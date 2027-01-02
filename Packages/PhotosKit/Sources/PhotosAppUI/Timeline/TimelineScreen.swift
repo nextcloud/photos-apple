@@ -3,6 +3,7 @@
 
 import PhotosCore
 import PhotosDomain
+import PhotosMedia
 import PhotosModel
 import PhotosStore
 import SwiftUI
@@ -221,6 +222,7 @@ struct TimelineScreen: View {
             if let photo = position.arrive(in: feed.model) { zoom.gridPlacement = GridPlacement(fileId: photo, fraction: 0) }
         }
         .onAppear {
+            LaunchMetrics.shared.reached(.timelineVisible)
             seedFromLaunchPrefetch()
             zoom.setGridStep = { [columns = $columns] step in columns.wrappedValue = step }
             zoom.openMoment = { [moments, opened = $openedMoment] id in opened.wrappedValue = moments.memory(id) }
@@ -395,17 +397,21 @@ struct TimelineScreen: View {
         let excluded = session.excludedFolders
         let kind = mediaKind
         let culling = cullingFilter
-        // Coalesced: a running sync commits page after page; a single change (a favourite) still arrives at once.
-        let query: @Sendable () -> GridStream = {
-            library.observeGrid(kind, excludedFolders: excluded, culling: culling, coalescing: .milliseconds(300))
-        }
         let evidence = SimilarIndexing.isEnabled() ? StoredBurstEvidence(database: services.database) : nil
-        // The device's photos that are not on the server yet, merged in by capture time (SPEC §21.1), before the stacks
-        // are made: a burst of device photos stacks like the server's.
-        let shown: Bool = self.query.showsDevice
-        let timeline: @Sendable () -> GridStream =
-            shown ? DeviceLibraryTimeline.merged(query, layer: session.backup.deviceLayer, kind: kind) : query
-        feed.observe(stackCopies ? TimelineStacking.stacked(timeline, evidence: evidence) : timeline, flat: false)
+        // The device's photos that are not on the server yet are merged in by capture time (SPEC §21.1), before the
+        // stacks are made: a burst of device photos stacks like the server's. That layer still works on detailed items,
+        // so it keeps the detailed feed; the server timeline uses lightweight rows and per-tile details.
+        if self.query.showsDevice {
+            // Coalesced: a running sync commits page after page; a single change still arrives at once.
+            let query: @Sendable () -> GridStream = {
+                library.observeGrid(kind, excludedFolders: excluded, culling: culling, coalescing: .milliseconds(300))
+            }
+            let timeline = DeviceLibraryTimeline.merged(query, layer: session.backup.deviceLayer, kind: kind)
+            feed.observe(stackCopies ? TimelineStacking.stacked(timeline, evidence: evidence) : timeline, flat: false)
+        } else {
+            feed.observeTimeline(
+                library, filter: kind, excludedFolders: excluded, culling: culling, stacksCopies: stackCopies, evidence: evidence)
+        }
     }
 
     var emptyTitle: String {

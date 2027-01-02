@@ -62,6 +62,35 @@ import Testing
         #expect(tiles.data(fileId: 7, etag: "e7", timestamp: may + 31 * 86_400) == nil)
     }
 
+    /// Browsing a large library opens month files on demand: only the most recently used stay open, so the mapped files
+    /// and their indexes do not grow with the library. A closed month opens again on its next lookup.
+    @Test func openMonthFilesAreBounded() throws {
+        let tiles = TileCache(directory: directory)
+        let tile = try #require(TileCache.makeTile(from: Self.preview()))
+        let start = 1_000_000_000.0
+        let count = TileCache.openMonthLimit + 10
+        var months: [(month: String, timestamp: Double, id: FileID)] = []
+        for index in 0..<count {
+            let timestamp = start + Double(index) * 31 * 86_400
+            let month = TileCache.month(of: timestamp)
+            let id = FileID(index + 1)
+            let etag = "e"
+            try tiles.write(month: month, tiles: [(id, TileCache.etagHash(etag), tile)])
+            months.append((month, timestamp, id))
+        }
+        for entry in months {
+            #expect(tiles.data(fileId: entry.id, etag: "e", timestamp: entry.timestamp) != nil)
+        }
+        #expect(tiles.openMonthCount == TileCache.openMonthLimit)
+        // The oldest month was closed: its next lookup opens it again and gives the same tile.
+        #expect(tiles.data(fileId: months[0].id, etag: "e", timestamp: months[0].timestamp) == tile)
+        #expect(tiles.openMonthCount == TileCache.openMonthLimit)
+        // Under critical memory pressure every open file goes; lookups still work.
+        tiles.closeOpenMonths()
+        #expect(tiles.openMonthCount == 0)
+        #expect(tiles.data(fileId: months[1].id, etag: "e", timestamp: months[1].timestamp) == tile)
+    }
+
     @Test func panoramasAndPortraitsKeepTheirShape() throws {
         let tiles = TileCache(directory: directory)
         let panorama = try #require(TileCache.makeTile(from: Self.preview(width: 256, height: 64)))

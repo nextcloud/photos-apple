@@ -11,17 +11,21 @@ public struct DAVClient: Sendable {
     public var extraHeaders: [String: String]
     /// Called with `.unauthorized` errors so the app can re-verify the account (SPEC §5.1.6).
     public var onUnauthorized: (@Sendable () -> Void)?
+    /// Called after every successful authenticated response (2xx), for privacy-safe auth diagnostics.
+    public var onAuthenticated: (@Sendable () -> Void)?
     /// Repeats requests after transient failures. Off by default: only callers whose requests are safe to send twice
     /// set it (the uploader).
     public var retry: RetryPolicy?
 
     public init(
-        http: HTTPClient, connection: ServerConnection, extraHeaders: [String: String] = [:], onUnauthorized: (@Sendable () -> Void)? = nil
+        http: HTTPClient, connection: ServerConnection, extraHeaders: [String: String] = [:], onUnauthorized: (@Sendable () -> Void)? = nil,
+        onAuthenticated: (@Sendable () -> Void)? = nil
     ) {
         self.http = http
         self.connection = connection
         self.extraHeaders = extraHeaders
         self.onUnauthorized = onUnauthorized
+        self.onAuthenticated = onAuthenticated
     }
 
     func headers(_ more: [String: String] = [:]) -> [String: String] {
@@ -40,6 +44,7 @@ public struct DAVClient: Sendable {
             if error == .unauthorized { onUnauthorized?() }
             throw error
         }
+        onAuthenticated?()
         return response
     }
 
@@ -150,6 +155,7 @@ public struct DAVClient: Sendable {
             if error == .unauthorized { onUnauthorized?() }
             throw error
         }
+        onAuthenticated?()
         return (file, response)
     }
 
@@ -160,6 +166,7 @@ public struct DAVClient: Sendable {
             if error == .unauthorized { onUnauthorized?() }
             throw error
         }
+        onAuthenticated?()
         return response
     }
 

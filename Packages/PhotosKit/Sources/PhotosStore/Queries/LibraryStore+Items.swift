@@ -72,15 +72,17 @@ extension LibraryStore {
 
     static func selectionSummary(_ fileIds: [FileID], db: Database) throws -> SelectionSummary {
         var summary = SelectionSummary()
-        for chunk in fileIds.chunked(5000) {
-            let list = chunk.map { String($0) }.joined(separator: ",")
+        // Chunks through json_each: one prepared query per chunk instead of building and parsing SQL text with thousands
+        // of bound literals. The query uses the primary key of `media` for each id.
+        for chunk in fileIds.chunked(20_000) {
+            let json = Self.jsonArray(Set(chunk))
             let row = try Row.fetchOne(
                 db,
                 sql: """
                     SELECT COUNT(*), TOTAL(isFavorite), TOTAL(instr(permissions, 'D') > 0), TOTAL(instr(permissions, 'W') > 0),
                         TOTAL(mountType = '' AND isArchived = 0 AND instr(permissions, 'D') > 0), TOTAL(isArchived)
-                    FROM media WHERE fileId IN (\(list))
-                    """)
+                    FROM media WHERE fileId IN (SELECT value FROM json_each(?))
+                    """, arguments: [json])
             if let row {
                 summary.count += row[0] as Int
                 summary.favorites += Int(row[1] as Double)
@@ -92,10 +94,35 @@ extension LibraryStore {
             // Items of shared albums and other collections are not in the index.
             let indexed = row.map { $0[0] as Int } ?? 0
             guard indexed < chunk.count else { continue }
-            let found = Set(try FileID.fetchAll(db, sql: "SELECT fileId FROM media WHERE fileId IN (\(list))"))
+            let found = Set(
+                try FileID.fetchAll(db, sql: "SELECT fileId FROM media WHERE fileId IN (SELECT value FROM json_each(?))", arguments: [json])
+            )
             for record in try CollectionMediaRecord.fetchAll(db, keys: chunk.filter { !found.contains($0) }) { summary.add(record.item) }
         }
         return summary
+    }
+
+    /// The summary of a whole predicate selection (select all of a grid, a filter or the library) without materializing
+    /// any item ids or `MediaItem` values. Collection-only album photos are not part of these timeline predicates.
+    public func selectionSummary(
+        matching filter: MediaFilter = .all, excludedFolders: [String] = [], culling: CullingFilter = .all
+    ) async throws -> SelectionSummary {
+        try await database.writer.read { db in
+            let (sql, arguments) = Self.sql(
+                for: filter, excludedPrefixes: excludedFolders,
+                columns:
+                    "COUNT(*), TOTAL(isFavorite), TOTAL(instr(permissions, 'D') > 0), TOTAL(instr(permissions, 'W') > 0), TOTAL(mountType = '' AND isArchived = 0 AND instr(permissions, 'D') > 0), TOTAL(isArchived)",
+                culling: culling, scope: scope)
+            guard let row = try Row.fetchOne(db, sql: sql, arguments: arguments) else { return SelectionSummary() }
+            var summary = SelectionSummary()
+            summary.count = row[0]
+            summary.favorites = Int(row[1] as Double)
+            summary.deletable = Int(row[2] as Double)
+            summary.writable = Int(row[3] as Double)
+            summary.archivable = Int(row[4] as Double)
+            summary.archived = Int(row[5] as Double)
+            return summary
+        }
     }
 
     /// All visible items as full rows. This is the whole table: only for work that really needs every item (duplicates,

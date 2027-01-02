@@ -47,6 +47,11 @@ public final class AppModel {
     public private(set) var welcomesFirstLogin = false
     @ObservationIgnored private var deviceToken: Data?
     @ObservationIgnored private var unauthorizedChecks: Set<AccountID> = []
+    /// When a 401 verification last started for an account. Bounds repeated profile checks (and sync resumes) so a
+    /// stale or recurring 401 cannot start a request or sync loop.
+    @ObservationIgnored private var lastAuthVerification: [AccountID: Date] = [:]
+    /// Start times of the last minute's 401 verifications per account: at most three per minute.
+    @ObservationIgnored private var authVerificationHistory: [AccountID: [Date]] = [:]
     /// Sessions that were replaced and are still shutting down.
     @ObservationIgnored private var retiring: [ObjectIdentifier: Task<Void, Never>] = [:]
     public let http: HTTPClient
@@ -419,6 +424,9 @@ public final class AppModel {
         saveRegistry()
         if session?.account.id == id { session?.account = account }
         logger.notice("account signed out: the server no longer accepts its app password")
+        if session?.account.id == id {
+            session?.services?.authTelemetry.recordSignedOut(reason: "HTTP 401 (app password rejected)")
+        }
         backup.accountSignedOut(id)
     }
 
@@ -434,29 +442,79 @@ public final class AppModel {
 
     // MARK: Unauthorized (SPEC §5.1.6)
 
+    /// Minimum time between two 401 verifications of the same account.
+    static let authVerificationCooldown: TimeInterval = 2
+
     /// A request of this account was answered with 401: check whether the app password really stopped working, then wipe
     /// (when the server asks for it) or mark the account as signed out.
+    ///
+    /// Only a confirmed 401 from the profile check signs out; offline, timeout, TLS, maintenance, 429 and 5xx results
+    /// leave the credentials and session untouched. When the credentials are valid, the failed sync and queued changes
+    /// resume without waiting for the next periodic sync. Concurrent and repeated 401s are coalesced by
+    /// `unauthorizedChecks` and the cooldown, so no login or verification loop can start.
     func handleUnauthorized(_ id: AccountID) async {
+        let now = Date()
         guard !unauthorizedChecks.contains(id), let account = registry.accounts.first(where: { $0.id == id }), !account.isSignedOut,
             let password = keychain.string(for: Keychain.passwordKey(id.rawValue))
         else { return }
+        if let last = lastAuthVerification[id], now.timeIntervalSince(last) < Self.authVerificationCooldown { return }
+        let recent = (authVerificationHistory[id] ?? []).filter { now.timeIntervalSince($0) < 60 }
+        guard recent.count < 3 else { return }
+        authVerificationHistory[id] = recent + [now]
+        lastAuthVerification[id] = now
         unauthorizedChecks.insert(id)
         defer { unauthorizedChecks.remove(id) }
+        let telemetry = session?.account.id == id ? session?.services?.authTelemetry : nil
+        // Recorded only when a verification really starts: a 401 skipped by the cooldown leaves the state unchanged.
+        telemetry?.recordChallenge(now: now)
         let connection = ServerConnection(
             serverURL: account.serverURL, userId: account.userId, loginName: account.loginName, appPassword: password,
             userAgent: userAgent)
         let accountAPI = AccountAPI(ocs: OCSClient(http: http, connection: connection))
         do {
             _ = try await accountAPI.profile()
-            return  // credentials still valid
+            telemetry?.recordVerification(.verified, now: now)
+            if session?.account.id == id { await session?.resumeAfterAuthRecovery() }
         } catch NetworkError.unauthorized {
+            telemetry?.recordVerification(.rejected, now: now)
             if (try? await accountAPI.remoteWipeRequested()) == true {
                 await wipe(id, api: accountAPI)
             } else {
                 markSignedOut(id)
             }
         } catch {
-            return
+            // A temporary failure is not proof that the app password is invalid: keep it and try again later.
+            telemetry?.recordVerification(.temporary(reason: Self.authFailureDescription(error)), now: now)
+        }
+    }
+
+    /// A privacy-safe category of an auth verification failure (no URLs, server messages or paths).
+    static func authFailureDescription(_ error: any Error) -> String {
+        guard let error = error as? NetworkError else {
+            if error is CancellationError { return "cancelled" }
+            if error is DecodingError { return "invalid response" }
+            return String(describing: type(of: error))
+        }
+        switch error {
+        case .transport: return "network transport"
+        case .offline: return "offline"
+        case .timedOut: return "timed out"
+        case .cancelled: return "cancelled"
+        case .untrustedCertificate, .clientCertificateRequired: return "TLS failure"
+        case .redirected: return "redirected"
+        case .unauthorized: return "HTTP 401"
+        case .forbidden: return "HTTP 403"
+        case .notFound: return "HTTP 404"
+        case .conflict: return "HTTP 409"
+        case .preconditionFailed: return "HTTP 412"
+        case .locked: return "HTTP 423"
+        case .insufficientStorage: return "HTTP 507"
+        case .maintenance: return "maintenance mode"
+        case .rateLimited: return "HTTP 429 (rate limited)"
+        case .http(let status, _): return "HTTP \(status)"
+        case .ocs(let code, _): return "OCS \(code)"
+        case .invalidResponse: return "invalid response"
+        case .unsupportedServer: return "unsupported server"
         }
     }
 

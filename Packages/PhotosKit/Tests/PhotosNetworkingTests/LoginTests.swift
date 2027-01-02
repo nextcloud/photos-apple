@@ -63,6 +63,112 @@ import Testing
         #expect(LoginService.isUnencrypted(other))
     }
 
+    /// Polls with a controllable clock: two 404 answers, then the grant; the app password is returned unchanged and
+    /// no time passed in the test itself.
+    @Test func waitForGrantPollsWithAControllableClockAndReturnsTheAppPassword() async throws {
+        let host = "poll-\(UUID().uuidString.prefix(8).lowercased()).test"
+        let polls = Mutex(0)
+        LoginStub.handlers.withLock {
+            $0[host] = { request in
+                guard request.httpMethod == "POST", request.url?.path() == "/index.php/login/v2/poll" else { return (404, "") }
+                let count = polls.withLock {
+                    $0 += 1; return $0
+                }
+                if count < 3 { return (404, "") }
+                return (
+                    200,
+                    #"{"server":"https://\#(host)","loginName":"alice","appPassword":"persistent-app-password"}"#
+                )
+            }
+        }
+        defer { LoginStub.handlers.withLock { $0[host] = nil } }
+        let configuration = HTTPClient.defaultConfiguration()
+        configuration.protocolClasses = [LoginStub.self]
+        let service = LoginService(
+            http: HTTPClient(trustStore: TrustStore(directory: nil), configuration: configuration), userAgent: "test")
+        let flow = LoginService.Flow(
+            loginURL: URL(string: "https://\(host)/index.php/login/v2/flow/abc")!,
+            pollEndpoint: URL(string: "https://\(host)/index.php/login/v2/poll")!, token: "flow-token")
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let clock = Mutex(start)
+        let sleeps = Mutex<[Duration]>([])
+        let credentials = try await service.waitForGrant(
+            flow,
+            now: { clock.withLock { $0 } },
+            sleep: { duration in
+                sleeps.withLock { $0.append(duration) }
+                let seconds = Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
+                clock.withLock { $0 = $0.addingTimeInterval(seconds) }
+            })
+        #expect(credentials.loginName == "alice")
+        #expect(credentials.appPassword == "persistent-app-password")
+        #expect(credentials.serverURL.absoluteString == "https://\(host)")
+        #expect(polls.withLock { $0 } == 3)
+        #expect(sleeps.withLock { $0 } == [.seconds(1), .seconds(1)])
+        #expect(clock.withLock { $0 }.timeIntervalSince(start) == 2)
+    }
+
+    /// The temporary login flow token expires after 20 minutes on the server: polling stops at that deadline and never
+    /// turns the flow token into a credential.
+    @Test func waitForGrantStopsAtTheFlowLifetime() async throws {
+        let host = "expire-\(UUID().uuidString.prefix(8).lowercased()).test"
+        let polls = Mutex(0)
+        LoginStub.handlers.withLock {
+            $0[host] = { _ in
+                polls.withLock { $0 += 1 }
+                return (404, "")
+            }
+        }
+        defer { LoginStub.handlers.withLock { $0[host] = nil } }
+        let configuration = HTTPClient.defaultConfiguration()
+        configuration.protocolClasses = [LoginStub.self]
+        let service = LoginService(
+            http: HTTPClient(trustStore: TrustStore(directory: nil), configuration: configuration), userAgent: "test")
+        let flow = LoginService.Flow(
+            loginURL: URL(string: "https://\(host)/flow")!, pollEndpoint: URL(string: "https://\(host)/poll")!,
+            token: "flow-token")
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let clock = Mutex(start)
+        do {
+            _ = try await service.waitForGrant(
+                flow,
+                now: { clock.withLock { $0 } },
+                sleep: { _ in clock.withLock { $0 = $0.addingTimeInterval(60) } })
+            Issue.record("a flow that was never granted must time out")
+        } catch let error as NetworkError {
+            #expect(error == .timedOut)
+        }
+        #expect(clock.withLock { $0 }.timeIntervalSince(start) >= 20 * 60)
+        #expect(polls.withLock { $0 } == 20)
+    }
+
+    /// A non-transient answer (403: flow gone or refused) stops polling at once instead of waiting out the deadline.
+    @Test func waitForGrantStopsOnANonTransientAnswer() async throws {
+        let host = "refused-\(UUID().uuidString.prefix(8).lowercased()).test"
+        let polls = Mutex(0)
+        LoginStub.handlers.withLock {
+            $0[host] = { _ in
+                polls.withLock { $0 += 1 }
+                return (403, "")
+            }
+        }
+        defer { LoginStub.handlers.withLock { $0[host] = nil } }
+        let configuration = HTTPClient.defaultConfiguration()
+        configuration.protocolClasses = [LoginStub.self]
+        let service = LoginService(
+            http: HTTPClient(trustStore: TrustStore(directory: nil), configuration: configuration), userAgent: "test")
+        let flow = LoginService.Flow(
+            loginURL: URL(string: "https://\(host)/flow")!, pollEndpoint: URL(string: "https://\(host)/poll")!,
+            token: "flow-token")
+        do {
+            _ = try await service.waitForGrant(flow, now: { Date(timeIntervalSince1970: 0) }, sleep: { _ in })
+            Issue.record("a refused flow must not keep polling")
+        } catch let error as NetworkError {
+            #expect(error == .forbidden(message: nil))
+        }
+        #expect(polls.withLock { $0 } == 1)
+    }
+
     @Test func theFlowAndTheRevocationNeverUsePlainHttp() async throws {
         let host = "login-\(UUID().uuidString.prefix(8).lowercased()).test"
         LoginStub.responses.withLock {
@@ -98,6 +204,8 @@ import Testing
 /// Canned answers per host and request line, for the login requests.
 final class LoginStub: URLProtocol, @unchecked Sendable {
     static let responses = Mutex<[String: [String: (Int, String)]]>([:])
+    /// Per-host dynamic answers (first matching handler wins over `responses`).
+    static let handlers = Mutex<[String: @Sendable (URLRequest) -> (Int, String)]>([:])
     static let requests = Mutex<[URLRequest]>([])
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -107,7 +215,8 @@ final class LoginStub: URLProtocol, @unchecked Sendable {
         guard let url = request.url, let host = url.host() else { return }
         Self.requests.withLock { $0.append(request) }
         let line = "\(request.httpMethod ?? "GET") \(url.path())"
-        let (status, body) = Self.responses.withLock { $0[host]?[line] } ?? (404, "")
+        let handler = Self.handlers.withLock { $0[host] }
+        let (status, body) = handler?(request) ?? Self.responses.withLock { $0[host]?[line] } ?? (404, "")
         let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(body.utf8))

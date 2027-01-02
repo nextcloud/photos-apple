@@ -24,6 +24,8 @@ final class FakeDAVServer: Sendable {
         var mime = "image/jpeg"
         /// `nc:mount-type`: empty for the user's own storage, "external", "shared", "group"…
         var mountType = ""
+        var latitude: Double?
+        var longitude: Double?
     }
 
     enum Kind: Sendable, Equatable {
@@ -374,6 +376,10 @@ final class FakeDAVServer: Sendable {
         }
         if let place = file.place { props += "<nc:metadata-photos-place>\(place)</nc:metadata-photos-place>" }
         if let caption = file.caption { props += "<nc:metadata-photos-caption>\(caption)</nc:metadata-photos-caption>" }
+        if let latitude = file.latitude, let longitude = file.longitude {
+            props +=
+                "<nc:metadata-photos-gps><nc:latitude>\(latitude)</nc:latitude><nc:longitude>\(longitude)</nc:longitude></nc:metadata-photos-gps>"
+        }
         return
             "<d:response><d:href>/remote.php/dav/files/\(user)\(file.path)</d:href><d:propstat><d:prop>\(props)</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
     }

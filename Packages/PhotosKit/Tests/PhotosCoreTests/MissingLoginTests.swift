@@ -117,14 +117,17 @@ import Testing
         #expect(secondLaunch.string(for: key) == nil)
     }
 
-    /// The choice of store: only a missing keychain entitlement falls back; a forced file store wins for verification.
-    @Test func developmentStoreIsOnlyChosenWithoutEntitlementOrWhenForced() {
-        #expect(!Keychain.usesDevelopmentStore(forced: false, probeStatus: errSecSuccess))
-        #expect(!Keychain.usesDevelopmentStore(forced: false, probeStatus: errSecDuplicateItem))
-        #expect(!Keychain.usesDevelopmentStore(forced: false, probeStatus: errSecInteractionNotAllowed))
-        #expect(Keychain.usesDevelopmentStore(forced: false, probeStatus: errSecMissingEntitlement))
-        #expect(Keychain.usesDevelopmentStore(forced: true, probeStatus: errSecSuccess))
-    }
+    #if DEBUG
+        /// The choice of store: only a missing keychain entitlement falls back; a forced file store wins for verification.
+        /// (Debug only: `usesDevelopmentStore` is debug-only, so optimised benchmark runs can compile the tests.)
+        @Test func developmentStoreIsOnlyChosenWithoutEntitlementOrWhenForced() {
+            #expect(!Keychain.usesDevelopmentStore(forced: false, probeStatus: errSecSuccess))
+            #expect(!Keychain.usesDevelopmentStore(forced: false, probeStatus: errSecDuplicateItem))
+            #expect(!Keychain.usesDevelopmentStore(forced: false, probeStatus: errSecInteractionNotAllowed))
+            #expect(Keychain.usesDevelopmentStore(forced: false, probeStatus: errSecMissingEntitlement))
+            #expect(Keychain.usesDevelopmentStore(forced: true, probeStatus: errSecSuccess))
+        }
+    #endif
 
     @Test func aKeyThatCannotBeWrittenThrows() throws {
         let sandbox = Sandbox()

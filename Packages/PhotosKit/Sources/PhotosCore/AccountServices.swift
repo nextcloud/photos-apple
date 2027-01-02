@@ -13,6 +13,8 @@ public final class AccountServices: Sendable {
     public let account: Account
     public let connection: ServerConnection
     public let http: HTTPClient
+    /// Privacy-safe auth state for diagnostics.
+    public let authTelemetry = AuthTelemetry()
     public let dav: DAVClient
     public let ocs: OCSClient
     public let api: PhotosAPI
@@ -52,10 +54,14 @@ public final class AccountServices: Sendable {
             serverURL: account.serverURL, userId: account.userId, loginName: account.loginName, appPassword: appPassword,
             userAgent: userAgent)
         self.connection = connection
-        var dav = DAVClient(http: http, connection: connection, onUnauthorized: onUnauthorized)
+        let telemetry = authTelemetry
+        let unauthorized: @Sendable () -> Void = { onUnauthorized() }
+        let authenticated: @Sendable () -> Void = { telemetry.recordAuthenticated() }
+        var dav = DAVClient(
+            http: http, connection: connection, onUnauthorized: unauthorized, onAuthenticated: authenticated)
         if let key = features.validRecognizeKey() { dav.extraHeaders["X-Recognize-Api-Key"] = key }
         self.dav = dav
-        self.ocs = OCSClient(http: http, connection: connection, onUnauthorized: onUnauthorized)
+        self.ocs = OCSClient(http: http, connection: connection, onUnauthorized: unauthorized, onAuthenticated: authenticated)
         self.api = PhotosAPI(dav: dav, ocs: ocs)
         self.database = try AccountDatabase(url: layout.database(account.id))
         self.library = LibraryStore(database: database)

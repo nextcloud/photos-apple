@@ -79,7 +79,7 @@ extension MediaGridScreen {
             export: summary.count == 0 ? nil : { withItems(Array(selected)) { export($0) } },
             shareItems: info.shareItems,
             shareTitle: single?.name ?? String(localized: "\(summary.count) items", bundle: .module),
-            slideshow: feed.items.isEmpty ? nil : { playSlideshow(Array(selected)) },
+            slideshow: feed.isEmpty ? nil : { playSlideshow(Array(selected)) },
             rotate: info.items.map(PhotoRotation.canRotate) == true ? { clockwise in rotate(Array(selected), clockwise: clockwise) } : nil,
             recentAlbums: summary.count == 0 ? [] : recentAlbums,
             addToRecentAlbum: { album in add(withStacks(Array(selected)), to: album) },
@@ -88,7 +88,7 @@ extension MediaGridScreen {
             cull: canCull && summary.count > 0 ? { (command: CullingCommand) in cull(command, Array(selected)) } : nil,
             pickBest: canCull && summary.count > 1 ? { () -> Void in pickBest(Array(selected)) } : nil,
             compare: (2...CompareLayout.maxPhotos).contains(summary.count) ? { () -> Void in compare(Array(selected)) } : nil,
-            loupe: feed.items.isEmpty ? nil : { () -> Void in openLoupe(selected) },
+            loupe: feed.isEmpty ? nil : { () -> Void in openLoupe(selected) },
             deleteRejected: deleteRejected,
             editWith: editWithTarget(single)
         )

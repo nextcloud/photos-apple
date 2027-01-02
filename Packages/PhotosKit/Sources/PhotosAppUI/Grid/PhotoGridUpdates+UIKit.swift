@@ -229,8 +229,13 @@
             let side = geometry.side
             let scale = previewScale
             for case let cell as PhotoCell in collectionView.visibleCells {
-                guard let id = cell.fileId, ids?.contains(id) ?? true, let item = model[id] else { continue }
-                cell.configure(item: item, owner: self, tileSide: side, scale: scale)
+                guard let id = cell.fileId, ids?.contains(id) ?? true else { continue }
+                if let item = detail(for: id) {
+                    cell.configure(item: item, owner: self, tileSide: side, scale: scale)
+                } else if let row = model.row(id: id) {
+                    cell.prepare(row: row, owner: self, tileSide: side)
+                    requestDetails([id]) { [weak self] in self?.refreshVisibleTiles(only: [id]) }
+                }
             }
         }
 

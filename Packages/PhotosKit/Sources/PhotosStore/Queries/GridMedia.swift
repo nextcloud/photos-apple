@@ -105,6 +105,27 @@ public struct GridMedia: Hashable, Sendable, Identifiable, FetchableRecord, Copy
         mimeType = item.mimeType
         isArchived = item.isArchived
     }
+
+    /// A lightweight placeholder for a timeline row. It carries no preview data; the grid replaces it with the loaded
+    /// `GridMedia` detail before it loads a picture or opens the item.
+    public init(timelineRow row: TimelineRow) {
+        fileId = row.fileId
+        timestamp = row.timestamp
+        kind = row.kind
+        etag = ""
+        isFavorite = row.isFavorite
+        isLivePhoto = row.isLivePhoto
+        hasPreview = true
+        blurhash = nil
+        duration = row.duration
+        aspectRatio = row.aspectRatio
+        name = ""
+        directory = ""
+        mimeType = row.kind == .video ? "video/quicktime" : "image/jpeg"
+        isArchived = false
+        stack = row.stack
+        stackIsBurst = row.stackIsBurst
+    }
 }
 
 extension GridMedia {
@@ -125,12 +146,16 @@ public struct TimelineRow: Hashable, Sendable, Identifiable {
     public var height: Int32
     /// Video duration in seconds when known.
     public var duration: Double?
+    /// The copies of one shot or burst frames this tile stands for (`TimelineStacks`); empty when it is not a stack.
+    public var stack: [FileID]
+    public var stackIsBurst: Bool
 
     public var aspectRatio: Double { width > 0 && height > 0 ? Double(width) / Double(height) : 1 }
+    public var isVideo: Bool { kind == .video }
 
     public init(
         fileId: FileID, timestamp: Date, kind: MediaKind = .image, isFavorite: Bool = false, isLivePhoto: Bool = false, width: Int32 = 0,
-        height: Int32 = 0, duration: Double? = nil
+        height: Int32 = 0, duration: Double? = nil, stack: [FileID] = [], stackIsBurst: Bool = false
     ) {
         self.fileId = fileId
         self.timestamp = timestamp
@@ -140,7 +165,31 @@ public struct TimelineRow: Hashable, Sendable, Identifiable {
         self.width = width
         self.height = height
         self.duration = duration
+        self.stack = stack
+        self.stackIsBurst = stackIsBurst
     }
+
+    public init(_ item: GridMedia) {
+        fileId = item.fileId
+        timestamp = item.timestamp
+        kind = item.kind
+        isFavorite = item.isFavorite
+        isLivePhoto = item.isLivePhoto
+        // Keep the aspect ratio for layout before the detailed item is loaded.
+        if item.aspectRatio > 0, item.aspectRatio.isFinite {
+            width = Int32(clamping: Int((item.aspectRatio * 1000).rounded()))
+            height = 1000
+        } else {
+            width = 0
+            height = 0
+        }
+        duration = item.duration
+        stack = item.stack
+        stackIsBurst = item.stackIsBurst
+    }
+
+    /// The stack of members shown behind a tile; empty for a tile that is not a stack.
+    public var stackMembers: [FileID] { stack }
 
     /// Decodes a row of `LibraryStore.timelineColumns` by position.
     init(timelineRow row: Row) {
@@ -152,5 +201,7 @@ public struct TimelineRow: Hashable, Sendable, Identifiable {
         width = Int32(clamping: (row[5] as Int64?) ?? 0)
         height = Int32(clamping: (row[6] as Int64?) ?? 0)
         duration = row[7]
+        stack = []
+        stackIsBurst = false
     }
 }

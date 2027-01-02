@@ -93,6 +93,39 @@ jobs:
             exit 1
           fi
 
+  performance-guards:
+    # Fast, timing-free regression guards (no wall-clock budgets, so they do not flake on shared runners): lightweight
+    # timeline rows, bounded detail caches, paged search, incremental model patches, memory-pressure handling, the
+    # preview cache's memory-pressure handler and historical media fixtures. Expensive 200k–1M benchmarks are in
+    # .github/workflows/scale-benchmarks.yml.
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - name: Performance regression guards
+        working-directory: Packages/PhotosKit
+        run: |
+          set -o pipefail
+          xcodebuild test -scheme PhotosKit-Package -destination 'platform=macOS' -skipPackagePluginValidation \
+            -only-testing:PhotosStoreTests/Round14StoreTests \
+            -only-testing:PhotosAppUITests/Round14GridFeedTests \
+            -only-testing:PhotosMediaTests/CacheEvictionMediaTests \
+            -only-testing:PhotosStoreTests/HistoricalMediaTests \
+            -only-testing:PhotosCoreTests/AuthenticationReliabilityTests \
+            | tee "$RUNNER_TEMP/performance-guards.log"
+      - name: Test summary
+        if: always()
+        run: |
+          LOG="$RUNNER_TEMP/performance-guards.log"
+          TOTAL=0
+          if [ -f "$LOG" ]; then
+            TOTAL=$(grep -Eo 'Test run with [0-9]+ tests?' "$LOG" | awk '{ sum += $4 } END { print sum + 0 }')
+          fi
+          echo "### Performance regression guards: **$TOTAL** tests ran (no timing thresholds)." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$TOTAL" -eq 0 ]; then
+            echo "::error::No performance regression guard test ran."
+            exit 1
+          fi
+
   test-ios:
     # The same tests in an iOS 27 simulator: the iOS code paths (UIKit, background sessions) only compile and run there.
     runs-on: xcode-27

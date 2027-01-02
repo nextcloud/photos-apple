@@ -217,6 +217,8 @@ struct SearchScreen: View {
     /// What is stored on the device has been read: until then the start screen stays empty instead of flashing the hint
     /// of an empty library.
     @State private var vocabularyLoaded = false
+    /// How many matches the whole search has; read in the background after the first page is on screen.
+    @State private var totalResults: Int?
 
     var suggestions: [SearchFilter] { matches.filter { !filters.contains($0) } }
 
@@ -279,7 +281,7 @@ struct SearchScreen: View {
         VStack(spacing: 0) {
             if !filters.isEmpty {
                 SearchChipBar(
-                    filters: $filters, vocabulary: vocabulary, count: query.isEmpty && feed.loaded ? feed.items.count : nil)
+                    filters: $filters, vocabulary: vocabulary, count: query.isEmpty && feed.loaded ? (totalResults ?? feed.count) : nil)
             }
             if !query.isEmpty {
                 suggestionList
@@ -312,7 +314,7 @@ struct SearchScreen: View {
                     .help(String(localized: "Save as smart album", bundle: .module))
                 }
                 #if os(macOS)
-                    .navigationSubtitle(feed.loaded ? String(localized: "\(feed.items.count) results", bundle: .module) : "")
+                    .navigationSubtitle(feed.loaded ? String(localized: "\(totalResults ?? feed.count) results", bundle: .module) : "")
                 #endif
             }
         }
@@ -347,20 +349,33 @@ struct SearchScreen: View {
         var scope: LibraryScopeFilter
     }
 
-    /// Evaluates the filters. A failure is shown with "Try again"; a search that worked is remembered.
+    /// Evaluates the filters in pages: the first page is shown at once, older pages follow as the grid approaches the
+    /// older end. A failure is shown with "Try again"; a search that worked is remembered.
     func runSearch() async {
         guard !filters.isEmpty else {
             searchError = nil
+            totalResults = nil
             return
         }
         let searched = filters
+        totalResults = nil
         do {
-            let items = try await SearchEvaluator.gridItems(for: searched, session: session)
+            // A short pause coalesces rapid chip changes; the task is cancelled when they change again.
+            try await Task.sleep(for: .milliseconds(60))
+            guard !Task.isCancelled else { return }
+            guard let library = session.scopedLibrary,
+                let search = try await SearchEvaluator.search(for: searched, session: session)
+            else { return }
+            guard !Task.isCancelled else { return }
+            try await feed.beginSearch(library: library, search: search)
             // A newer set of filters is already being evaluated.
             guard !Task.isCancelled else { return }
             searchError = nil
-            feed.apply(items, flat: false)
             remember(searched)
+            // Fills in the total for the count label; the first page is already usable while this runs.
+            if let count = try? await library.searchCount(search), !Task.isCancelled {
+                totalResults = count
+            }
         } catch is CancellationError {
         } catch {
             guard !Task.isCancelled else { return }

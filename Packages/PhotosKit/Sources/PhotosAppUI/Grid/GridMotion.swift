@@ -228,20 +228,20 @@ struct GridItemChanges: Equatable {
         var count = 0
         for oldIndex in changes.deleted {
             guard let section = old.sections[safe: oldIndex], section.placeholders == 0 else { return nil }
-            result.gone += old.items[section.range].map(\.fileId)
+            result.gone += old.rows[section.range].map(\.fileId)
             count += section.range.count
         }
         for newIndex in changes.inserted {
             guard let section = new.sections[safe: newIndex], section.placeholders == 0 else { return nil }
-            result.back += new.items[section.range].map(\.fileId)
+            result.back += new.rows[section.range].map(\.fileId)
             count += section.range.count
         }
         for oldIndex in changes.reloaded {
             guard let before = old.sections[safe: oldIndex], let newIndex = newIndexById[before.id],
                 let after = new.sections[safe: newIndex], before.placeholders == 0, after.placeholders == 0
             else { return nil }
-            let oldIds = old.items[before.range].map(\.fileId)
-            let newIds = new.items[after.range].map(\.fileId)
+            let oldIds = old.rows[before.range].map(\.fileId)
+            let newIds = new.rows[after.range].map(\.fileId)
             let oldSet = Set(oldIds)
             let newSet = Set(newIds)
             // What stays must stay in its order: a move is not a leave.

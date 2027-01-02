@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: MIT
+#
+# Reproducible large-library store benchmarks (200 000, 500 000 and 1 000 000 synthetic assets). Expensive, so this is
+# separate from the pull-request CI; run it by hand or wait for the schedule. Each size runs in its own job and uploads
+# its machine-readable JSON (all statistics: min, median, max, standard deviation, p95 and p99) and its PERF log.
+name: Scale benchmarks
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "43 4 * * 0"
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    if: github.repository == 'nextcloud/photos-apple' || github.event_name == 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        items: [200000, 500000, 1000000]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and run store benchmark
+        working-directory: Packages/PhotosKit
+        env:
+          PHOTOS_PERFORMANCE_ITEMS: ${{ matrix.items }}
+          PHOTOS_PERF_JSON: ${{ runner.temp }}/scale-${{ matrix.items }}.json
+        run: |
+          set -o pipefail
+          swift build -c release -Xswiftc -enable-testing --build-tests
+          swift test -c release -Xswiftc -enable-testing --skip-build --filter ScaleBenchmarksTests \
+            | tee "$RUNNER_TEMP/scale-${{ matrix.items }}.log"
+      - name: Summary
+        if: always()
+        run: |
+          LOG="$RUNNER_TEMP/scale-${{ matrix.items }}.log"
+          {
+            echo "### Store benchmark: ${{ matrix.items }} assets"
+            echo '```'
+            if [ -f "$LOG" ]; then grep '^PERF' "$LOG" || true; fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ ! -f "$RUNNER_TEMP/scale-${{ matrix.items }}.json" ]; then
+            echo "::error::No JSON benchmark output for ${{ matrix.items }} assets."
+            exit 1
+          fi
+      - name: Upload benchmark output
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scale-benchmark-${{ matrix.items }}
+          path: |
+            ${{ runner.temp }}/scale-${{ matrix.items }}.json
+            ${{ runner.temp }}/scale-${{ matrix.items }}.log
+          if-no-files-found: warning
+          retention-days: 30

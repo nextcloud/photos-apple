@@ -51,11 +51,28 @@ extension LibraryStore {
         return result
     }
 
-    /// Trips are found by the gaps between consecutive items, so this reads four columns of every visible item.
+    /// Trips are runs of items with gaps of at most `Memories.tripGap` and at least `Memories.tripMinimum` items. The
+    /// timeline index is streamed in order and clusters are formed on the fly; unqualified runs and a whole-library
+    /// sort are skipped, so a million items no longer need a SQL window sort or temporary array of all rows.
     func tripCandidates(_ db: Database) throws -> [MemoryItem] {
         var result: [MemoryItem] = []
-        try Self.memoryItems(
-            db, sql: "SELECT media.fileId, \(Self.timestamp), media.isFavorite, media.place FROM media WHERE \(visible)", into: &result)
+        let sql =
+            "SELECT media.fileId, \(Self.timestamp), media.isFavorite, media.place FROM media WHERE \(visible) ORDER BY \(Self.timestamp), media.fileId"
+        var cluster: [MemoryItem] = []
+        var previous: Double?
+        func flush() {
+            if cluster.count >= Memories.tripMinimum { result.append(contentsOf: cluster) }
+            cluster.removeAll(keepingCapacity: true)
+        }
+        let rows = try Row.fetchCursor(db, sql: sql)
+        while let row = try rows.next() {
+            let timestamp: Double = row[1] ?? 0
+            if let previous, timestamp - previous > Memories.tripGap { flush() }
+            previous = timestamp
+            cluster.append(
+                MemoryItem(fileId: row[0], timestamp: Date(timeIntervalSince1970: timestamp), isFavorite: row[2], place: row[3]))
+        }
+        flush()
         return result
     }
 

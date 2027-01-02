@@ -69,6 +69,7 @@
                     locator.topItem = { [weak self] in self?.topVisibleItem() }
                     locator.isAtBottom = { [weak self] in self?.isAtBottom ?? false }
                     locator.isNearBottom = { [weak self] in self?.core.bottomPin.isNear ?? true }
+                    locator.isAtNewest = { [weak self] in self?.core.bottomPin.isPinned ?? true }
                     locator.scrollToNewest = { [weak self] animated in self?.scrollToNewest(animated: animated) }
                     locator.coveredChanged = { [weak self] covered in self?.setCovered(covered) }
                     if isViewLoaded { setCovered(locator.isCovered) }
@@ -92,6 +93,8 @@
         var yearTicker = YearBoundaryTicker()
         /// What the bottom bar was last told (`GridBottomPin.isNear`).
         var reportedNearBottom = true
+        /// What the Library's bottom accessory was last told (`GridBottomPin.isPinned`).
+        var reportedAtNewest = true
         /// Above 0 while the grid itself moves its offset.
         var adjustingOffset = 0
         /// What SwiftUI handed over while the user scrolled; shown when the grid is at rest.
@@ -137,6 +140,17 @@
         }
 
         var model: GridModel { core.model }
+
+        /// Detailed metadata of a tile: the feed's bounded cache, or the model item for detailed feeds.
+        func detail(for id: FileID) -> GridMedia? {
+            callbacks?.detail(id) ?? model[id]
+        }
+
+        /// Asks the feed for tile details (lightweight timeline), coalesced into one batch query.
+        func requestDetails(_ ids: [FileID], then: @escaping @MainActor () -> Void) {
+            guard let request = callbacks?.requestDetails else { return }
+            request(ids, then)
+        }
         var squareTiles: Bool { core.squareTiles }
         var zoomStep: Int { core.zoomStep }
         var headerMetrics: GridHeaderMetrics { core.headerMetrics }

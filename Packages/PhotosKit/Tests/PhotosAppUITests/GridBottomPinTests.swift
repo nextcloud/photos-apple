@@ -140,59 +140,51 @@ import Testing
     }
 }
 
-/// Exactly one bottom bar, always (SPEC §17.5).
-@Suite struct LibraryBottomBarTests {
-    func wanted(
-        isTimeline: Bool = true, isSelecting: Bool = false, hasLevels: Bool = true, level: LibraryZoomLevel? = .all,
-        isNearNewest: Bool = false,
-        showsActivity: Bool = false
-    ) -> LibraryBottomBar {
-        LibraryBottomBar.wanted(
-            isTimeline: isTimeline, isSelecting: isSelecting, hasLevels: hasLevels, level: level, isNearNewest: isNearNewest,
+/// The zoom picker in the iPhone tab bar's accessory (SPEC §17.5, issue #46): away from the newest photos or on a zoom
+/// level, with photos in the grid and nothing selected.
+@Suite struct LibraryZoomAccessoryTests {
+    func shows(
+        isTimeline: Bool = true, isSelecting: Bool = false, hasTiles: Bool = true, level: LibraryZoomLevel? = .all,
+        isAtNewest: Bool = false, showsActivity: Bool = false
+    ) -> Bool {
+        LibraryZoomAccessory.shows(
+            isTimeline: isTimeline, isSelecting: isSelecting, hasTiles: hasTiles, level: level, isAtNewest: isAtNewest,
             showsActivity: showsActivity)
     }
 
     @Test func theLevelsShowOnlyAwayFromTheNewestPhotos() {
-        #expect(wanted() == .levels)
-        #expect(wanted(isNearNewest: true) == .tabs)
-        #expect(wanted(level: .years, isNearNewest: true) == .levels)
-        #expect(wanted(showsActivity: true) == .tabs)
-        #expect(wanted(isTimeline: false) == .tabs)
+        #expect(shows())
+        #expect(!shows(isAtNewest: true))
+        #expect(shows(level: .years, isAtNewest: true))
+        #expect(shows(level: .days, isAtNewest: true))
+        #expect(shows(level: .months))
     }
 
-    /// The level is remembered: with it on years and no photos (yet) there was no bottom bar at all.
-    @Test func withoutPhotosThereIsTheTabBar() {
-        #expect(wanted(hasLevels: false, level: .years) == .tabs)
-        #expect(wanted(level: nil) == .tabs)
+    /// At the newest photos, before the first photos and during their first sync the native tab bar stands alone; without
+    /// photos in the grid the picker has no place, on a remembered level too.
+    @Test func noPickerWithoutPhotosOrAtTheNewest() {
+        #expect(!shows(level: nil))
+        #expect(!shows(level: nil, isAtNewest: true))
+        #expect(!shows(hasTiles: false))
+        #expect(!shows(hasTiles: false, isAtNewest: true))
+        #expect(!shows(hasTiles: false, level: .years))
     }
 
-    /// The tab bar was under the selection's actions when the selection started at the newest photos.
-    @Test func selectingHidesBothBars() {
-        #expect(wanted(isSelecting: true, hasLevels: false, isNearNewest: true, showsActivity: true) == .selection)
-        #expect(wanted(isTimeline: false, isSelecting: true) == .tabs)
-        var handover = LibraryBarHandover()
-        for settled in [LibraryBottomBar.tabs, .levels, .selection] {
-            handover.settle(on: settled)
-            #expect(handover.hidesTabs(wanted: .selection) && !handover.showsLevels(wanted: .selection))
-        }
-        // Done: the tab bar comes back at once.
-        #expect(!handover.hidesTabs(wanted: .tabs))
+    /// The bar has only Years, Months and All, as in Apple Photos; while the days are shown, All is lit.
+    @Test func theBarHasOnlyYearsMonthsAndAll() {
+        #expect(LibraryZoomLevel.pickerSegments == [.years, .months, .all])
+        #expect(LibraryZoomLevel.days.pickerSegment == .all)
+        #expect(LibraryZoomLevel.months.pickerSegment == .months)
+        #expect(LibraryZoomLevel.all.pickerSegment == .all)
     }
 
-    @Test func theBarsNeverMeet() {
-        var handover = LibraryBarHandover()
-        for wanted in [LibraryBottomBar.levels, .tabs, .levels] {
-            // Between the two there is a moment with neither, never one with both.
-            #expect(handover.hidesTabs(wanted: wanted) && !handover.showsLevels(wanted: wanted))
-            handover.settle(on: wanted)
-            #expect(handover.hidesTabs(wanted: wanted) == (wanted == .levels))
-            #expect(handover.showsLevels(wanted: wanted) == (wanted == .levels))
-        }
-    }
-
-    @Test func thePillNamesTheLevelShown() {
-        for level in LibraryZoomLevel.allCases { #expect(LibraryZoomSegments.barLevels(showing: level).contains(level)) }
-        #expect(LibraryZoomSegments.barLevels(showing: .all) == [.years, .months, .all])
+    /// Selecting, an activity in the accessory and other screens have no zoom picker in the accessory.
+    @Test func selectingActivitiesAndOtherScreensHaveNoPicker() {
+        #expect(!shows(isSelecting: true))
+        #expect(!shows(isSelecting: true, isAtNewest: true))
+        #expect(!shows(showsActivity: true))
+        #expect(!shows(isTimeline: false))
+        #expect(!shows(isTimeline: false, level: .years))
     }
 }
 

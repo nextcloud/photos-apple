@@ -165,17 +165,29 @@ public struct LoginService: Sendable {
         return Credentials(serverURL: ServerConnection.normalized(server), loginName: result.loginName, appPassword: result.appPassword)
     }
 
+    /// The server's login flow lifetime (20 minutes) and the poll interval.
+    static let flowLifetime: TimeInterval = 20 * 60
+    static let pollInterval: Duration = .seconds(1)
+
     /// Polls every second until granted, cancelled, or 20 minutes passed (the server's flow lifetime).
-    public func waitForGrant(_ flow: Flow) async throws -> Credentials {
-        let deadline = Date().addingTimeInterval(20 * 60)
-        while Date() < deadline {
+    ///
+    /// The granted app password is a persistent credential: it is never refreshed or expired by the app. Only the
+    /// temporary flow token (`flow.token`) expires; it is never stored or used after this call returns.
+    /// The clock and sleep are injectable so tests can advance time without waiting.
+    public func waitForGrant(
+        _ flow: Flow,
+        now: @escaping @Sendable () -> Date = Date.init,
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    ) async throws -> Credentials {
+        let deadline = now().addingTimeInterval(Self.flowLifetime)
+        while now() < deadline {
             try Task.checkCancellation()
             do {
                 if let credentials = try await poll(flow) { return credentials }
             } catch let error as NetworkError where error.isTransient && !error.isRedirect {
                 // keep polling through short network hiccups
             }
-            try await Task.sleep(for: .seconds(1))
+            try await sleep(Self.pollInterval)
         }
         throw NetworkError.timedOut
     }

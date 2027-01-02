@@ -84,6 +84,15 @@ public final class SessionModel {
     @ObservationIgnored private var openedSyncAt: Date?
     /// When the capabilities were last compared with `features.fingerprint` (foreground check, at most every 5 minutes).
     @ObservationIgnored private var fingerprintCheckedAt: Date?
+    /// Backoff retry for an initial sync that was interrupted after making progress (transient failure, offline,
+    /// revoked-then-valid auth recovery). Not one of `tasks`: it ends by itself and `stop()` cancels it.
+    @ObservationIgnored private var syncRetryTask: Task<Void, Never>?
+    @ObservationIgnored private var syncRetryAttempt = 0
+    /// Automatic sync resumes after a verified 401 verification (bounded per minute against loops).
+    @ObservationIgnored private var authRecoverySyncTimes: [Date] = []
+    /// How many pending changes the outbox has, and whether it waits for access (diagnostics).
+    public internal(set) var pendingOperationsCount = 0
+    public internal(set) var outboxWaitingForAccess = false
     /// A detection asked for by `featureUnavailable(_:)` is running or ran recently.
     @ObservationIgnored private var redetectRequestedAt: Date?
     @ObservationIgnored private var detection: Task<Void, Never>?
@@ -228,6 +237,7 @@ public final class SessionModel {
         isStopped = true
         tasks.values.forEach { $0.cancel() }
         periodicSync?.cancel()
+        cancelSyncRetry(reset: true)
         stopNotifyPush()
         tileCacheBuild.task?.cancel()
         organize?.stop()
@@ -246,6 +256,8 @@ public final class SessionModel {
         tasks = [:]
         await periodicSync?.value
         periodicSync = nil
+        await syncRetryTask?.value
+        syncRetryTask = nil
         await transfers.shutdown()
         await offline?.shutdown()
         await smartOffline?.shutdown()
@@ -387,6 +399,60 @@ public final class SessionModel {
         let failed = (try? await services.outbox.failedOperations()) ?? []
         if failed.count != failedOperations.count { logger.notice("outbox: \(failed.count) failed operations") }
         failedOperations = failed
+        pendingOperationsCount = (try? await services.outbox.pendingCount()) ?? 0
+        outboxWaitingForAccess = await services.outbox.isWaitingForAccess
+    }
+
+    /// The app password was just verified valid after a 401: resume queued changes and an interrupted sync at once.
+    /// Bounded to three automatic resumes per minute and never while a sync runs, so a recurring 401 cannot loop.
+    func resumeAfterAuthRecovery() async {
+        guard let services, !isStopped, !isSignedOut else { return }
+        await services.outbox.accessRestored()
+        await refreshFailedOperations()
+        guard !syncStatus.isWorking else { return }
+        let now = Date()
+        authRecoverySyncTimes = authRecoverySyncTimes.filter { now.timeIntervalSince($0) < 60 }
+        guard authRecoverySyncTimes.count < 3 else { return }
+        authRecoverySyncTimes.append(now)
+        cancelSyncRetry()
+        await syncNow()
+    }
+
+    /// Retry delays for an initial sync that stopped after making progress: 5 s, 15 s, 30 s, 60 s, then every 2 min.
+    static let defaultSyncRetryDelays: [Duration] = [.seconds(5), .seconds(15), .seconds(30), .seconds(60), .seconds(120)]
+    /// The delays in use. Injectable for tests; production keeps the default (5/15/30/60/120 s).
+    @ObservationIgnored var syncRetryDelays: [Duration] = SessionModel.defaultSyncRetryDelays
+    /// Whether a retry for an interrupted initial sync is waiting (tests and diagnostics).
+    var isSyncRetryScheduled: Bool { syncRetryTask != nil }
+
+    /// Whether the index has partial initial progress (rows, a saved capture cursor, or finished capture paging waiting
+    /// for the reconcile) and is not complete yet.
+    func hasPartialInitialSync() -> Bool {
+        guard let services, !isSignedOut else { return false }
+        guard ((try? services.database.syncValue("initialComplete")) ?? nil) != "1" else { return false }
+        if ((try? services.database.syncValue("initialCursor")) ?? nil) != nil { return true }
+        if ((try? services.database.syncValue("initialCaptureDone")) ?? nil) == "1" { return true }
+        return ((try? services.library.count()) ?? 0) > 0
+    }
+
+    /// Schedules a backoff retry when an interrupted initial sync made progress; a no-op otherwise.
+    func scheduleSyncRetryIfNeeded() {
+        guard syncRetryTask == nil, hasPartialInitialSync(), !isStopped, !syncRetryDelays.isEmpty else { return }
+        let delay = syncRetryDelays[min(syncRetryAttempt, syncRetryDelays.count - 1)]
+        syncRetryTask = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard let self, !Task.isCancelled, !self.isStopped else { return }
+            self.syncRetryTask = nil
+            self.syncRetryAttempt += 1
+            guard !self.isSignedOut else { return }
+            await self.syncNow()
+        }
+    }
+
+    func cancelSyncRetry(reset: Bool = false) {
+        syncRetryTask?.cancel()
+        syncRetryTask = nil
+        if reset { syncRetryAttempt = 0 }
     }
 
     public func retryFailedOperations() async {

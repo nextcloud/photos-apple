@@ -113,6 +113,12 @@ struct GridCallbacks {
     var openMoment: (@MainActor (String) -> Void)? = nil
     /// Heart bursts and the way removed tiles leave and come back (SPEC §17.2); nil: changes are not animated.
     var motion: GridActionMotion? = nil
+    /// The detailed item of a tile from the feed's bounded detail cache (detailed feeds return their model item).
+    var detail: @MainActor (FileID) -> GridMedia? = { _ in nil }
+    /// Loads details for tiles of a lightweight timeline; calls the completion on the main actor when they arrived.
+    var requestDetails: @MainActor ([FileID], @escaping @MainActor () -> Void) -> Void = { _, _ in }
+    /// The viewport is close to the older end of a paged result (search): asks for the next page.
+    var loadMore: @MainActor () -> Void = {}
 }
 
 /// Where a tile of the grid is on screen; the platform grid fills it in. The zoom transition into the viewer starts from
@@ -131,8 +137,13 @@ final class GridTileLocator {
     var isAtBottom: () -> Bool = { false }
     /// The grid reached or left its bottom (the newest photos), for the bottom bar's two forms.
     var atBottomChanged: (Bool) -> Void = { _ in }
-    /// The grid is at its newest photos as the bottom bar counts it (`GridBottomPin.isNear`).
+    /// The grid is at its newest photos as the notices under them count it (`GridBottomPin.isNear`).
     var isNearBottom: () -> Bool = { true }
+    /// The grid is pinned at its bottom, the newest photos (`GridBottomPin.isPinned`): the Library's bottom accessory
+    /// hides its zoom picker there so that the native tab bar stands alone.
+    var isAtNewest: () -> Bool = { true }
+    /// The grid became pinned at its bottom or left it, for the Library's bottom accessory (SPEC §17.5).
+    var atNewestChanged: (Bool) -> Void = { _ in }
     /// Scrolls to the newest photos, animated or at once.
     var scrollToNewest: (Bool) -> Void = { _ in }
     /// Something covers the whole grid (the Library's years, months or days, SPEC §17.5): its tiles are out of reach of

@@ -77,14 +77,14 @@ import XCTest
             try audit("library")
         }
 
-        /// The Library away from its newest photos, with the floating bar of the zoom levels over the photos (SPEC §17.5).
-        /// Run it in every appearance, the bar is a plain capsule in the last one:
+        /// The Library away from its newest photos, with the native tab bar minimized and the zoom levels in its accessory
+        /// over the photos (SPEC §17.5, issue #46). Run it in every appearance:
         /// `xcrun simctl ui <udid> appearance dark`, `xcrun simctl ui <udid> increase_contrast enabled`.
         func testLibraryScrolled() throws {
             try XCTSkipIf(isPad, "The iPad has the zoom levels at the top")
             launch()
             // The level of the last time is kept.
-            let all = app.otherElements["unified-library-bar"].buttons.matching(.label("All")).firstMatch
+            let all = app.buttons.matching(.label("All")).firstMatch
             if all.waitForExistence(timeout: 5) { all.tap() }
             waitForTiles()
             // Over photos of any brightness: three places of the grid, and the cards of the months.
@@ -273,17 +273,24 @@ import XCTest
             }
         }
 
-        /// Each label and icon of the floating bar against its own glass, in the pixels of the screenshot (WCAG AA: 4.5:1 for
-        /// the labels, 3:1 for the icons). The audit itself measures text on glass against what is behind the glass.
+        /// Each label and icon of the Library's bar against the system's glass, in the pixels of the screenshot (WCAG AA:
+        /// 4.5:1 for the labels, 3:1 for the icons): the minimized tab bar's open tab and Search, and the zoom levels in
+        /// its accessory (SPEC §17.5, issue #46). The audit itself measures text on glass against what is behind it.
         private func checkFloatingBar(_ screen: String, file: StaticString = #filePath, line: UInt = #line) {
-            let bar = app.otherElements["unified-library-bar"].firstMatch
-            XCTAssertTrue(bar.waitForExistence(timeout: 5), "\(screen): no floating bar", file: file, line: line)
+            let bar = app.bottomBar
+            XCTAssertTrue(bar.waitForExistence(timeout: 5), "\(screen): no tab bar", file: file, line: line)
             let shot = XCUIScreen.main.screenshot()
             if let shots { try? shot.pngRepresentation.write(to: shots.appending(path: "\(prefix)\(screen).png")) }
             guard let sampler = ScreenshotSampler(shot.image) else { return XCTFail("No screenshot", file: file, line: line) }
+            // What the Library's bar shows at the bottom: the zoom levels in the tab bar's accessory, and the open tab
+            // and Search of the minimized tab bar beside them.
+            let levels = ["Years", "Months", "All"]
+            let bottom = app.windows.firstMatch.frame.maxY
+            let items = app.buttons.allElementsBoundByIndex.filter { $0.exists && $0.isHittable && $0.frame.midY > bottom - 200 }
+            XCTAssertFalse(items.isEmpty, "\(screen): no buttons in the Library's bar", file: file, line: line)
             var lines: [String] = []
-            for button in bar.buttons.allElementsBoundByIndex {
-                let isLevel = ["Years", "Months", "Days", "All Photos"].contains(button.label)
+            for button in items {
+                let isLevel = levels.contains(button.label)
                 // The middle of the button: its label without the edge of the glass.
                 let frame = button.frame
                 let middle = CGRect(x: frame.midX - 12, y: frame.midY - 9, width: 24, height: 18)
@@ -312,8 +319,16 @@ import XCTest
             // The system's bars: what is behind their glass, and their own items, are the system's.
             // (The iPad has several navigation bars: the sidebar's and the detail's.)
             let datePill = app.staticTexts["grid-date-pill"].firstMatch
+            // The native tab bar and, when it is minimized, the zoom picker in its accessory: the system's glass.
+            var tabBarFrame = app.bottomBar.exists ? app.bottomBar.frame : nil
+            for label in ["Years", "Months", "All"] {
+                let level = app.buttons.matching(.label(label)).firstMatch
+                guard level.exists, level.isHittable else { continue }
+                let frame = level.frame.insetBy(dx: -16, dy: -8)
+                tabBarFrame = tabBarFrame.map { $0.union(frame) } ?? frame
+            }
             let bars = AccessibilityAuditPolicy.Bars(
-                tabBar: app.bottomBar.exists ? app.bottomBar.frame : nil,
+                tabBar: tabBarFrame,
                 datePill: datePill.exists ? datePill.frame : nil,
                 navigationBars: app.navigationBars.allElementsBoundByIndex.map(\.frame),
                 sidebarEdge: screen.hasSuffix("sidebar") && app.cells["Library"].exists ? app.cells["Library"].frame.maxX : nil,

@@ -56,8 +56,8 @@ enum RowChanges: Equatable, Sendable {
 /// `@unchecked Sendable`: the callbacks only run on the database's writer queue, one after the other; `rows`,
 /// `isEverything` and `isReadByTable` are only used there. What was committed is behind a lock.
 final class RowChangeObserver: TransactionObserver, @unchecked Sendable {
-    /// More changed rows than this are read with the whole query.
-    static let most = 1000
+    /// More changed rows than this are read with the whole query. A batch of 10 000 changes stays incremental.
+    static let most = 20_000
 
     private let region: DatabaseRegion
     private let onCommit: @Sendable () -> Void

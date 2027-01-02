@@ -246,7 +246,7 @@ struct PhotosBackupRemote: BackupRemote {
 
     func didUpload(_ uploaded: UploadedFile, resource: BackupResource, metadataEditing: Bool) async {
         guard let item = try? await api.items(fileIds: [uploaded.fileId], properties: DAVProp.mediaIndex).first else { return }
-        try? library.upsert([item])
+        _ = try? library.upsert([item])
         guard metadataEditing, resource.mediaKind == .image, !item.hasLocation, let latitude = resource.latitude,
             let longitude = resource.longitude
         else { return }

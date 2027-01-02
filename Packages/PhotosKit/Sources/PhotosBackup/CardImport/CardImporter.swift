@@ -344,6 +344,6 @@ struct PhotosCardImportRemote: CardImportRemote {
 
     func didUpload(_ uploaded: UploadedFile) async {
         guard let item = try? await api.items(fileIds: [uploaded.fileId], properties: DAVProp.mediaIndex).first else { return }
-        try? library.upsert([item])
+        _ = try? library.upsert([item])
     }
 }

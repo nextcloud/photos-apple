@@ -94,6 +94,30 @@ extension LibrarySearch {
     }
 }
 
+/// The place of the last row of a search page (display order: capture time descending, then file id).
+public struct LibrarySearchCursor: Hashable, Sendable {
+    public var timestamp: Double
+    public var fileId: FileID
+
+    public init(timestamp: Double, fileId: FileID) {
+        self.timestamp = timestamp
+        self.fileId = fileId
+    }
+}
+
+/// One page of search results (newest first) and the cursor of the next one; nil when all matches were delivered.
+public struct LibrarySearchPage: Sendable {
+    public var rows: [TimelineRow]
+    public var nextCursor: LibrarySearchCursor?
+
+    public init(rows: [TimelineRow], nextCursor: LibrarySearchCursor?) {
+        self.rows = rows
+        self.nextCursor = nextCursor
+    }
+
+    public var hasMore: Bool { nextCursor != nil }
+}
+
 /// A rectangle on the map, in degrees.
 public struct MapRegion: Hashable, Sendable {
     public var minLatitude: Double

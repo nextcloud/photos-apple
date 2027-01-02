@@ -1,7 +1,7 @@
 # Implementation status
 
-State of the app against [SPEC.md](SPEC.md) on 2026-11-22. Work is delivered as stacked draft PRs:
-#1 M0 + M1 (most), #2 M2, #3 M3, #4 M4a, #5 M4b, #6 M5.
+State of the app against [SPEC.md](SPEC.md) on 2026-11-22, with the P0 reliability pass, Performance Round 14 and the Round 13 / P0 notes updated on 2026-12-31.
+Work was delivered as stacked draft PRs: #1 M0 + M1 (most), #2 M2, #3 M3, #4 M4a, #5 M4b, #6 M5.
 
 Legend: ✅ implemented and checked against a real server · 🟡 implemented, not verified end to end · ⬜ not implemented yet.
 
@@ -29,6 +29,160 @@ Legend: ✅ implemented and checked against a real server · 🟡 implemented, n
 - Nothing has run on a device; what must be tested there first is [DEVICE-TEST-PLAN.md](DEVICE-TEST-PLAN.md) (round 10), the
   full pass per screen [test-plan.md](test-plan.md).
 - Not available on the build Mac: a visionOS simulator runtime (the iOS 27.2 simulator is installed since 2026-11-24), signed builds (App Groups, keychain group, push), devices.
+
+## Native Library follow-up (2027-01-02)
+
+- Restored day/month/year sectioning of the lightweight timeline and kept tile details on layout-only changes;
+  regression tests check the section order, zoom transitions and LRU eviction.
+- Batched detail-cache insertions/evictions and limited large-section invalidation to resident detail entries.
+  Algorithm-only measurement and limitations: [PERFORMANCE.md](PERFORMANCE.md).
+- Minimum 44-point native zoom-segment targets; the selected capsule respects Reduce Motion.
+- Fixed the Swift 6 UI-smoke compilation failure: awaiting a bounded sleep rather than using a run loop directly
+  from an asynchronous test. The zoom test now navigates to Settings › Accounts for Sync now and waits for the
+  uploaded photos' Yesterday header instead of the existing Today header.
+- iOS 27.2 Simulator build-for-testing succeeded with warnings as errors (including the embedded watchOS app and
+  widget); 66 focused macOS Swift tests passed. All eight SmokeTests passed across two local iPhone 17 Pro simulator
+  runs against a disposable Nextcloud 35.0.4 test server: four passed in the first run, which exposed the incorrect
+  Settings navigation; the four remaining cases passed after correcting the test. The full remote CI matrix and
+  DCO are not yet verified for this follow-up.
+
+## P0 critical regressions (2026-12-31): audit, fixes, evidence — real-world validation open
+
+Scope: P0.1 authentication/session persistence, P0.2 media before 2026-01-01, P0.3 their interaction, P0.4 diagnostics, P0.5 acceptance. Changes are uncommitted. **No real Nextcloud server, Authentik instance or physical Apple device was available in this pass, so the observed symptoms were not reproduced and no real-world acceptance criterion is claimed as verified.** Only code-level findings, fixes and automated tests against stubbed servers are reported here.
+
+### Findings from the code audit
+
+- **Authentication architecture:** Login Flow v2 starts in the browser, the poll returns `loginName` + `appPassword`, and that app password is stored in the Keychain and sent as HTTP Basic on WebDAV, OCS, thumbnail/preview, original download and upload requests. There are no OAuth/OIDC access tokens or refresh tokens in the app, no cookies (`httpCookieAcceptPolicy = .never`, `httpShouldSetCookies = false`), and no client-side expiry or refresh step. An external IdP (e.g. Authentik) affects only the browser login page; the Nextcloud app password that results is the persistent credential. Treating it as refreshable would be wrong, and the app does not do that. The temporary Login Flow token is only polled and is never stored or reused as a credential.
+- **The reported ~2-minute failure:** no client-side 2-minute credential timer, token expiry, refresh loop or session timeout was found. Checked: poll loop (1 s, 20 min server flow lifetime), URLSession/request timeouts (60 s default; DAV search 120/300 s, report 180 s, get 300 s, download 600 s, put 3600 s), redirect credential handling (same-host re-attach, cross-host drop), Keychain reads/writes, session restoration, DAV/OCS/background/preview/upload Basic auth headers, video streaming (temporary unauthenticated direct-download URL by server design), and error mapping for 401/403/429/5xx/maintenance/TLS. The only ~120 s mechanisms found are the video conversion attempt budget (12 × 10 s, `VideoPage`) and the preview retry schedule (`PreviewFailureLog`); neither reads or changes stored credentials. **The root cause of the real-world ~2-minute failure remains unconfirmed** and needs a real server/device capture (exported diagnostics + server/reverse-proxy/IdP logs).
+- **Weaknesses found and fixed (P0.1/P0.3):** the old 401 handler verified the password once but did not resume a failed sync or the outbox after a valid verification, and had no cooldown/rate limit or failure reason; a stale/transient 401 could leave the session and queued work stuck until the next periodic/foreground sync. Now concurrent 401s coalesce, verifications are bounded (2 s cooldown, at most 3 per minute per account), only a confirmed profile 401 signs out, temporary/TLS/403/429/5xx/503 results keep the session and keychain entry, and a valid verification immediately resumes the outbox and sync (at most 3 automatic sync resumes per minute). Interrupted initial syncs with partial progress get a bounded backoff retry (also when a cancelled sync reports idle without a last sync). Stored credentials are still deleted only by account removal/remote wipe, never by a temporary error or sign-out.
+- **Pre-2026 media:** no hardcoded 2026 date cutoff, minimum date, current-year predicate or silent date drop was found in requests, parsers, schema/migrations, timeline queries, year/month grouping, TileCache month keys, LibrarySummary, GridModel, search, albums, favourites, memories or map queries. Server metadata semantics (`docs/reference/photos-server-api.md`) confirm historical dates are indexed and returned; existing stock-server fixtures from January 2025 pass. **The real-world cause of the missing older media was not reproduced.**
+- **Real weakness found (P0.2/P0.3 interaction):** capture-time paging only sees items that have `nc:metadata-photos-original_date_time`. Items without it (e.g. HEIC/PNG without EXIF, metadata deferred on external storage, invalid metadata) are only found by the full reconcile walk that follows. The old code set `initialComplete = "1"` right after capture paging, before that reconcile finished; a restart or failure in between could leave a partial index marked complete and skip/defer backfill. `MediaParser` also accepted any `Double`, so `NaN`/infinity/absurd timestamps could become invalid dates, and an unparseable `last-modified` became 1970 even when valid upload/capture dates existed. No code advances a cursor before the page's rows are persisted (verified by interruption tests).
+- **Interaction conclusion:** the two issues can compound: a large initial sync that fails at ~2 minutes (auth or connectivity) before grey/historical backfill finishes cannot complete, and old code did not make that state visible or reliably resume it. This is a plausible interaction path, not proof of the reported root cause.
+
+### Changes made
+
+- **Authentication:** new `AuthTelemetry` (privacy-safe state, last success, last failure category, challenge/verification/recovery counts), wired to DAV/OCS success and 401 callbacks; `LoginService.waitForGrant` has injectable clock/sleep and named flow-lifetime/poll constants; `AppModel.handleUnauthorized` coalesces and rate-limits verifications and records reasons; `SessionModel.resumeAfterAuthRecovery` resumes outbox + sync; initial-sync retry backoff for partial progress.
+- **Historical sync and checkpoints:** new persisted `initialCaptureDone` checkpoint; `initialComplete` is written only in the full reconcile's finishing transaction after capture paging **and** the full walk are through; capture cursor is saved only after the page's rows were upserted; reconcile resumes from `reconcileWalk`/`reconcileCursor` without repeating capture paging; root ETags are stored after the initial reconcile; sync failures record a privacy-safe category and count.
+- **Date handling:** `MediaParser` validates timestamps (finite, 1800-01-01…9999-12-31; 1900 and epoch 0 valid), keeps capture/upload/modification distinct, ignores invalid metadata, and falls back `last-modified` → `upload` → `capture` → epoch for display only; documented in `docs/reference/photos-server-api.md`. Verified media from 1900 to 2026 (JPEG/PNG/HEIC/MP4/RAW, missing EXIF, identical timestamps, recent upload of old capture, midnight/time-zone/DST/leap boundaries) through sync → DB → timeline sections → years/search/favourites/albums/memories/map; 28 eligible fixtures = 28 unique indexed/persisted.
+- **Diagnostics (P0.4):** export now includes `Auth state`, `Last auth failure`, `Last successful authenticated request`, `Auth verifications (challenges, recoveries)`, `Initial sync complete`, `Historical backfill`, `Backfill progress`, `Sync cursor`, `Sync counters` (retrieved rows, rows written or changed, rows skipped because of local outbox changes), `Indexed items` (visible local count), `Indexed dates: oldest/newest`, `Failed sync batches` (count of failed sync attempts and last category), `Pending changes (outbox waiting for access)`, `Retry status`. No passwords, tokens, account names, hosts or paths; tests assert none appear in the report.
+- **Benchmarks:** `SyntheticLibrary` extended from 20 years to ~125 years with a realistic recent skew (45 % of events in the last five years, the rest back to ~1901; current year is a small share). `ScaleBenchmarksTests` now asserts ≥100 years, >100-year span, <25 % current-year share, unique indexing, ≥100 years in `years()` summing to the visible count, and historical results in text search/favourites plus non-empty map cells; 200k/500k/1M runs are reported in `docs/PERFORMANCE.md`.
+- **Performance Round 14:** production timeline migration, paged search, incremental updates, video disk streaming, benchmark quality, CI guards and endurance harness are documented in the Round 14 section below and in `docs/PERFORMANCE.md`. Real-device UI, network, endurance and real-server validation remain open.
+
+### Automated evidence (all passed)
+
+- `LoginTests`: controllable-clock polling (two 404s then grant), 20-minute flow deadline (20 polls), non-transient 403 stops immediately, plus existing HTTPS/encryption/revocation tests.
+- `AuthenticationReliabilityTests`: simulated 2/5/15/30/60 min and 24 h time (no client-side expiry, stable Basic header); telemetry verification/temporary/rejection states; persistent app password across app relaunch, 12 concurrent API requests and an upload with identical Basic header, and `didBecomeActive()` on an already active session (no credential change); 500/429/503/403 verification keeps session + keychain; confirmed 401 signs out but keeps keychain + data; 10 concurrent 401s → one profile check, recovery + resumed sync, repeated call in cooldown ignored and not left in `verifying`; initial-sync retry scheduling with injected delays (idle/cancel/failed paths, cancellation stops it); diagnostics fields and redaction. Not covered here: real background suspension/foreground cycle, video playback auth, maintenance-mode/TLS verification failures, the 3-per-minute verification cap (cooldown is tested).
+- `HistoricalMediaTests`: 1900/1950/1970/1990/2000/2010/2020/2024/2025-12-31/2026-01-01/current fixtures across photo/video/RAW/HEIC/PNG/scan, missing/invalid dates, time zones, DST, leap years, identical timestamps, recently uploaded old capture; full pipeline queries and memory/map/album/favourite/year navigation; 28/28 indexed and counters verified; capture-paging interruption persists only the first 4 items + cursor and resumes from cursor to all 15 unique; HTTP 401 during capture paging keeps the 3 persisted items + cursor, then resumes from cursor to all 10; reconcile interruption after capture resumes only the walk (no capture SEARCH; 12 → 15 unique; never marked complete early); parser date-policy cases; synthetic dataset distribution check.
+- Existing regression suites re-run: 15 sync/store suites (114 tests) and 7 core suites (34 tests) passed, including `SyncEngineTests`, `DataLayerTests`, `TargetedSyncTests`, `LargeLibraryTests`, `StockServerTests`, `AccountPurgeTests`, `AccountLifecycleTests`, `DiagnosticsTests`, `MissingLoginTests`.
+- Final focused run after the audit fixes: 46 tests in 8 suites passed (`LoginTests`, `AuthenticationReliabilityTests`, `HistoricalMediaTests`, `AccountPurgeTests`, `AccountLifecycleTests`, `DiagnosticsTests`, `SessionUndoTests`, `MissingLoginTests`).
+- `swift-format lint --strict` passed on all changed Swift files.
+
+### Acceptance criteria (P0.5) and what still needs real-world validation
+
+| Criterion | Status | Evidence / gap |
+|---|---|---|
+| Authentication reliable during extended usage | 🟡 code-level only | Coalescing/cooldown/retry-scheduling tests pass on stubs; the real ~2-minute failure was not reproduced, and there is no single end-to-end test of an AppModel 401 during an active large SyncEngine run (the two halves are tested separately). Needs real Nextcloud (+ Authentik) run, long idle/background, exported diagnostics and server/proxy/IdP logs. |
+| Persistent credentials survive restarts | 🟡 code-level | Stored app password survives AppModel relaunch in unit tests; real Keychain after process kill/device restart needs signed device (D16.1). |
+| Temporary connectivity failures do not log out | 🟡 code-level | HTTP 500/429/503/403 verification tests pass; real network loss/switch/background suspension on a device not run. |
+| Large initial sync completes without auth interruption | 🟡 code-level | Resumable checkpoints, 401 interruption resume, auth recovery and injectable retry scheduling tested separately on stubs; no real large server sync and no combined AppModel+SyncEngine mid-sync 401 test. |
+| Media before 2026 retrieved, persisted, displayed | 🟡 code-level | 1900–2026 fixtures sync → DB → timeline/years/search/albums/favourites/memories/map pass; real server search/metadata and real thumbnails/rendering on device not run. |
+| Historical sync resumes after interruption | ✅ automated (stub); 🟡 real | Capture and reconcile interruption tests pass (restart/resume, no duplicates, no restart); real app suspension/kill during a large server sync not run. |
+| Complete eligible library accessible | 🟡 code-level | 28/28 fixture equality and unique counts verified; real library eligibility (server MIME/metadata/exclusions) not compared. |
+| Automated tests cover both issues | ✅ | New suites + re-run existing suites listed above. |
+| Existing performance improvements remain intact | 🟡 | Existing tests pass; historical benchmark re-run reported in `docs/PERFORMANCE.md`; UI/app-level performance not re-measured. |
+| Root causes and fixes documented | ✅ findings/fixes; ⚠️ root cause unproven | This section; real root cause of the reported symptoms still requires the real-world checks above. |
+
+**Also not covered by automated tests:** real background/foreground suspension and BGTask handling, video playback/streaming authentication, maintenance-mode and TLS-failure verification paths, the 3-per-minute verification cap, and real thumbnail/UI presentation.
+
+**Not available / not run:** real Nextcloud server (standard and Authentik-backed), physical Apple device (background/restart/network switch/Keychain), real historical media library and thumbnails/video streaming, UI rendering of the historical timeline, long-running 200k/500k/1M sync over a real server. These remain open acceptance items; do not treat the P0 issues as proven fixed in the field until they are checked there.
+
+## Performance Round 14 (2026-12-31): large-library architecture, reliability and benchmarks
+
+This pass implements the Round 14 brief on the same branch and PR. Details, tables and measurement caveats are in
+`docs/PERFORMANCE.md` (Round 14). Classification of the result:
+
+### Implemented and verified (automated, local macOS package)
+
+- **Production timeline migrated:** `GridFeed.observeTimeline` drives `TimelineScreen`; `TimelineRow` lightweight rows,
+  stable IDs, sections and stack metadata live in `GridModel`; detailed `GridMedia` values are fetched in batches with
+  `gridMedia(ids:)`/`gridMediaForSearch(ids:)` into a bounded LRU `detailCache`. `LibraryLaunchPrefetch`, zoom summaries
+  (`LibrarySummary` lightweight file-id path with `SummaryDetailProvider`), stacking, show-in-timeline, selection and
+  prefetch use the lightweight path. The device-photo merged feed keeps the legacy path only when `query.showsDevice`.
+  A `.structure` reload clears cached tile details. Stack plans refresh for added/moved/removed rows so new copies join
+  their stack and leaders do not keep stale members. Tests: `Round14GridFeedTests` (lightweight feed/details trimming,
+  favorite patch, new stack copy, paged search) and existing grid tests.
+- **Incremental updates:** `observeTimelineUpdates` emits `.replace`/`.patch`; `GridModel.applyingPatch` applies content
+  changes, insertions, removals and date changes without rebuilding unrelated rows/sections; coalesced/timed sync
+  updates feed it. The store's change observer stays incremental up to 20 000 rows per transaction and a test verifies
+  10 000 favourite changes arrive as one patch. Tests: `Round14StoreTests` and `GridModelTests`; benchmark batches
+  1/10/100/1 000/10 000 plus insert+remove.
+- **Search:** cursor-paged lightweight results, newest-prefix fast path with full FTS fallback (never truncates),
+  asynchronous count, collection-only matching, progressive `loadMore` that applies pages as incremental patches,
+  cancellation/debounce in the search screen, bounded detail cache. Tests: `Round14StoreTests` (all pages, filters,
+  album-only items, Unicode/short-term equivalence with full search) and `Round14GridFeedTests` (progressive load). All
+  six benchmark sizes match exact counts.
+- **Memories:** trips stream the timeline index and cluster on the fly without a whole-library sort or SQL window table
+  (validated by `MemoriesTests` and `HistoricalMediaTests`); not faster than Round 13 at 1M on the new dataset.
+- **Selection summary:** chunked JSON `json_each` ID summary (one primary-key query per 20 000 IDs) and predicate
+  summary store API; tests verify predicate summary equals the ID summary. **Partial:** the SwiftUI grid still tracks
+  selection as `Set<FileID>` and loads item arrays for bulk actions; predicate selections are not the production model.
+- **Video and memory pressure:** `VideoStreaming` uses disk-backed `HTTPClient.download` for range chunks and ignored-Range
+  bodies with chunked disk streaming and cleanup (unbounded reads no longer load the remaining video into one `Data`);
+  `VideoStreamingTests` covers the disk path and chunk sizes. `PreviewCache.handleMemoryPressure`
+  is shared by the notification handler and directly tested (`CacheEvictionMediaTests.memoryPressureNotificationHandler...`);
+  file-descriptor/tile-cache bounds (`TileCacheTests`) remain verified. **Not verified:** actual device memory pressure,
+  Instruments/RSS in the app, real video playback/seek latency.
+- **Benchmark quality:** `ScaleBenchmarksTests` uses the 125-year recent-skewed `SyntheticLibrary` with JPEG/HEIC/PNG/RAW,
+  videos, Live Photos, screenshots, 8 albums, 4 tags, favourites, places, missing metadata, Unicode names, varied aspect
+  ratios and deterministic markers (only marked rows have the archived flag cleared; all other archived rows stay
+  archived); records min/median/max/population sd/p95/p99 and JSON; Release 200k/500k/1M runs passed all assertions
+  (medians and per-size table in `docs/PERFORMANCE.md`). Synthetic store only, not real media/network/UI.
+- **CI:** `.github/workflows/ci.yml` has a timing-free `performance-guards` job (Round14 store/feed, memory pressure,
+  historical media, authentication reliability tests); `.github/workflows/scale-benchmarks.yml` is a separate manual/weekly
+  200k/500k/1M Release workflow with JSON artifacts. Workflows were authored here but **not executed on GitHub Actions**
+  in this session.
+- **Formatting/tests:** `swift-format lint --strict` passed on all changed/new Swift files. Full `PhotosKit` package
+  suite with `PHOTOS_SKIP_PERFORMANCE=1` passed after the final audit fixes in Debug (2 133 tests: 290 + 123 + 22 +
+  287 + 472 + 289 + 265 + 385) and Release (`-c release -Xswiftc -enable-testing`; 2 132 tests: 290 + 123 + 22 + 287 +
+  472 + 288 + 265 + 385), both exit 0.
+  Performance tests and server integration suites are skipped by that flag (gated); `ScaleBenchmarksTests` Release runs
+  passed at 200k/500k/1M with JSON output, and `Round14StoreTests`, `Round14GridFeedTests`, `CacheEvictionMediaTests`,
+  `VideoStreamingTests`, `LaunchMetricsTests`, `AuthenticationReliabilityTests`, `HistoricalMediaTests`, `LargeLibraryTests`,
+  `MemoriesTests` and `GridModelTests` passed. The iOS app/UI targets and `UITests/EnduranceTests.swift` were not built here.
+
+### Implemented but not fully verified
+
+- **Authentication and historical media code:** `AuthTelemetry`, 401 coalescing/cooldown/retry, session resume,
+  initial-sync retry, persisted capture/reconcile checkpoints, `MediaParser` date validation/fallback and diagnostics
+  pass `AuthenticationReliabilityTests`, `HistoricalMediaTests`, `LoginTests` and existing suite against stubs. No real
+  Nextcloud/Authentik server, real Keychain/device restart, real historical library or real thumbnails were available.
+  The ~2-minute logout root cause remains unconfirmed in the field.
+- **Startup/scroll/endurance:** `LaunchMetrics` records timeline-visible and background-sync steps; `UITests/EnduranceTests.swift`
+  adds a configurable 30-minute iOS XCTest loop (scroll with reversals, zoom levels, viewer/video attempt, favourite
+  toggle attempt, search, albums, pull-to-refresh, clock/memory/CPU metrics, cycle logs). The harness was not compiled
+  or run (needs signed iOS app, simulator/device and real server login), and does not yet measure network
+  requests/failures, cache-eviction counts or perform controlled auth recovery. No FPS, hitch, startup budget or device
+  memory claim is made.
+- **Large uploads/video:** chunked upload and disk-backed video streaming are code-level/unit-tested; no real network
+  latency, background upload under 1M sync, AirPlay/seek or concurrency stress measurement.
+
+### Not implemented / remaining limits
+
+- Predicate-based production selection/inclusion/exclusion sets for the SwiftUI grid and bulk actions (store predicate
+  summary exists; UI still materialises selected IDs and item arrays).
+- Full complete-search traversal at 1M takes about 23 s (1 000 sequential pages with details); first page is 1.6 ms and
+  all results stay reachable.
+- Legacy unpaginated `LibraryStore.search(_:)` and full `gridItems(.all)` remain for tests/legacy device-feed paths
+  and are still O(library) at 1M; production timeline and search no longer call them.
+- Instruments-level heap/string duplication/decoded-buffer/FD/background-queue measurements and real device frame-time
+  profiling.
+
+### Blocked by unavailable hardware or infrastructure
+
+- Physical Apple device (iPhone/iPad/Mac Vision Pro/TV/Watch), signed app with App Groups/Keychain/Push, iOS simulator
+  runtime for compiling/running UIKit UI and `EnduranceTests`, real Nextcloud 36 + Photos master (and Authentik/IdP),
+  real historical media server, real network profiles. These block field confirmation of auth, historical thumbnails,
+  device background/restart, 30-minute endurance, real 200k–1M server sync and ProMotion/FPS targets.
 
 ## M0 Foundation — ✅
 Login Flow v2 (✅ code; browser flow 🟡 not exercised by hand), login links ✅, untrusted certificates 🟡, client certificates 🟡,
@@ -2186,6 +2340,74 @@ Pro, iPad Pro 13-inch) against 8089; shots and accessibility trees in `~/aloha-w
   `FeelTourTests`, `SmokeTests.testCollections` pass too. Screenshots reviewed: native bottom tab bar (light),
   scrolled floating bar, top bar. New screenshots: `screenshots-2026-12-25/native-tabbar-2026-12-26/` (ignored, not
   committed).
+
+## Native pass 2026-12-31 — Native tab bar with the zoom levels in its accessory (issue #46)
+- ✅ **The native tab bar stays; its accessory shows the zoom levels** (iPhone, SPEC §15.5, §17.5, issue #46):
+  `UnifiedLibraryBar` and the bar handover are gone — no bar of our own replaces the system's tab bar. The native tab
+  bar (Library · Collections · Search, Liquid Glass) minimizes natively while the grid scrolls away from the newest
+  photos (`tabBarMinimizeBehavior(.onScrollUp)`) and `tabViewBottomAccessory` shows `LibraryZoomAccessoryView` inline
+  between the open tab's circle and Search, as in Apple Photos. The accessory's glass is the one pill: the levels are
+  equal segments on it (`ZoomLevelSegments`), without a track of their own, the chosen one on a sliding capsule of the
+  system's Liquid Glass (`glassEffect`, `matchedGeometryEffect`) — white labels on the dark glass as in Apple Photos —
+  a SwiftUI `Picker(.segmented)` or `UISegmentedControl` inside the accessory drew a second capsule in the glass, a pill
+  in a pill, and was dropped (`LibraryZoomAccessoryView` now draws the segments, so a tap on the chosen All is heard by
+  the button itself; the window tap catcher `ZoomReselectCatcher` is gone). The bar has only Years · Months · All, as in
+  Apple Photos: no Days segment (`LibraryZoomLevel.pickerSegments`). The days come from a pinch or a tap on a month
+  card, and while they are shown All is the lit segment (`pickerSegment`); a tap on it opens All Photos at that day, while
+  a tap on All on All Photos goes to the newest photos. The segments stop growing at XXX Large text size and show their
+  labels large on a long press, so they never clip in the fixed-height accessory. The floating capsule of iPad and Vision
+  Pro has the same three segments. The accessory slot is shared with the
+  activity accessory: an upload, the backup or an import shows instead while it runs. `LibraryZoomAccessory.shows` decides when the picker is there: a timeline of the Library (also
+  Favorites), photos in the grid, nothing selected and either away from the pinned newest photos
+  (`GridBottomPin.isPinned`, reported through `GridTileLocator.isAtNewest`/`atNewestChanged`,
+  `LibraryZoomModel.gridIsAtNewest`) or on Years, Months and Days; while near the bottom the picker stays, so a
+  minimized tab bar never stands without it. A tap on All while All is shown already returns to the newest photos and
+  brings the native tab bar back by turning minimizing off for a moment (`MainView.minimizeTabBar`, `MainView.expandTabBar()`;
+  a second call restarts the moment); the same happens on a tap on the open Library tab or Go ▸ Newest Photos
+  (`showNewestInTimeline`). The selection still hides the native tab bar and shows the selection bar; the notices
+  under the newest photos keep `gridIsAtBottom` (`GridBottomPin.isNear`).
+- Checks: iOS Simulator build succeeds; `swift-format lint --strict` clean; `LibraryZoomAccessoryTests` and
+  `GridBottomPinTests` pass (20 tests). UI tours against `192.168.178.110` pass (`ChromeTourTests` all seven, one
+  skipped: no favorites on the test server; `AccessibilityAuditTests.testLibraryScrolled`, `LevelsTourTests.testLevelsMorph`,
+  `SmokeTests.testOneBottomBar`): native tabs at the newest photos; scrolling away minimizes the native tab bar and
+  the accessory shows only Years · Months · All on its glass (one glass pill, no track, a sliding glass capsule for the
+  chosen level; no Days segment, All lit while the days are shown); All while All is shown returns to the newest photos
+  with the tabs expanded; slow and fast scrolling back; All and the open tab of other timelines; selection bar,
+  activity accessory, upload accessory, other screens. Screenshots reviewed in light and dark mode: native tab bar at
+  the bottom, minimized tab bar with the three glass segments over photos (dark glass with white labels as in Apple
+  Photos), tabs back. The UI test `FeelTourTests.testZoomLevelsTour` failed once at a synthesized pinch into the days
+  that did not move (the picker stayed on Months); unrelated to the bar and not reproducible on reruns.
+  Unit test `LibraryZoomAccessoryTests.theBarHasOnlyYearsMonthsAndAll`.
+
+## Performance pass 2026-12-31 — Large libraries (200k–1M items): measured store, bounded tile cache, smaller zoom summary
+- ✅ **Measured on synthetic 200 000, 500 000 and 1 000 000 items** (`ScaleBenchmarksTests`, Release build, Apple M4 Pro,
+macOS 27.0, Xcode 27.2, deterministic `SyntheticLibrary`, best of 3 runs; full table: `docs/PERFORMANCE.md`, Round 13):
+initial index (store only) 16.3 / 43.6 / 92.3 s (budget 40 / 100 / 200 s ✅); 1 000-row page 89.3 / 94.0 / 97.2 ms;
+database 687 / 698 / 701 bytes per asset (≤ 2 KiB ✅); timeline lightweight rows 33.4 / 79.4 / 161.0 ms (≤ 100 / 150 / 200 ✅);
+full grid rows (today's feed) 141.1 / 333.6 / 760.2 ms ❌ over the same budget; search text 'berlin' 2.4 / 6.4 / 12.4 ms,
+one month 0.6 / 1.3 / 2.5 ms, favourites 15.0 / 38.9 / 73.5 ms (✅), a text matching every row 242.4 / 643.1 /
+1 361.3 ms ❌; grid details of 200 tiles 0.2 ms; memories 158.9 / 397.7 / 812.1 ms; select-all summary 97.6 / 252.5 /
+529.8 ms; map cells Europe 18.3 / 59.4 / 121.5 ms. Scaling 200k → 1M (5×) is close to linear (initial index 5.65×,
+grid rows 5.39×, lightweight rows 4.83×, search 5.10×, favourites 4.89×; bytes per asset +1.9 %). One run of the suite
+per size: index, page costs and database size are single measurements, most queries the best of 3, and the all-match
+search, memories and select-all single runs.
+- ✅ **Bounded tile cache** (`TileCache`): at most 64 month files stay open (LRU; older close and reopen on their next
+lookup); critical memory pressure closes them all (`PreviewCache`). Before, every month file opened while scrolling
+stayed mapped with its index until reset. Test `TileCacheTests.openMonthFilesAreBounded` (`closeOpenMonths()` called
+directly; the `PreviewCache` critical memory-pressure handler that calls it has no test of its own). RSS not measured.
+- ✅ **Zoom summary without the whole-library map** (`LibrarySummary`): the eager `places: [FileID: Int]` dictionary is gone.
+A zoom that starts from the grid finds the photo by the grid model's existing index (`GridModel.index(of:)`, given to the
+zoom model as `gridIndex`); the summary's `index(of:)` scan is the fallback without a grid. Build of 100 000 items
+(Release, best of 3): 41.2 → 34.7 ms (−16 %); the O(N) dictionary memory is no longer allocated (RSS not measured).
+- ✅ **Prefetch trimming in one step** (`ImagePipeline.prefetch`); optimised benchmarks build again (`ImagePipelineTests`
+and `MissingLoginTests` release-compile fixes, test-only).
+- Checks: `swift-format lint --strict` clean on changed files; Release store suite at 100 000 items passes
+(`LargeLibraryPerformanceTests` + `StoreHotPathPerformanceTests`, unchanged within noise: 7.96 s initial index, 65.5 ms
+full grid rows, 15.2 ms lightweight rows, 7.8 ms one favourite); `ScaleBenchmarksTests` passes at 200 000, 500 000 and
+1 000 000 items; `TileCacheTests`, `LibrarySummaryTests`, `ImagePipelineTests` (25 tests) pass in Debug. 🟡 NOT MEASURED
+in this pass: app launch, memory, FPS and endurance at scale, network profiles, video/upload — these need device D8 and
+the UI harness. Remaining main bottleneck: the app's Library feed still uses `observeGrid` and holds every `GridMedia`
+in memory; `timelineRows`/`observeTimeline` + `gridMedia(ids)` are 4.7× faster and far lighter but unused in production.
 
 ## Frontend pass 2026-12-20 — Library picker and library scope (issues #46, #47)
 - ✅ **Compact view picker** (issue #46, #49): iPhone, iPad and Vision Pro show the Library's zoom levels as a

@@ -36,8 +36,16 @@ import Testing
     }
 
     @Test func aCancelledWaitReturnsAtOnce() async {
+        // Wait until the task runs before timing the cancellation: the whole suite runs in parallel, and contention on
+        // the cooperative executor before the task starts is not time the cancelled wait took.
+        let (started, continuation) = AsyncStream<Void>.makeStream()
+        let task = Task {
+            continuation.yield()
+            await RunningTime.sleep(for: .seconds(50))
+        }
+        var next = started.makeAsyncIterator()
+        _ = await next.next()
         let start = ContinuousClock.now
-        let task = Task { await RunningTime.sleep(for: .seconds(50)) }
         task.cancel()
         await task.value
         #expect(ContinuousClock.now - start < .seconds(25))

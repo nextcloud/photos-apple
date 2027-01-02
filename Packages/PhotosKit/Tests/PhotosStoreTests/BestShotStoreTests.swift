@@ -73,6 +73,47 @@ import Testing
         #expect(evidence.signals(of: [2, 9]) == [2: signals(open: 0.9)])
     }
 
+    /// The launch prefetch and timeline both request a stack plan using the same account's database-backed evidence.
+    /// A fast burst requires sketch reads, and both kinds of burst require best-shot reads.
+    @Test func timelineStackPlanReadsStoredEvidenceWithoutReenteringPool() async throws {
+        let database = try AccountDatabase.temporary()
+        defer { SyntheticLibrary.remove(database) }
+        let library = LibraryStore(database: database)
+        let fast = (1...3).map { item(FileID($0), 0) }
+        let named = ["IMG_20260101_BURST001_COVER.jpg", "IMG_20260101_BURST002.jpg"].enumerated().map { index, name in
+            MediaItem(
+                fileId: FileID(index + 4), path: "/Photos/\(name)", mimeType: "image/jpeg", etag: "e\(index + 4)",
+                modifiedAt: start.addingTimeInterval(60), capturedAt: start.addingTimeInterval(60))
+        }
+        try library.upsert(fast + named)
+        try SimilarityStore(database: database).save(
+            [1, 2, 3].map { id in
+                (
+                    candidate: SimilarityStore.Candidate(fileId: id, etag: "e\(id)"),
+                    analysis: SimilarityStore.Analysis(print: [1], sketch: [100, 0, 0, 0], quality: 0.5, isUtility: false)
+                )
+            })
+        try BestShotStore(database: database).save(
+            (1...5).map { id in
+                (
+                    .init(fileId: FileID(id), etag: "e\(id)"),
+                    BestShot.Signals(sharpness: id == 2 || id == 5 ? 9 : 6, exposure: 0.9)
+                )
+            })
+        let evidence = StoredBurstEvidence(database: database)
+        let plan = try await library.timelineStackPlan(evidence: evidence)
+        #expect(plan.bursts == [2, 5])
+        #expect(Set(plan.members[2] ?? []) == [1, 2, 3])
+        #expect(Set(plan.members[5] ?? []) == [4, 5])
+        #expect(plan.hidden == [1, 3, 4])
+        let rows = try await library.fetchTimelineRows()
+        #expect(plan.apply(to: rows).map(\.fileId) == [5, 2])
+        // Disabling similarity indexing keeps the named camera burst and its original cover.
+        let withoutEvidence = try await library.timelineStackPlan()
+        #expect(withoutEvidence.bursts == [4])
+        #expect(withoutEvidence.hidden == [5])
+    }
+
     @Test func memoryCoversAreTheBestAnalysedPhotos() async throws {
         let database = try AccountDatabase.temporary()
         // A trip of ten photos, an hour apart.

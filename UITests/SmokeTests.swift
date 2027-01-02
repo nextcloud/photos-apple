@@ -7,7 +7,8 @@ import XCTest
 ///
 /// They need a Debug build (the debug login) and a test server with at least one photo, and only run when
 /// `PHOTOS_UITEST_LOGIN` holds a login link: `nc://login/server:<url>&user:<user>&password:<app password>`
-/// (with xcodebuild: `TEST_RUNNER_PHOTOS_UITEST_LOGIN=…`). They only look and navigate; nothing on the server changes.
+/// (with xcodebuild: `TEST_RUNNER_PHOTOS_UITEST_LOGIN=…`). They only look and navigate; a test that needs a library of
+/// its own uploads a few photos dated across days into a folder of its own and removes the folder again (`TestServer`).
 ///
 /// CI runs them on an iPhone simulator against a fresh server with Nextcloud's sample photos (`ui-smoke` in
 /// .github/workflows/ci.yml), so they must not depend on the day they run nor on more than a few photos. Every step is
@@ -100,14 +101,30 @@ final class SmokeTests: XCTestCase {
         shot("library")
     }
 
-    func testOpeningAndClosingTheViewer() {
+    /// The collection view may keep off-screen cells in its accessibility tree. Existence alone does not mean that
+    /// a tile is visible or tappable, especially when the Library opens at the newest photos (the bottom of the grid).
+    private func waitForHittableTile() -> XCUIElement? {
+        let deadline = Date().addingTimeInterval(Self.wait)
+        repeat {
+            let visible = tiles.allElementsBoundByIndex.filter(\.isHittable)
+            if !visible.isEmpty { return visible[visible.count / 2] }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while Date() < deadline
+        return nil
+    }
+
+    func testOpeningAndClosingTheViewer() throws {
         waitForTimeline()
-        let first = tiles.firstMatch
-        #if os(macOS)
-            first.click()
-        #else
-            first.tap()
-        #endif
+        let tile = try XCTUnwrap(waitForHittableTile(), "No photo tile became hittable")
+        XCTAssertTrue(tile.isHittable, "No visible photo to open")
+        XCTContext.runActivity(named: "Open visible tile: \(tile.label)") { _ in
+            shot("viewer-source")
+            #if os(macOS)
+                tile.click()
+            #else
+                tile.tap()
+            #endif
+        }
         // The viewer's toolbar has an Info button; the grid has none.
         let info = app.buttons["Info"].firstMatch
         XCTAssertTrue(info.waitForExistence(timeout: Self.wait), "The viewer did not open")
@@ -156,26 +173,58 @@ final class SmokeTests: XCTestCase {
             if confirm.waitForExistence(timeout: 3) { confirm.tap() }
         }
 
-        /// The iPhone's Library has two bottom bars that take turns, the tab bar and the floating bar with the zoom
-        /// levels: never both, and a freshly opened Library (at its newest photos) does not show the floating one, not
-        /// during the first sync either.
-        func testOneBottomBar() throws {
+        /// The iPhone's Library has the native tab bar with the zoom picker in its accessory (SPEC §17.5, issue #46):
+        /// the tabs Library, Collections and Search at its newest photos, and a freshly opened Library (at its newest
+        /// photos) does not show the zoom levels, not during the first sync either. The sample library fits on the screen,
+        /// so the test uploads a few photos dated across days first: only a library with older photos can scroll away.
+        func testOneBottomBar() async throws {
             try XCTSkipUnless(isPhone, "The bars are the iPhone's.")
-            var seen = app.watchBottomBars(4, "at launch")
+            var seen = app.watchBottomBars(4)
             waitForTimeline()
-            seen.levels = app.watchBottomBars(4, "with the first photos").levels || seen.levels
+            seen.levels = app.watchBottomBars(4).levels || seen.levels
             XCTAssertFalse(seen.levels, "The zoom levels showed in a Library nobody has scrolled")
             XCTAssertTrue(app.bottomBarsShown.tabs, "No tab bar at the newest photos")
             shot("bars-opened")
-            // A library of a few photos has nowhere to go: the tab bar stays then.
+            let login = ProcessInfo.processInfo.environment["PHOTOS_UITEST_LOGIN"] ?? ""
+            let folder = "Photos/UI test one bar \(UUID().uuidString.prefix(8))"
+            let server = try XCTUnwrap(TestServer(login: login, folder: folder), "PHOTOS_UITEST_LOGIN is not a login link")
+            addTeardownBlock { try? await server.removeFolder() }
+            for index in 0..<24 {
+                try await server.upload(
+                    TestServer.jpeg(hue: CGFloat(index) / 24), name: "bar-\(index + 1).jpg", contentType: "image/jpeg",
+                    age: index * 86_400)
+            }
+            app.openSettings(page: "accounts")
+            let sync = app.buttons["Sync now"].firstMatch
+            for _ in 0..<4 where !(sync.exists && sync.isHittable) { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(sync.waitForExistence(timeout: 10), "No Sync now in Settings")
+            let ready = Date().addingTimeInterval(Self.wait)
+            while !(sync.exists && sync.isEnabled) && Date() < ready {
+                try await Task.sleep(for: .milliseconds(200))
+            }
+            XCTAssertTrue(sync.isEnabled && sync.isHittable, "Sync now stayed disabled or off-screen")
+            sync.tap()
+            let done = app.buttons["settings-done"].firstMatch
+            if !done.exists { app.navigationBars.buttons.firstMatch.tap() }
+            XCTAssertTrue(done.waitForExistence(timeout: 5), "No Done on the first screen of Settings")
+            done.tap()
+            // The sample library can already contain a photo dated Today. The test uploads on consecutive days,
+            // so wait for the next-most-recent day rather than accepting the pre-existing Today header.
+            XCTAssertTrue(
+                app.staticTexts["Yesterday"].firstMatch.waitForExistence(timeout: Self.wait),
+                "The uploaded photos did not arrive in the timeline")
+            // Scrolling away from the newest photos: the tab bar minimizes and the zoom levels show between its open
+            // tab and Search.
             app.collectionViews.firstMatch.swipeDown(velocity: .fast)
-            app.watchBottomBars(2, "scrolling away from the newest photos")
+            app.watchBottomBars(2)
             let scrolled = app.bottomBarsShown
-            XCTAssertNotEqual(scrolled.tabs, scrolled.levels, "Not exactly one bottom bar after scrolling")
+            XCTAssertTrue(scrolled.levels, "The zoom levels did not show after scrolling")
+            XCTAssertFalse(scrolled.tabs, "The tab bar did not minimize after scrolling")
             shot("bars-scrolled")
             for _ in 0..<3 { app.collectionViews.firstMatch.swipeUp(velocity: .fast) }
-            app.watchBottomBars(2, "back at the newest photos")
+            app.watchBottomBars(2)
             XCTAssertTrue(app.bottomBarsShown.tabs, "The tab bar did not come back")
+            XCTAssertFalse(app.bottomBarsShown.levels, "The zoom levels stayed at the bottom")
             shot("bars-back")
         }
 

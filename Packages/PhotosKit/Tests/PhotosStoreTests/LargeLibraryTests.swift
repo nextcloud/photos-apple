@@ -423,7 +423,10 @@ import Testing
         #expect(cleanup.count < all.count)
         #expect(Cleanup.candidates(cleanup) == Cleanup.candidates(all))
         let found = Cleanup.candidates(cleanup).map { ($0.category, Set($0.items.map(\.fileId))) }
-        #expect(found.first { $0.0 == .screenshots }?.1 == [10, 11, 12, 13, 14])
+        // The synthetic library now contains realistic screenshot files too; the equality above compares the cleanup
+        // query with the whole library, and these assertions check that the named fixtures land in their categories.
+        let screenshots = found.first { $0.0 == .screenshots }?.1 ?? []
+        #expect(screenshots.isSuperset(of: [10, 11, 12, 13, 14]))
         #expect(found.first { $0.0 == .screenRecordings }?.1 == [20])
         #expect(found.first { $0.0 == .largeVideos }?.1 == [21])
     }

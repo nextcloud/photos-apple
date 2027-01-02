@@ -8,11 +8,17 @@ public struct OCSClient: Sendable {
     public let http: HTTPClient
     public let connection: ServerConnection
     public var onUnauthorized: (@Sendable () -> Void)?
+    /// Called after every successful authenticated response (2xx), for privacy-safe auth diagnostics.
+    public var onAuthenticated: (@Sendable () -> Void)?
 
-    public init(http: HTTPClient, connection: ServerConnection, onUnauthorized: (@Sendable () -> Void)? = nil) {
+    public init(
+        http: HTTPClient, connection: ServerConnection, onUnauthorized: (@Sendable () -> Void)? = nil,
+        onAuthenticated: (@Sendable () -> Void)? = nil
+    ) {
         self.http = http
         self.connection = connection
         self.onUnauthorized = onUnauthorized
+        self.onAuthenticated = onAuthenticated
     }
 
     struct Envelope<T: Decodable>: Decodable {
@@ -91,6 +97,7 @@ public struct OCSClient: Sendable {
             if let code = meta?.statuscode { throw NetworkError.ocs(statusCode: code, message: meta?.message) }
             throw NetworkError.from(status: response.status, data: response.data) ?? .http(status: response.status, message: nil)
         }
+        onAuthenticated?()
         return response
     }
 

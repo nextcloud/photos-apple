@@ -52,6 +52,12 @@ final class TimelineRevealCenter {
         TimelineReveal.target(
             for: request.fileId, date: request.date, in: items.map { (id: $0.fileId, date: $0.timestamp, stack: $0.stack) })
     }
+
+    /// The tile of `request` in a lightweight timeline's rows.
+    static func target(of request: Request, in rows: [TimelineRow]) -> TimelineReveal.Target<FileID>? {
+        TimelineReveal.target(
+            for: request.fileId, date: request.date, in: rows.map { (id: $0.fileId, date: $0.timestamp, stack: $0.stack) })
+    }
 }
 
 extension EnvironmentValues {

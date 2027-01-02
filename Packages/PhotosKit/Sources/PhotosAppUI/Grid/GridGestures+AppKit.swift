@@ -14,6 +14,8 @@
         var model: GridModel { get }
         var services: AccountServices { get }
         var squareTiles: Bool { get }
+        func detail(for id: FileID) -> GridMedia?
+        func requestDetails(_ ids: [FileID], then: @escaping @MainActor () -> Void)
     }
 
     /// Scrub to peek on the Mac (SPEC §16.1): the pointer resting on a video, Live Photo or stack shows its frames or
@@ -59,8 +61,13 @@
         /// The tile under the pointer when there is something to peek into.
         private func peekable(at point: NSPoint) -> (indexPath: IndexPath, item: GridMedia, kind: GridPeekKind)? {
             guard let host, let indexPath = host.collectionView.indexPathForItem(at: point),
-                let item = host.model.item(section: indexPath.section, item: indexPath.item), let kind = GridPeekKind(item)
+                let row = host.model.row(section: indexPath.section, item: indexPath.item)
             else { return nil }
+            guard let item = host.detail(for: row.fileId) else {
+                host.requestDetails([row.fileId]) {}
+                return nil
+            }
+            guard let kind = GridPeekKind(item) else { return nil }
             return (indexPath, item, kind)
         }
 

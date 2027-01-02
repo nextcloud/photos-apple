@@ -392,7 +392,7 @@ Every view has: first-load skeleton, empty state with a single helpful action (e
 
 - Square tiles by default; "Aspect ratio" mode shows each photo whole. *Decided (round 4):* as Apple Photos' "Aspect Ratio Grid" the photo is fitted into its square cell (letterboxed), not laid out in the web's justified rows — the grid keeps one layout, its performance budgets, scrubber and keyboard navigation. The setting follows the user to their other devices since round 12 (Settings › Library display › Square tiles, View ▸ Square Tiles ⌥⌘S; §22.5.2) and neither follows nor writes the web's `croppedLayout`: the web defaults to `false` (its justified layout), a client cannot tell that default from a choice, and following it would turn most grids away from square tiles.
 - Pinch to change column count (iPhone 3–9 columns, iPad/Mac more); Mac: ⌘+/⌘− and View ▸ Zoom In/Out (the toolbar slider was removed in M10, §19.2). Map the density to the server config `gridDensity` (small/medium/large) where available.
-- Section headers: **month** (sticky) and **day** headers (local calendar day of the capture time, "Today", "Yesterday", weekday names within the last week), each with a select-all checkbox while selecting.
+- Section headers: **month** (sticky) and **day** headers (local calendar day of the capture time, "Today", "Yesterday", weekday names within the last week), each with a select-all checkbox while selecting. The lightweight timeline preserves these sections and their zoom granularity; changing only layout or skeleton placeholders does not discard already loaded tile details.
 - **Date scrubber** on the trailing edge with year labels, covering the whole library (from the local index; skeleton from `timelineDays` during the initial sync). *Decided (simulator pass):* on iPhone, iPad and Vision Pro it is not UIKit's section index (which lists every year in a column over the photos, into the tab bar) but the Mac's scrubber: it runs between the bars, appears while the grid scrolls and fades out like Photos' scroll indicator, can be grabbed at the edge only while shown, leaves out year labels that do not fit (the newest and oldest stay), draws each label on a background of its own, and stays for VoiceOver as an adjustable element (a year per swipe).
 - Badges: video duration, Live, favourite (heart), stack count, shared-album origin, offline (pinned), cloud-only original state where relevant, archived.
 - Selection: tap "Select", then tap or **swipe across tiles to select ranges** (iOS), two-finger pan to multi-select, drag a rectangle / ⇧-click / ⌘-click (Mac), keyboard navigation with arrow keys, ⌘A select all.
@@ -1206,14 +1206,19 @@ another frame, and it goes back. A spatial photo (HEIC with a stereo pair) broug
   Photos ⌥⌘↓.
 - *Order.* Like the grid, the summary levels show their cards oldest first with the newest at the bottom and open at
   the newest ones; choosing a level from the grid while it is at its bottom opens that level at its newest cards too.
-- *Picker.* iPhone: at the newest photos (the bottom of the Library, where the grid opens) the native tab bar shows
-  Library, Collections and Search in the system's Liquid Glass. Away from them (and on the Years, Months and Days
-  levels) it steps back for a floating bottom bar (`UnifiedLibraryBar`): Collections, the zoom levels and Search. How
-  the two take turns, what they show and how they stay readable: §17.5. Hidden while selecting; uploads, the backup and
-  imports bring the native tab bar and its accessory back while they run.
+- *Picker.* iPhone: the Library keeps the native tab bar at the bottom in the system's Liquid Glass (Library,
+  Collections, Search). Scrolling away from the newest photos minimizes it natively (`tabBarMinimizeBehavior(.onScrollUp)`,
+  as in Apple Photos, issue #46) and the tab bar's accessory (`tabViewBottomAccessory`) shows the zoom picker Years ·
+  Months · All inline between the open tab's circle and Search, on the accessory's own glass, the chosen level on a
+  sliding capsule of the system's Liquid Glass. It always has only those three segments, as in Apple Photos (no Days:
+  the days are reached by a pinch or a month card, with All lit); at the
+  newest photos the native tab bar stands alone again, and a tap on All while All is shown, or on the open Library tab,
+  goes back there. While selecting the
+  selection's actions take the bottom; an upload, the backup or an import shows in the accessory instead of the picker
+  while it runs. How it works and how it stays readable: §17.5.
   iPad with a sidebar and Vision Pro: a compact capsule floating at the bottom
-  (hidden while selecting), like the view picker of Apple Photos (issue #46): short labels keep it narrow over the
-  photos; the chosen level sits in a soft pill. Mac: the
+  (hidden while selecting), like the view picker of Apple Photos (issue #46): the same Years · Months · All, short
+  labels keep it narrow over the photos, the chosen level (All while the days are shown) sits in a soft pill. Mac: the
   Years · Months · Days · All picker in the toolbar, as in Photos for Mac. ⌘+/⌘− (View menu) move along the same ladder; ⌘− at the densest step goes to the days. Trackpad pinch on the Mac
   steps through the grid while the fingers move (one step per 0.22 of magnification), anchored on the photo under the
   pointer, and on to the days. The level is remembered on the device (`libraryZoomLevel`).
@@ -2318,11 +2323,12 @@ Contrast).
    rest without the bar's buttons (`SelectionBarLayout.ownButtons`). The count rolls; the heart bounces and is replaced by
    the crossed-out heart when everything selected is a favourite. The Mac keeps its window-toolbar items (its own idiom);
    only the heart bounce is shared. Map: the time range panel rises as glass out of the bottom edge.
-2. **Tab bar that minimises, progress accessory (iPhone, narrow iPad windows).** `tabBarMinimizeBehavior(.onScrollDown)`
-   on the main `TabView`; the UIKit photo grid tells the bars it is the screen's scroll view
+2. **Tab bar that minimises, progress accessory (iPhone, narrow iPad windows).** `tabBarMinimizeBehavior(.onScrollUp)`
+   on the main `TabView`: scrolling away from the newest photos minimizes it; at the newest photos it stands expanded
+   (§17.5). The UIKit photo grid tells the bars it is the screen's scroll view
    (`registerContentScrollView`, `setContentScrollView` up to the navigation controller), which SwiftUI does not do for
-   it. While something runs, `tabViewBottomAccessory` shows a slim bar above the tab bar (beside the
-   minimised tab bar it is one line): the activity's animated symbol, what it is ("Uploading", "Backing up", "Importing
+   it. The accessory (`tabViewBottomAccessory`) shows the Library's zoom picker while no activity runs (§17.5). While
+   something runs, it shows a slim bar above the tab bar (beside the minimised tab bar it is one line): the activity's animated symbol, what it is ("Uploading", "Backing up", "Importing
    from EOS R5"), "12 of 400" rolling, a "+1 more" when others run, and a thin progress ring. One activity at a time, in
    this order: card import, library import, manual uploads, backup. The backup only counts while it uploads (looking for
    new photos and checking the server at every start would make the bar flicker). When the activity ends the symbol turns
@@ -2424,20 +2430,32 @@ cross-fade: the photos shown on both levels travel and scale from where they wer
   even under a hidden parent; on the Mac the grid is `accessibilityHidden`. The toolbar stays reachable.
 - *Writing on photos* (a card's title and count, "+12" on a day) is hidden while its photo travels and fades in
   (0.2 s) when it lands, instead of popping back after the copy that flew over it.
-- *Picker.* The iPhone's Library has two bottom bars, and exactly one is on screen at any time (`LibraryBottomBar`
-  decides, `LibraryBarHandover` lets one leave before the other comes). The **native tab bar** (Library, Collections,
-  Search): at the newest photos, during the first sync, for an empty library or one shorter than the screen, while an
-  upload, the backup or an import shows in its accessory, and on every other screen. The **floating bar**
-  (`UnifiedLibraryBar`): away from the newest photos and on Years, Months and Days, three separate Liquid Glass elements:
-  a circle with Collections at the leading edge (in a timeline of the Collections tab, such as Favorites, it is
-  Library), the pill Years · Months · All, and a circle with Search. While the days are shown the pill has a fourth
-  segment, Days: the chosen segment always names the level on screen. Labels and icons are in the text colour on glass
-  with a light tint of the background, so they stay readable over photos of any brightness; the bar grows with the text
-  size (50 to 64 pt, then the Large Content Viewer). With Reduce Transparency or Increase Contrast each element is a
-  solid surface with a hairline edge. In landscape the bar is at most 440 pt wide. While selecting there is neither bar:
-  the selection's actions are in their place. The Library's top bar has no Collections button. Where
-  there is no bottom tab bar (iPad with a sidebar, Vision Pro) the floating capsule stays through `chromeGlass`; the
-  Mac keeps its segmented picker in the toolbar.
+- *Picker.* The iPhone's Library keeps the **native tab bar** at the bottom: Library · Collections · Search on the
+  system's Liquid Glass, with Search as a separate circle at the trailing edge (search role tab). It is never replaced
+  by a bar of our own. As in Apple Photos (issue #46), the native tab bar minimizes while the grid scrolls away from
+  the newest photos (`tabBarMinimizeBehavior(.onScrollUp)`): the open tab stays as a circle at the leading edge and
+  Search at the trailing edge, and the tab bar's accessory (`tabViewBottomAccessory`) shows the zoom levels between
+  them, filled by `LibraryZoomAccessoryView`. The accessory and its glass are the system's; the levels are equal
+  segments on that one glass pill (`ZoomLevelSegments`), without a track of their own — a SwiftUI `Picker(.segmented)`
+  or `UISegmentedControl` inside the accessory drew a second capsule in the glass, a pill in a pill — and the chosen
+  level sits on a sliding capsule of the system's Liquid Glass (`glassEffect`, `matchedGeometryEffect`); the segments
+  have a minimum 44-point target and respect Reduce Motion. The bar has
+  only Years · Months · All, as in Apple Photos (issue #46 follow-up); there is no Days segment. The days are reached
+  by a pinch or a tap on a month card, and while they are shown All is the lit segment (`LibraryZoomLevel.pickerSegments`,
+  `pickerSegment`). A tap on All while the days are shown opens All Photos at that day; a tap on All while All is
+  shown returns to the newest photos. `LibraryZoomAccessory.shows` decides when the picker has the accessory: on a timeline of the Library
+  or Favorites, with tiles in the grid (photos or the cards of the zoom levels), nothing selected, no activity in the
+  accessory, and either away from the newest photos (the grid not pinned at its bottom,
+  `GridBottomPin.isPinned`) or on Years, Months and Days. While the grid is only near the newest photos the picker
+  stays, so the minimized tab bar never stands without it; at the pinned bottom the accessory goes and the native tab
+  bar expands again. A tap on All while All is shown already, and a tap on the open tab (Library), go back to the
+  newest photos: the grid scrolls there (`showNewestInTimeline`) and minimizing is off for a moment
+  (`MainView.minimizeTabBar`), which expands the native tab bar — iOS expands a minimized tab bar only on scrolling or
+  a tap on one of its tabs. While selecting there is no such bar: the selection's actions are in their place, and
+  the selection hides the native tab bar itself. An upload, the backup or an import in the tab bar's accessory has the
+  accessory's slot while it runs. The Library's top bar has no Collections button. Where there is no bottom tab bar
+  (iPad with a sidebar, Vision Pro) the floating capsule stays through `chromeGlass` with the same three segments; the
+  Mac keeps its segmented picker in the toolbar with all four.
 
 **Typography (idea 20).** The text styles are defined once (`Typography` in `Common/Design.swift`) and are all Dynamic
 Type styles; the Mac uses its own type scale:

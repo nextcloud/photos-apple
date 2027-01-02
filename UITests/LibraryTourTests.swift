@@ -52,7 +52,7 @@ final class LibraryTourTests: XCTestCase {
         XCTAssertTrue(app.collectionViews.cells.firstMatch.waitForExistence(timeout: 60), "No photos in the timeline")
     }
 
-    /// Opens the days through Years › year › month: the bar has a Days segment only while they are shown (SPEC §17.5).
+    /// Opens the days through Years › year › month: the bar has only Years · Months · All (SPEC §17.5).
     func openDays() {
         app.buttons["Years"].firstMatch.tap()
         let summary = app.scrollViews["librarySummary"]

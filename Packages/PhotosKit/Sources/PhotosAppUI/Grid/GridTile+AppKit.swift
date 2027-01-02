@@ -233,6 +233,24 @@
                 source: GridTilePicture.Source(services: services))
         }
 
+        /// Shows the tile's row while its detailed metadata is read (lightweight timeline).
+        func prepare(row: TimelineRow, owner: PhotoGridScrollView, tileSide: Double) {
+            picture.prepare(fileId: row.fileId)
+            if square != owner.squareTiles || aspectRatio != row.aspectRatio {
+                square = owner.squareTiles
+                aspectRatio = row.aspectRatio
+                view.needsLayout = true
+            }
+            photoView.isHidden = false
+            let placeholder = GridMedia(timelineRow: row)
+            updateBadges(placeholder, owner: owner)
+            let culling = CullingTileBadge(owner.culling.mark(row.fileId), tileSide: tileSide)
+            cullingBadge.show(culling)
+            isDimmed = culling.isDimmed
+            updateAlpha()
+            view.needsLayout = true
+        }
+
         /// A tile of the first sync's skeleton: grey, nothing on it, nothing to open.
         func showPlaceholder() {
             picture.reset()
