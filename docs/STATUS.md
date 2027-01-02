@@ -30,6 +30,22 @@ Legend: ✅ implemented and checked against a real server · 🟡 implemented, n
   full pass per screen [test-plan.md](test-plan.md).
 - Not available on the build Mac: a visionOS simulator runtime (the iOS 27.2 simulator is installed since 2026-11-24), signed builds (App Groups, keychain group, push), devices.
 
+## Native Library follow-up (2027-01-02)
+
+- Restored day/month/year sectioning of the lightweight timeline and kept tile details on layout-only changes;
+  regression tests check the section order, zoom transitions and LRU eviction.
+- Batched detail-cache insertions/evictions and limited large-section invalidation to resident detail entries.
+  Algorithm-only measurement and limitations: [PERFORMANCE.md](PERFORMANCE.md).
+- Minimum 44-point native zoom-segment targets; the selected capsule respects Reduce Motion.
+- Fixed the Swift 6 UI-smoke compilation failure: awaiting a bounded sleep rather than using a run loop directly
+  from an asynchronous test. The zoom test now navigates to Settings › Accounts for Sync now and waits for the
+  uploaded photos' Yesterday header instead of the existing Today header.
+- iOS 27.2 Simulator build-for-testing succeeded with warnings as errors (including the embedded watchOS app and
+  widget); 66 focused macOS Swift tests passed. All eight SmokeTests passed across two local iPhone 17 Pro simulator
+  runs against a disposable Nextcloud 35.0.4 test server: four passed in the first run, which exposed the incorrect
+  Settings navigation; the four remaining cases passed after correcting the test. The full remote CI matrix and
+  DCO are not yet verified for this follow-up.
+
 ## P0 critical regressions (2026-12-31): audit, fixes, evidence — real-world validation open
 
 Scope: P0.1 authentication/session persistence, P0.2 media before 2026-01-01, P0.3 their interaction, P0.4 diagnostics, P0.5 acceptance. Changes are uncommitted. **No real Nextcloud server, Authentik instance or physical Apple device was available in this pass, so the observed symptoms were not reproduced and no real-world acceptance criterion is claimed as verified.** Only code-level findings, fixes and automated tests against stubbed servers are reported here.

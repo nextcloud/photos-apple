@@ -46,7 +46,7 @@ public enum TimelineObservation: Sendable {
 }
 
 /// The candidate fields of `TimelineStacks`; no preview metadata or tags are loaded.
-private struct TimelineStackCandidate: CopyStackCandidate {
+private struct TimelineStackCandidate: CopyStackCandidate, Sendable {
     var fileId: FileID
     var name: String
     var directory: String
@@ -159,16 +159,18 @@ extension LibraryStore {
     public func timelineStackPlan(
         filter: MediaFilter = .all, excludedFolders: [String] = [], culling: CullingFilter = .all, evidence: (any BurstEvidence)? = nil
     ) async throws -> TimelineStackPlan {
-        try await database.writer.read { db in
-            try Self.timelineStackPlan(
-                db, filter: filter, excludedFolders: excludedFolders, culling: culling, scope: scope, evidence: evidence)
+        let candidates = try await database.writer.read { db in
+            try Self.timelineStackCandidates(
+                db, filter: filter, excludedFolders: excludedFolders, culling: culling, scope: scope)
         }
+        // StoredBurstEvidence opens its own small database reads for sketches and best-shot signals.
+        // Classify only after releasing the reader; DatabasePool.read is not reentrant.
+        return Self.classifyTimelineStacks(candidates, evidence: evidence)
     }
 
-    static func timelineStackPlan(
-        _ db: Database, filter: MediaFilter, excludedFolders: [String], culling: CullingFilter, scope: LibraryScopeFilter,
-        evidence: (any BurstEvidence)?
-    ) throws -> TimelineStackPlan {
+    private static func timelineStackCandidates(
+        _ db: Database, filter: MediaFilter, excludedFolders: [String], culling: CullingFilter, scope: LibraryScopeFilter
+    ) throws -> [TimelineStackCandidate] {
         let columns =
             "media.fileId, media.name, media.path, media.mimeType, media.kind, media.hasPreview, \(timestamp) AS timestamp, media.isFavorite"
         let (sql, arguments) = Self.sql(
@@ -183,6 +185,12 @@ extension LibraryStore {
                     timestamp: Date(timeIntervalSince1970: row[6] ?? 0),
                     mimeType: row[3], isVideo: (row[4] as String) == MediaKind.video.rawValue, hasPreview: row[5], isFavorite: row[7]))
         }
+        return candidates
+    }
+
+    private static func classifyTimelineStacks(
+        _ candidates: [TimelineStackCandidate], evidence: (any BurstEvidence)?
+    ) -> TimelineStackPlan {
         guard !candidates.isEmpty else { return TimelineStackPlan() }
         let stacks = TimelineStacks.classified(candidates, evidence: evidence)
         guard !stacks.isEmpty else { return TimelineStackPlan() }

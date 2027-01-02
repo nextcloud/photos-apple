@@ -62,6 +62,59 @@ import Testing
         feed.cancel()
     }
 
+    @Test func timelineSectionsSurviveInitialLoadAndZoomChanges() async throws {
+        let database = try AccountDatabase.temporary()
+        defer { remove(database) }
+        let library = LibraryStore(database: database)
+        let calendar = Calendar.current
+        let noon = try #require(calendar.date(bySettingHour: 12, minute: 0, second: 0, of: base))
+        let items = try (1...45).map { index in
+            let date = try #require(calendar.date(byAdding: .day, value: -index, to: noon))
+            return item(FileID(index), offset: base.timeIntervalSince(date))
+        }
+        try library.upsert(items)
+        let feed = GridFeed()
+        defer { feed.cancel() }
+        feed.observeTimeline(library, filter: .all, excludedFolders: [], stacksCopies: false)
+        await wait { feed.loaded && feed.count == 45 }
+
+        #expect(feed.model.sectioning == .timeline(.day))
+        #expect(feed.model.sections.count == 45)
+        #expect(feed.model.sections.allSatisfy { $0.kind == .day })
+        let ids = feed.model.ids
+        feed.requestDetails(for: [7, 8])
+        await wait { feed.detail(for: 7) != nil && feed.detail(for: 8) != nil }
+        let detailsRevision = feed.detailsRevision
+        feed.setGranularity(.month)
+        #expect(feed.model.sectioning == .timeline(.month))
+        #expect(feed.model.sections.count < 45)
+        #expect(feed.model.ids == ids)
+        #expect(feed.detail(for: 7) != nil && feed.detail(for: 8) != nil, "zoom must not evict loaded photo details")
+        feed.setGranularity(.day)
+        #expect(feed.model.sections.count == 45)
+        #expect(feed.model.ids == ids)
+        #expect(feed.detailsRevision == detailsRevision, "layout-only changes must not refetch tile metadata")
+    }
+
+    @Test func trimmingDetailsKeepsRecentlyUsedTiles() async throws {
+        let database = try AccountDatabase.temporary()
+        defer { remove(database) }
+        let library = LibraryStore(database: database)
+        try library.upsert((1...10).map { item(FileID($0), offset: Double($0)) })
+        let feed = GridFeed()
+        defer { feed.cancel() }
+        feed.observeTimeline(library, filter: .all, excludedFolders: [], stacksCopies: false)
+        await wait { feed.loaded && feed.count == 10 }
+        feed.requestDetails(for: Array(1...10).map(FileID.init))
+        await wait { (1...10).allSatisfy { feed.detail(for: FileID($0)) != nil } }
+        for id: FileID in [8, 3, 5] { #expect(feed.detail(for: id) != nil) }
+        feed.trimDetailCache(to: 3)
+        for id: FileID in [8, 3, 5] { #expect(feed.detail(for: id) != nil) }
+        for id: FileID in [1, 2, 4, 6, 7, 9, 10] { #expect(feed.detail(for: id) == nil) }
+        feed.trimDetailCache(to: 0)
+        #expect(feed.detail(for: 5) == nil)
+    }
+
     @Test func aSingleTimelineChangeArrivesIncrementally() async throws {
         let database = try AccountDatabase.temporary()
         defer { remove(database) }

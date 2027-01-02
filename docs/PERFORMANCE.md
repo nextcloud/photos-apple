@@ -465,6 +465,26 @@ Honest scope of the numbers and what is not verified:
   `STATUS.md`); the real ~2-minute logout, real Nextcloud/Authentik login, Keychain after device restart and real
   historical thumbnails/rendering remain unconfirmed without infrastructure.
 
+## Timeline detail cache follow-up (2027-01-02)
+
+- Full lightweight timeline updates now retain their day/month/year sections, matching the launch model and the
+  detailed device timeline. Pure zoom/resection and skeleton changes keep the existing detail cache.
+- New tile details are admitted in batches; new IDs append directly to the LRU, and the extra entries are evicted
+  with one prefix removal. Reloading a large section examines only resident detail keys, not every photo in the
+  section. Invalidation removes affected entries in one LRU pass.
+- A release-mode **algorithm-only** microbenchmark (`scripts/benchmark-grid-detail-cache.swift`, Apple M4 Pro,
+  Xcode 27.2, 100,000 distinct new IDs in 200-ID batches, 2,048-entry capacity) compared the previous insertion
+  loop with the new batched loop. One warm-up, six alternating-order measured iterations, identical final cache
+  contents and LRU order. Median: 107.8 ms → 10.6 ms (10.2× faster); original range 98.6–209.8 ms, new range
+  9.6–12.2 ms. Other build/test work was active on the Mac; the timing is indicative and deliberately not a UI
+  frame-rate, real image-decoding or whole-app performance claim. The regression tests verify bounded eviction
+  and preservation of detailed rows across a layout change.
+
+```sh
+swiftc -O scripts/benchmark-grid-detail-cache.swift -o /tmp/photos-detail-cache-benchmark
+/tmp/photos-detail-cache-benchmark
+```
+
 ## Re-running
 
 ```sh

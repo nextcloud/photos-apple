@@ -392,7 +392,7 @@ Every view has: first-load skeleton, empty state with a single helpful action (e
 
 - Square tiles by default; "Aspect ratio" mode shows each photo whole. *Decided (round 4):* as Apple Photos' "Aspect Ratio Grid" the photo is fitted into its square cell (letterboxed), not laid out in the web's justified rows — the grid keeps one layout, its performance budgets, scrubber and keyboard navigation. The setting follows the user to their other devices since round 12 (Settings › Library display › Square tiles, View ▸ Square Tiles ⌥⌘S; §22.5.2) and neither follows nor writes the web's `croppedLayout`: the web defaults to `false` (its justified layout), a client cannot tell that default from a choice, and following it would turn most grids away from square tiles.
 - Pinch to change column count (iPhone 3–9 columns, iPad/Mac more); Mac: ⌘+/⌘− and View ▸ Zoom In/Out (the toolbar slider was removed in M10, §19.2). Map the density to the server config `gridDensity` (small/medium/large) where available.
-- Section headers: **month** (sticky) and **day** headers (local calendar day of the capture time, "Today", "Yesterday", weekday names within the last week), each with a select-all checkbox while selecting.
+- Section headers: **month** (sticky) and **day** headers (local calendar day of the capture time, "Today", "Yesterday", weekday names within the last week), each with a select-all checkbox while selecting. The lightweight timeline preserves these sections and their zoom granularity; changing only layout or skeleton placeholders does not discard already loaded tile details.
 - **Date scrubber** on the trailing edge with year labels, covering the whole library (from the local index; skeleton from `timelineDays` during the initial sync). *Decided (simulator pass):* on iPhone, iPad and Vision Pro it is not UIKit's section index (which lists every year in a column over the photos, into the tab bar) but the Mac's scrubber: it runs between the bars, appears while the grid scrolls and fades out like Photos' scroll indicator, can be grabbed at the edge only while shown, leaves out year labels that do not fit (the newest and oldest stay), draws each label on a background of its own, and stays for VoiceOver as an adjustable element (a year per swipe).
 - Badges: video duration, Live, favourite (heart), stack count, shared-album origin, offline (pinned), cloud-only original state where relevant, archived.
 - Selection: tap "Select", then tap or **swipe across tiles to select ranges** (iOS), two-finger pan to multi-select, drag a rectangle / ⇧-click / ⌘-click (Mac), keyboard navigation with arrow keys, ⌘A select all.
@@ -2438,7 +2438,8 @@ cross-fade: the photos shown on both levels travel and scale from where they wer
   them, filled by `LibraryZoomAccessoryView`. The accessory and its glass are the system's; the levels are equal
   segments on that one glass pill (`ZoomLevelSegments`), without a track of their own — a SwiftUI `Picker(.segmented)`
   or `UISegmentedControl` inside the accessory drew a second capsule in the glass, a pill in a pill — and the chosen
-  level sits on a sliding capsule of the system's Liquid Glass (`glassEffect`, `matchedGeometryEffect`). The bar has
+  level sits on a sliding capsule of the system's Liquid Glass (`glassEffect`, `matchedGeometryEffect`); the segments
+  have a minimum 44-point target and respect Reduce Motion. The bar has
   only Years · Months · All, as in Apple Photos (issue #46 follow-up); there is no Days segment. The days are reached
   by a pinch or a tap on a month card, and while they are shown All is the lit segment (`LibraryZoomLevel.pickerSegments`,
   `pickerSegment`). A tap on All while the days are shown opens All Photos at that day; a tap on All while All is

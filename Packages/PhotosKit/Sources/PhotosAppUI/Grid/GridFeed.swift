@@ -358,7 +358,7 @@ final class GridFeed {
             }.value
             return (built.0, built.1, nil)
         case .timeline(let rows):
-            let sectioning = self.sectioningFor(flat: true)
+            let sectioning = self.sectioningFor(flat: false)
             let skeleton = self.skeleton
             let stackPlan = self.stackPlan
             let built = await Task.detached(priority: .userInitiated) { () -> (GridModel, GridModel.Change, TimelineStackPlan?) in
@@ -456,7 +456,8 @@ final class GridFeed {
         self.granularity = granularity
         guard case .timeline = update.model.sectioning else { return }
         let model = update.model.resectioned(.timeline(granularity))
-        publish(model, change: .structure)
+        // Zoom changes layout, not photo metadata; keep the viewport's warm detail cache.
+        publish(model, change: .structure, preserveDetails: true)
     }
 
     /// Completes the timeline with placeholder tiles from the server's month counts while the first sync runs; nil when
@@ -466,7 +467,7 @@ final class GridFeed {
         self.skeleton = skeleton
         guard case .timeline = update.model.sectioning else { return }
         let model = update.model.resectioned(update.model.sectioning, skeleton: skeleton)
-        publish(model, change: model.change(from: update.model))
+        publish(model, change: model.change(from: update.model), preserveDetails: true)
     }
 
     private func sectioning(flat: Bool) -> GridSectioning {
@@ -477,7 +478,18 @@ final class GridFeed {
         flat ? .flat : .timeline(granularity)
     }
 
-    private func publish(_ model: GridModel, change: GridModel.Change) {
+    private func publish(_ model: GridModel, change: GridModel.Change, preserveDetails: Bool = false) {
+        if !preserveDetails {
+            invalidateDetails(for: change, in: model)
+        }
+        if !model.isEmpty { LaunchMetrics.shared.reached(.libraryData) }
+        if change != .none || !loaded {
+            update = Update(model: model, revision: update.revision + 1, change: change)
+        }
+        loaded = true
+    }
+
+    private func invalidateDetails(for change: GridModel.Change, in model: GridModel) {
         switch change {
         case .content(let ids):
             invalidateDetails(ids)
@@ -485,9 +497,16 @@ final class GridFeed {
             if !changes.content.isEmpty { invalidateDetails(changes.content) }
             for index in changes.reloaded {
                 if let section = model.sections[safe: index] {
-                    var ids = Set<FileID>()
-                    for offset in 0..<section.range.count {
-                        if let id = model.fileId(at: section.range.lowerBound + offset) { ids.insert(id) }
+                    // In a dense month only cached tiles have detail metadata to invalidate. Avoid walking
+                    // thousands of uncached rows for one section reload, but retain the cheap small-section path.
+                    let ids: Set<FileID>
+                    if section.range.count <= detailCache.count {
+                        ids = Set(section.range.compactMap { model.fileId(at: $0) })
+                    } else {
+                        ids = Set(
+                            detailCache.keys.filter { id in
+                                model.index(of: id).map(section.range.contains) ?? false
+                            })
                     }
                     invalidateDetails(ids)
                 }
@@ -501,11 +520,6 @@ final class GridFeed {
         case .none:
             break
         }
-        if !model.isEmpty { LaunchMetrics.shared.reached(.libraryData) }
-        if change != .none || !loaded {
-            update = Update(model: model, revision: update.revision + 1, change: change)
-        }
-        loaded = true
     }
 
     // MARK: Details (lightweight timeline)
@@ -572,7 +586,7 @@ final class GridFeed {
                     continue
                 }
                 failures = 0
-                for item in loaded.values { self.storeDetail(item) }
+                self.storeDetails(loaded.values)
                 self.detailsRevision += 1
                 let waiters = self.detailWaiters
                 self.detailWaiters.removeAll()
@@ -582,13 +596,23 @@ final class GridFeed {
         }
     }
 
-    private func storeDetail(_ item: GridMedia) {
-        detailCache[item.fileId] = item
-        touchDetail(item.fileId)
-        while detailLRU.count > detailLimit {
-            let old = detailLRU.removeFirst()
-            detailCache.removeValue(forKey: old)
+    private func storeDetails(_ items: some Sequence<GridMedia>) {
+        for item in items {
+            if detailCache.updateValue(item, forKey: item.fileId) != nil {
+                touchDetail(item.fileId)
+            } else {
+                // A new id cannot already be in the LRU.
+                detailLRU.append(item.fileId)
+            }
         }
+        evictDetails(to: detailLimit)
+    }
+
+    private func evictDetails(to limit: Int) {
+        let excess = detailLRU.count - max(0, limit)
+        guard excess > 0 else { return }
+        for id in detailLRU.prefix(excess) { detailCache.removeValue(forKey: id) }
+        detailLRU.removeFirst(excess)
     }
 
     private func touchDetail(_ id: FileID) {
@@ -600,19 +624,13 @@ final class GridFeed {
 
     private func invalidateDetails(_ ids: Set<FileID>) {
         guard lightweight, !ids.isEmpty else { return }
-        for id in ids {
-            detailCache.removeValue(forKey: id)
-            if let index = detailLRU.firstIndex(of: id) { detailLRU.remove(at: index) }
-        }
+        for id in ids { detailCache.removeValue(forKey: id) }
+        detailLRU.removeAll(where: ids.contains)
     }
 
     /// Reduces the detail cache to `limit` entries (memory pressure, tests).
     func trimDetailCache(to limit: Int = GridFeed.detailCacheLimit / 2) {
-        let limit = max(0, limit)
-        while detailLRU.count > limit {
-            let old = detailLRU.removeFirst()
-            detailCache.removeValue(forKey: old)
-        }
+        evictDetails(to: limit)
         detailsRevision += 1
     }
 

@@ -178,19 +178,24 @@ final class SmokeTests: XCTestCase {
                     TestServer.jpeg(hue: CGFloat(index) / 24), name: "bar-\(index + 1).jpg", contentType: "image/jpeg",
                     age: index * 86_400)
             }
-            app.openSettings()
+            app.openSettings(page: "accounts")
             let sync = app.buttons["Sync now"].firstMatch
             for _ in 0..<4 where !(sync.exists && sync.isHittable) { app.swipeUp(velocity: .slow) }
             XCTAssertTrue(sync.waitForExistence(timeout: 10), "No Sync now in Settings")
             let ready = Date().addingTimeInterval(Self.wait)
             while !(sync.exists && sync.isEnabled) && Date() < ready {
-                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+                try await Task.sleep(for: .milliseconds(200))
             }
-            XCTAssertTrue(sync.isEnabled, "Sync now stayed disabled")
+            XCTAssertTrue(sync.isEnabled && sync.isHittable, "Sync now stayed disabled or off-screen")
             sync.tap()
-            app.buttons["settings-done"].firstMatch.tap()
+            let done = app.buttons["settings-done"].firstMatch
+            if !done.exists { app.navigationBars.buttons.firstMatch.tap() }
+            XCTAssertTrue(done.waitForExistence(timeout: 5), "No Done on the first screen of Settings")
+            done.tap()
+            // The sample library can already contain a photo dated Today. The test uploads on consecutive days,
+            // so wait for the next-most-recent day rather than accepting the pre-existing Today header.
             XCTAssertTrue(
-                app.staticTexts["Today"].firstMatch.waitForExistence(timeout: Self.wait),
+                app.staticTexts["Yesterday"].firstMatch.waitForExistence(timeout: Self.wait),
                 "The uploaded photos did not arrive in the timeline")
             // Scrolling away from the newest photos: the tab bar minimizes and the zoom levels show between its open
             // tab and Search.

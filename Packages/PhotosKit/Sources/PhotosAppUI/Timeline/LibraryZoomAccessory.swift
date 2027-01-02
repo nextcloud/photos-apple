@@ -74,6 +74,7 @@ enum LibraryZoomAccessory {
         let choose: (LibraryZoomLevel) -> Void
 
         @Namespace private var thumb
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
             HStack(spacing: 0) {
@@ -88,7 +89,7 @@ enum LibraryZoomAccessory {
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 36)
+                            .frame(minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -109,7 +110,7 @@ enum LibraryZoomAccessory {
             }
             .frame(maxWidth: .infinity)
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .animation(.snappy(duration: 0.28), value: chosen)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: chosen)
         }
     }
 #endif
